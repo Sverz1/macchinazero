@@ -39,6 +39,19 @@ local function adjust(item,id,delta)
     end
 end
 
+-- Each tier pays four points. Existing stories keep their old 'paid'
+-- count. Remember only the votes toward the next point, since downvotes
+-- change the public score but must never move a story back a tier.
+local function advanceStoryReward(item)
+    local paid = tonumber(get(item,'paid') or 0)
+    if paid < 4 then return true end
+    if paid >= 12 then return false end
+    local needed = paid < 8 and 2 or 4
+    if call('HINCRBY',item,'reward_progress',1) < needed then return false end
+    call('HDEL',item,'reward_progress')
+    return true
+end
+
 local function settle(tag)
     local id, voter = string.match(tag,'^(%d+):(.+)$')
     local item = p..'i:'..id
@@ -72,13 +85,13 @@ local function settle(tag)
     local author = get(item,'author')
     if direction ~= 'up' or string.match(author,'^ghost%-') then return end
     local pair = p..'pair:'..voter..':'..author..':'..math.floor(now/86400)
-    if tonumber(call('GET',pair) or 0) < 2 and
-        (get(item,'root') ~= id or tonumber(get(item,'paid') or 0) < 4) then
-        call('INCR',pair)
-        call('EXPIRE',pair,86400)
-        call('HINCRBY',item,'paid',1)
-        credit(author,1,id,'reward')
-    end
+    if tonumber(call('GET',pair) or 0) >= 2 then return end
+    if get(item,'root') == id and not advanceStoryReward(item) then return end
+    -- Partial progress doesn't use up a daily reward.
+    call('INCR',pair)
+    call('EXPIRE',pair,86400)
+    call('HINCRBY',item,'paid',1)
+    credit(author,1,id,'reward')
 end
 
 if op == 'settle' then

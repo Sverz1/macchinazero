@@ -15,6 +15,92 @@ func endWelcomeGifts(t *testing.T, s *store) {
 	must(t, err)
 }
 
+func TestStoryRewardTiers(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	_, err := s.run(accounts, "register", now, "writer", digest(token()), token(), "local", "local", 192)
+	must(t, err)
+	story := &item{content: content{Title: "A discovery"}}
+	_, err = s.insert(story, "writer", "", "", now)
+	must(t, err)
+	writer := authorRequest(t, s, "writer", now)
+	start := writer.User.Balance
+	var earned int64
+	for n := 1; n <= 32; n++ {
+		reader := fmt.Sprintf("reader%d", n)
+		founder(t, s, reader)
+		_, err = s.run(votes, "up", now, reader, story.ID)
+		must(t, err)
+		_, err = s.run(votes, "settle", now+59)
+		must(t, err)
+		balance(t, s, "writer", start+earned)
+		_, err = s.run(votes, "settle", now+60)
+		must(t, err)
+		switch n {
+		case 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 28:
+			earned++
+		}
+		user, err := s.lookup("writer")
+		must(t, err)
+		if got := user.Balance - start; got != earned {
+			t.Fatalf("after %d upvotes earned %d, want %d", n, got, earned)
+		}
+	}
+	it, err := s.get(story.ID, "")
+	must(t, err)
+	if it.Score != 32 {
+		t.Fatal("reward ceiling capped the public score")
+	}
+	var payments int
+	for _, tx := range history(t, writer) {
+		if tx.Reason == transactionNames["reward"] && tx.Amount == 1 {
+			payments++
+		}
+	}
+	if payments != 12 {
+		t.Fatalf("got %d reward transactions, want 12", payments)
+	}
+}
+
+func TestExistingStoryRewardProgress(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	for _, name := range []string{"writer", "first", "second", "third", "fourth"} {
+		founder(t, s, name)
+	}
+	story := &item{content: content{Title: "Already at the old limit"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	_, err = s.do("HSET", s.prefix+"i:"+num(story.ID), "score", 40, "paid", 4)
+	must(t, err)
+	_, err = s.do("HSET", s.prefix+"u:writer", "balance", 100)
+	must(t, err)
+	vote := func(op, reader string, id int64) {
+		t.Helper()
+		_, err := s.run(votes, op, now, reader, id, 3)
+		must(t, err)
+		_, err = s.run(votes, "settle", now+60)
+		must(t, err)
+	}
+	// A partial reward must leave both daily payments available for
+	// comments. A reader who exhausted both cannot advance the story.
+	vote("up", "first", story.ID)
+	balance(t, s, "writer", 100)
+	for range 2 {
+		reply := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
+		_, err := s.insert(reply, "writer", "", "", now)
+		must(t, err)
+		vote("up", "first", reply.ID)
+		vote("up", "second", reply.ID)
+	}
+	balance(t, s, "writer", 102)
+	vote("up", "second", story.ID)
+	vote("down", "third", story.ID)
+	balance(t, s, "writer", 102)
+	vote("up", "fourth", story.ID)
+	balance(t, s, "writer", 103)
+}
+
 func TestLastWelcomeGift(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()

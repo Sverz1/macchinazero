@@ -458,6 +458,19 @@ The downvote confirmation shows the fee before submitting. Redis checks it
 against the item type and records the amount paid for the 60-second refund.
 Older votes without a recorded price are refunded at their original cost of 2.
 
+Each voter can reward the same author twice per UTC day across stories and
+comments. Once the voter reaches that limit, further votes still affect the
+score but do not advance rewards. Anonymous stories earn nothing. Each
+qualifying comment upvote pays 1 streetcred.
+
+A named story earns 1 streetcred for each of the first four qualifying
+upvotes, then 1 for every two through vote 12, then 1 for every four
+through vote 28. This gives a maximum of 12, or 8 after the posting cost.
+Only a completed reward uses a daily slot. Redis keeps the number of
+rewards in `paid` and any progress toward the next point in
+`reward_progress`. Existing stories continue from their old reward count.
+Votes beyond the former cap receive no retroactive credit.
+
 The orange envelope opens unread replies to your comments first. Once
 caught up, it opens **To my comments**, including previously read replies.
 Only **All replies** includes responses to your stories. Each view shows the story title and
