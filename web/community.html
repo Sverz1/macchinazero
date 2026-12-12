@@ -3,7 +3,7 @@
     After 30 days without a new story, a community automatically leaves this list. Nothing is deleted. The next story brings it back.
     Start a community only if you have a group of people ready to run it and keep the discussion going.</p>
   <p>Subscribe to add a shortcut under Top and see stories from your communities together in <a href="/following">Following</a>.</p>
-  <div class="inline">{{range .Subs}}<a href="/s/{{.}}">#{{.}}</a>{{else}}No active communities to list.{{end}}</div>
+  <div class="inline">{{range .Directory}}<a href="/s/{{.Name}}">#{{.Name}} ({{.Posts}})</a>{{else}}No active communities to list.{{end}}</div>
   <h2>Proposals</h2>
   {{template "founding-rules" .Required}}
   {{range .Proposals}}

@@ -11,6 +11,8 @@ import (
 var (
 	communityInfo    = script("community_info")
 	communityUpgrade = script("community_upgrade")
+	directoryUpgrade = script("directory_upgrade")
+	directoryPage    = script("directory")
 )
 
 const (
@@ -26,6 +28,27 @@ func validCommunity(name string) bool {
 		return false
 	}
 	return communityName.MatchString(name)
+}
+
+type communityEntry struct {
+	Name  string
+	Posts int64
+}
+
+func (p *page) loadDirectory() error {
+	c := p.primary.Get()
+	defer c.Close()
+	rows, err := redis.Values(directoryPage.Do(c, p.prefix, p.Now-directoryLifetime))
+	if err != nil {
+		return err
+	}
+	if err := redis.ScanSlice(rows, &p.Directory); err != nil {
+		return err
+	}
+	for i := range p.Directory {
+		p.Directory[i].Posts = -p.Directory[i].Posts // Redis orders by negative count.
+	}
+	return nil
 }
 
 type proposal struct {

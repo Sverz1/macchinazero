@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -327,6 +329,74 @@ func TestDirectoryUpgrade(t *testing.T) {
 	must(t, err)
 	checkFunds(t, s, "alice", 4096, 0)
 	checkFunds(t, s, "bob", 4096, 0)
+}
+
+func TestDirectoryOrder(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	q := authorRequest(t, s, "operator", now)
+	check := func(want ...communityEntry) {
+		t.Helper()
+		p := &page{request: q}
+		must(t, p.loadDirectory())
+		if !slices.Equal(p.Directory, want) {
+			t.Fatalf("directory = %v, want %v", p.Directory, want)
+		}
+	}
+	check(communityEntry{"home", 0}, communityEntry{"music", 0})
+	post := func(sub string) int64 {
+		t.Helper()
+		story := &item{Sub: sub, content: content{Title: "Story"}}
+		_, err := s.insert(story, "operator", "", "", now)
+		must(t, err)
+		return story.ID
+	}
+	post("") // Home and #home are distinct.
+	post("home")
+	first, second := post("music"), post("music")
+	_, err := s.insert(&item{Root: first, Parent: first, content: content{Text: "Reply"}}, "operator", "", "", now)
+	must(t, err)
+	check(communityEntry{"music", 2}, communityEntry{"home", 1})
+	_, err = s.do("DEL", s.prefix+"directory:posts")
+	must(t, err)
+	must(t, s.upgrade(directoryUpgrade, now-directoryLifetime))
+	check(communityEntry{"music", 2}, communityEntry{"home", 1})
+	_, err = s.run(moderate, "merge", now, "operator", second, "", first)
+	must(t, err)
+	check(communityEntry{"home", 1}, communityEntry{"music", 1})
+	must(t, s.finishModeration())
+	_, err = s.run(moderate, "remove", now, "operator", first, "")
+	must(t, err)
+	check(communityEntry{"home", 1}, communityEntry{"music", 0})
+	q.Now += directoryLifetime
+	check() // Even before the worker runs.
+	_, err = s.run(communities, "expire", q.Now)
+	must(t, err)
+	check()
+	now = q.Now
+	post("home")
+	check(communityEntry{"home", 2})
+}
+
+func TestDirectoryBounds(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	args := []any{s.prefix + "directory", now - directoryLifetime, "stale"}
+	for i := 0; i < 510; i++ {
+		args = append(args, now, fmt.Sprintf("sub%03d", i))
+	}
+	_, err := s.do("ZADD", args...)
+	must(t, err)
+	_, err = s.do("ZADD", s.prefix+"new:sub509", 1, "story")
+	must(t, err)
+	must(t, s.upgrade(directoryUpgrade, now-directoryLifetime))
+	count, err := redis.Int(s.do("ZCARD", s.prefix+"directory:posts"))
+	must(t, err)
+	founder(t, s, "alice")
+	p := &page{request: authorRequest(t, s, "alice", now)}
+	must(t, p.loadDirectory())
+	if count != 510 || len(p.Directory) != 500 || p.Directory[0].Name != "sub509" || p.Directory[499].Name != "sub498" {
+		t.Fatal("expected the 500 highest ranked active communities across all upgrade batches")
+	}
 }
 
 func TestDirectoryActivity(t *testing.T) {

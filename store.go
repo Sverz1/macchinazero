@@ -143,7 +143,7 @@ func script(name string, helpers ...string) *redis.Script {
 		case "front":
 			fmt.Fprintf(&src, "local frontSize, feedLimit = %d, %d\n", feedSize, rssLimit)
 		case "holds":
-			fmt.Fprintf(&src, "local proposalLifetime = %d\n", proposalLifetime)
+			fmt.Fprintf(&src, "local proposalLifetime, directoryLifetime = %d, %d\n", proposalLifetime, directoryLifetime)
 		case "ledger":
 			fmt.Fprintf(&src, "local ledgerLimit = %d\n", ledgerLimit)
 		}

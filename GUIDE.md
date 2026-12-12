@@ -553,6 +553,10 @@ A valid /s/name shows the community, its pending proposal or an invitation.
 The public directory lists communities for 30 days after opening or their
 latest story. Replies and edits do not restart the clock. Unlisted communities
 keep their URLs, subscriptions and submission forms. A new story relists them.
+The directory shows up to 500 active communities, ordered by total published
+stories and then by name. Comments, removed stories and merged sources do
+not count. Redis maintains this order on writes. The first startup backfills
+the counts from chronological feed sizes in batches of 32 communities.
 
 Proposals with more votes appear first, with newer proposals first on ties.
 Opening a community takes ten votes by default. The creator casts the first

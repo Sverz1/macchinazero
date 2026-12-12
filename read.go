@@ -40,6 +40,7 @@ type page struct {
 	Pin                      *pinSlot
 	Profile                  *account
 	Subs                     []string
+	Directory                []communityEntry
 	Proposals                []proposal
 	Proposal                 *proposal
 	Latest, Since            int64
@@ -148,7 +149,16 @@ func (q *request) read(path string) error {
 			work := q.puzzle("join", q.CSRF, q.Now, roundsFor("join", joins))
 			q.Work = &work
 		}
-	case "/communities", "/submit", "/anonymous":
+	case "/communities":
+		p.View, p.Title = "communities", "Communities"
+		if err := p.loadDirectory(); err != nil {
+			return err
+		}
+		var err error
+		if p.Proposals, err = p.communityRows(""); err != nil {
+			return err
+		}
+	case "/submit", "/anonymous":
 		if path == "/submit" && q.User == nil {
 			return q.loginRedirect()
 		}
@@ -160,23 +170,11 @@ func (q *request) read(path string) error {
 		}
 		p.Sub = args.Get("sub")
 		var err error
-		if path == "/communities" {
-			// Inactivity only affects discovery. Members can still submit a
-			// story to any open community and bring it back to this list.
-			p.Subs, err = redis.Strings(q.do("ZREVRANGEBYSCORE", q.prefix+"directory", "+inf", "("+num(q.Now-directoryLifetime), "LIMIT", 0, 500))
-		} else {
-			p.Subs, err = redis.Strings(q.do("ZREVRANGE", q.prefix+"subs", 0, 499))
-		}
+		p.Subs, err = redis.Strings(q.do("ZREVRANGE", q.prefix+"subs", 0, 499))
 		if err != nil {
 			return err
 		}
 		slices.Sort(p.Subs)
-		if path == "/communities" {
-			p.View, p.Title = "communities", "Communities"
-			if p.Proposals, err = p.communityRows(""); err != nil {
-				return err
-			}
-		}
 		if path == "/anonymous" {
 			p.Title = "Submit anonymously"
 		}

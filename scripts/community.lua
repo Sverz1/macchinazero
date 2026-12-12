@@ -29,6 +29,12 @@ if op == 'expire' then
     for _,community in ipairs(call('ZRANGEBYSCORE',pending,'-inf',cutoff,'LIMIT',0,8)) do
         finish(community,'expired')
     end
+    -- Unlisting only affects discovery. The next story relists the community.
+    local stale = call('ZRANGEBYSCORE',p..'directory','-inf',now-directoryLifetime,'LIMIT',0,64)
+    if #stale > 0 then
+        call('ZREM',p..'directory',unpack(stale))
+        call('ZREM',p..'directory:posts',unpack(stale))
+    end
     return 'ok'
 end
 

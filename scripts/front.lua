@@ -110,6 +110,14 @@ local function recordFront(p, feed, changed, now)
     return added
 end
 
+-- The chronological feed contains every listed story exactly once. A
+-- negative score sorts larger communities first, then names alphabetically.
+local function updatePostCount(p, sub)
+    if sub and sub ~= '' and redis.call('ZSCORE',p..'directory',sub) then
+        redis.call('ZADD',p..'directory:posts',-redis.call('ZCARD',p..'new:'..sub),sub)
+    end
+end
+
 -- A deleted account can leave a discussion behind. Its story must still
 -- disappear from rankings and syndication just like a removed story.
 local function unlistStory(p, sub, id, now)
@@ -118,5 +126,6 @@ local function unlistStory(p, sub, id, now)
     call('ZREM',p..top,id)
     call('ZREM',p..'rss:'..top,id)
     call('ZREM',p..feedKey('new',sub),id)
+    updatePostCount(p,sub)
     recordFront(p,top,id,now)
 end

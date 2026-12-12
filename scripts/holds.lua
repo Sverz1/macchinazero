@@ -37,6 +37,7 @@ local function finish(community, reason)
     else
         call('ZADD',p..'subs',now,community)
         call('ZADD',p..'directory',now,community)
+        call('ZADD',p..'directory:posts',0,community)
     end
 end
 
