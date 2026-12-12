@@ -13,6 +13,7 @@
         {{else if eq .Action "merge"}}merged story #{{.ID}} into <a href="/item/{{.Other}}">story #{{.Other}}</a>
         {{else if eq .Action "appoint"}}appointed {{template "log-user" .Target}} as moderator
         {{else if eq .Action "dismiss"}}removed {{template "log-user" .Target}} as moderator
+        {{else if eq .Action "description"}}updated the community description
         {{end}}
       </div>
       <small>{{date .Time}}</small>

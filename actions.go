@@ -262,6 +262,8 @@ func (q *request) post(path string, f url.Values) error {
 		return q.render(200, &page{request: q, View: "pass", Title: "Anonymous pass", Secret: pass, Sub: sub})
 	case "/send":
 		return q.transfer(f)
+	case "/community/description":
+		return q.changeDescription(f)
 	case "/subscribe":
 		sub, op := f.Get("sub"), f.Get("action")
 		if !communityName.MatchString(sub) || (op != "subscribe" && op != "unsubscribe") {

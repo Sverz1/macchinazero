@@ -8,6 +8,7 @@
     </a></h1>
     <details class="sub-info">
       <summary>
+        {{with .Description}}<span>{{.}}</span>{{end}}
         <strong>[info]</strong>
         {{if .NominationCount}}<small>{{.NominationCount}} pending</small>{{end}}
       </summary>
@@ -15,6 +16,16 @@
         <p>Opened {{date .Opened}} · <a href="/moderators?sub={{.Sub}}">Moderators</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
         <p>Founders {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if not $i}}(creator){{end}} {{end}}</p>
         <p><span class="rss">{{template "rss-icon"}} RSS</span> · <a href="/s/{{.Sub}}/rss">New</a> · <a href="/s/{{.Sub}}/top/rss">Top</a> · <a href="/s/{{.Sub}}/comments/rss">Comments</a></p>
+        {{if .User.CanModerate .Sub}}
+          <form class="description-editor" method="post" action="/community/description">
+            {{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
+            <input type="hidden" name="show" value="{{.Mode}}">
+            <input type="hidden" name="previous" value="{{.Description}}">
+            <label for="description">Description <small>Up to 80 characters. Clear to remove.</small></label>
+            <input id="description" name="description" value="{{.Description}}" maxlength="80">
+            <button>Save</button>
+          </form>
+        {{end}}
       </div>
     </details>
     {{if .User}}<form class="subscribe" method="post" action="/subscribe">{{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">

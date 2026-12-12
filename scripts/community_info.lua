@@ -14,14 +14,16 @@ for _,name in ipairs(names) do
     if opened ~= 0 or started > cutoff then
         local founders = call('LRANGE',p..'founders:'..name,0,100)
         local avatars = {}
+        local description = ''
         if opened ~= 0 then
+            description = call('HGET',p..'descriptions',name) or ''
             for i,member in ipairs(founders) do
                 avatars[i] = call('HGET',p..'u:'..member,'avatar') or ''
             end
         end
         rows[#rows+1] = {name,opened,started,call('HGET',p..'quorum',name) or 0,
             call('HGET',p..'proposal-versions',name) or 0,
-            founders,avatars}
+            founders,avatars,description}
     end
 end
 return rows

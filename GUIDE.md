@@ -414,6 +414,10 @@ for example `echo mz:u:alice | ./macchinazero -index-members`. This updates
 the index without granting any permissions.
 
 In a community, open **[info]** above the tabs.
+Moderators can set a plain-text description of up to 80 characters here.
+Clearing it leaves **[info]** in place. The public log records
+who changed the description and when, without storing the text.
+
 Choose **Moderators** in that panel to see the team. The original
 creator, founding backers and current moderators can nominate a member.
 The creator and backers have one vote each. Two distinct founding votes

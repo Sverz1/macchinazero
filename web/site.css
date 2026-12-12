@@ -468,6 +468,8 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 /* Align the label with the pixel letters while keeping the full hit area. */
 .sub-info summary {display:flex;align-items:baseline;gap:9px;flex:1;min-width:0;max-width:max-content;padding-block:13px 1px;list-style:none;color:#e6e3ff}
 .sub-info summary::-webkit-details-marker {display:none}
+.sub-info summary span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sub-info[open] summary span {white-space:normal;overflow-wrap:anywhere}
 .sub-info summary small {white-space:nowrap}
 .sub-info summary strong {font:600 13px var(--mono);color:var(--active)}
 .sub-info summary:hover {text-decoration:none}
@@ -480,6 +482,9 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .sub-info a {white-space:nowrap}
 .sub-info .author {margin-left:10px;vertical-align:middle}
 .sub-info .author:first-of-type {margin-left:0}
+.description-editor {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;max-width:660px;margin:14px 0 6px}
+.description-editor label {grid-column:1/-1;font-weight:600;color:white}
+.description-editor input {color:var(--ink);padding:5px 8px}
 @media(max-width:850px) {
   .community-banner {padding-inline:14px}
 }

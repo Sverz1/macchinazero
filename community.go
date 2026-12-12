@@ -10,6 +10,7 @@ import (
 
 var (
 	communityInfo    = script("community_info")
+	setDescription   = script("description", "authority", "modlog")
 	communityUpgrade = script("community_upgrade")
 	directoryUpgrade = script("directory_upgrade")
 	directoryPage    = script("directory")
@@ -84,12 +85,12 @@ func (p *page) loadDirectory() error {
 
 type proposal struct {
 	*request
-	Name, Creator            string
-	Founders                 []string
-	Avatars                  []string
-	Required, Count          int
-	Opened, Started, Version int64
-	Backed                   bool
+	Name, Creator, Description string
+	Founders                   []string
+	Avatars                    []string
+	Required, Count            int
+	Opened, Started, Version   int64
+	Backed                     bool
 }
 
 func (pr proposal) Expires() int64 { return pr.Started + proposalLifetime }
@@ -131,7 +132,8 @@ func (p *page) communityRows(name string) ([]proposal, error) {
 			return nil, err
 		}
 		pr := proposal{request: p.request}
-		if _, err := redis.Scan(data, &pr.Name, &pr.Opened, &pr.Started, &pr.Required, &pr.Version, &pr.Founders, &pr.Avatars); err != nil {
+		if _, err := redis.Scan(data, &pr.Name, &pr.Opened, &pr.Started, &pr.Required,
+			&pr.Version, &pr.Founders, &pr.Avatars, &pr.Description); err != nil {
 			return nil, err
 		}
 		if len(pr.Founders) == 0 {
@@ -167,8 +169,31 @@ func (p *page) community(name string) error {
 	} else {
 		p.Sub, p.Opened, p.Founders = name, rows[0].Opened, rows[0].Founders
 		p.FounderAvatars = rows[0].Avatars
+		p.Description = rows[0].Description
 	}
 	return nil
+}
+
+func (q *request) changeDescription(f url.Values) error {
+	sub := f.Get("sub")
+	if !validCommunity(sub) || !q.User.CanModerate(sub) {
+		return missing()
+	}
+	if !f.Has("previous") || !f.Has("description") {
+		return bad("Reload the community before editing its description.")
+	}
+	text := f.Get("description")
+	if text != "" && (!validText(text, 80) || strings.ContainsAny(text, "\r\n\t\u2028\u2029")) {
+		return bad("Use a single line of up to 80 characters.")
+	}
+	if _, err := q.run(setDescription, q.Now, q.viewer(), sub, f.Get("previous"), strings.TrimSpace(text)); err != nil {
+		return err
+	}
+	path := "/s/" + sub
+	if show := f.Get("show"); show == "new" || show == "comments" {
+		path += "?show=" + show
+	}
+	return q.redirect(path)
 }
 
 func (q *request) founding(path string, f url.Values) error {

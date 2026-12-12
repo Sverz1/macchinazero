@@ -9,6 +9,61 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
+func TestCommunityDescription(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	_, err := s.do("HSET", s.prefix+"u:david", "mod:music", 1)
+	must(t, err)
+	q := authorRequest(t, s, "david", now)
+	must(t, q.login("david", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	const path = "/community/description"
+	const text = "Jazz & <blues>"
+	form := url.Values{"sub": {"music"}, "show": {"comments"}, "description": {"  " + text + "  "}, "previous": {""}}
+	refused(t, authorRequest(t, s, "alice", now).post(path, form)) // Founding alone grants no edit rights.
+	must(t, q.post(path, form))
+	if q.w.Header().Get("Location") != "/s/music?show=comments" {
+		t.Fatal("save lost the selected tab")
+	}
+	must(t, q.post(path, form)) // An identical retry is harmless.
+	log := getPage(t, q.app, "/modlog?sub=music", 200, nil).Body.String()
+	if strings.Count(log, "updated the community description") != 1 || !strings.Contains(log, "/u/david") || strings.Contains(log, "Jazz") {
+		t.Fatal("expected a single logged change without the description")
+	}
+	for _, tab := range []string{"", "?show=new", "?show=comments"} {
+		body := getPage(t, q.app, "/s/music"+tab, 200, nil).Body.String()
+		if !strings.Contains(body, "Jazz &amp; &lt;blues&gt;") || !strings.Contains(body, "[info]") ||
+			strings.Contains(body, path) || strings.Index(body, "Jazz") > strings.Index(body, `class="tabs"`) {
+			t.Fatal("guest banner missing, misplaced or editable")
+		}
+	}
+	if !strings.Contains(getPage(t, q.app, "/s/music", 200, session).Body.String(), path) {
+		t.Fatal("moderator cannot edit the description")
+	}
+	form.Set("description", "A different description")
+	refused(t, q.post(path, form)) // Stale form.
+	form.Set("sub", "home")
+	refused(t, q.post(path, form))
+	form.Set("sub", "music")
+	form.Set("previous", text)
+	for _, invalid := range []string{"two\nlines", "rtl\u202e", strings.Repeat("à", 81)} {
+		form.Set("description", invalid)
+		refused(t, q.post(path, form))
+	}
+	form.Del("description")
+	refused(t, q.post(path, form))
+	form.Set("description", "")
+	must(t, q.post(path, form))
+	if !strings.Contains(getPage(t, q.app, "/s/music", 200, nil).Body.String(), "[info]") {
+		t.Fatal("clearing the description lost the disclosure")
+	}
+	// A demotion between the request's account lookup and the write wins.
+	_, err = s.do("HDEL", s.prefix+"u:david", "mod:music")
+	must(t, err)
+	form.Set("previous", "")
+	form.Set("description", "Too late")
+	refused(t, q.post(path, form))
+}
+
 func TestPostingCommunity(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	q := authorRequest(t, s, "elena", now)

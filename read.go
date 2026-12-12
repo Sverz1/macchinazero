@@ -26,6 +26,7 @@ type page struct {
 	Counts          accountStats
 	Founders        []string
 	FounderAvatars  []string
+	Description     string
 	Opened          int64
 	Followed        []string
 	*request
