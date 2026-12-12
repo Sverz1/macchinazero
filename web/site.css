@@ -400,7 +400,8 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .meta {gap:5px;font-size:12px}
   .meta .tag {font-size:11px}
   .domain {font-size:11.5px;margin-left:2px}
-  .discussion {flex-direction:column;justify-content:center;gap:3px;font-size:12px;min-height:44px}
+  /* Reserve the count row under both icons so the bookmark lines up with the bubble. */
+  .discussion,.story .bookmark {display:grid;grid-template-rows:16px 1em;row-gap:2px;align-content:center;justify-items:center;font-size:12px;min-height:44px}
   .discussion .icon,.bookmark .icon {width:16px;height:16px}
   .bookmark {width:28px;min-height:44px}
   .score {grid-template-rows:32px 16px 32px}
