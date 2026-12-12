@@ -135,7 +135,7 @@ func TestAuthorCommentDeletion(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(view("/item/1"), "Private original") {
+	if !strings.Contains(view("/item/1/a_story"), "Private original") {
 		t.Fatal("missing original")
 	}
 	f := url.Values{"id": {"2"}, "version": {"0"}, "text": {"  \t"}}
@@ -143,7 +143,7 @@ func TestAuthorCommentDeletion(t *testing.T) {
 	f.Set("text", "Changed <script>bad()</script>")
 	refused(t, story.post("/edit", f))
 	must(t, q.post("/edit", f))
-	body := view("/item/1")
+	body := view("/item/1/a_story")
 	if !strings.Contains(body, "Changed &lt;script&gt;") || strings.Contains(body, "Private original") {
 		t.Fatal("stale or unescaped edit")
 	}
@@ -162,7 +162,7 @@ func TestAuthorCommentDeletion(t *testing.T) {
 	f.Set("confirm", "yes")
 	must(t, q.post("/delete", f))
 	checkBodyGone(t, s, parent)
-	for _, path := range []string{"/item/1", "/item/1?focus=2", "/item/1?show=new"} {
+	for _, path := range []string{"/item/1/a_story", "/item/1/a_story?focus=2", "/item/1/a_story?show=new"} {
 		page := view(path)
 		for _, hidden := range []string{"commenter", "Private original", "Changed", "hidden by a moderator"} {
 			if strings.Contains(page, hidden) {
@@ -186,11 +186,11 @@ func TestAuthorCommentDeletion(t *testing.T) {
 	must(t, story.post("/delete", f))
 	// The last reply is gone. Neither deleted comment belongs in the
 	// thread, but old permalinks still explain what happened.
-	if page := view("/item/1"); !strings.Contains(page, "No comments yet.") || strings.Contains(page, `class="tombstone"`) {
+	if page := view("/item/1/a_story"); !strings.Contains(page, "No comments yet.") || strings.Contains(page, `class="tombstone"`) {
 		t.Fatal("empty deleted branch still visible")
 	}
 	for _, id := range []string{"2", "3"} {
-		page := view("/item/1?focus=" + id)
+		page := view("/item/1/a_story?focus=" + id)
 		if !strings.Contains(page, `class="notice" id="c`+id+`"`) ||
 			strings.Contains(page, `class="tombstone"`) || strings.Contains(page, "commenter") {
 			t.Fatal("incorrect deleted comment permalink", id)

@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"math"
+	"net/http"
 	"net/url"
 	"slices"
 	"strings"
@@ -248,19 +249,33 @@ func (q *request) read(path string) error {
 	default:
 		switch {
 		case strings.HasPrefix(path, "/item/"):
-			id, err := parseID(strings.TrimPrefix(path, "/item/"))
+			id, err := parseStoryPath(path)
 			if err != nil {
 				return err
 			}
-			if err = p.thread(id, args); err != nil {
+			query, err := threadQuery(args)
+			if err != nil {
 				return err
 			}
-			if p.Story.Into != 0 {
-				dest := "/item/" + num(p.Story.Into)
-				if query := args.Encode(); query != "" {
-					dest += "?" + query
-				}
-				return q.redirect(dest)
+			root, err := q.get(id, q.viewer())
+			if err != nil {
+				return err
+			}
+			if root.Story() && root.Into != 0 {
+				return q.redirect("/item/" + num(root.Into) + query)
+			}
+			if !root.Story() || (root.Status != "live" && root.Status != "discussion") {
+				return missing()
+			}
+			// A title may change again. Redirect before loading the replies,
+			// and only render (and cache) the current path.
+			if canonical := root.Permalink(); path != canonical {
+				http.Redirect(q.w, q.r, canonical+query, http.StatusFound)
+				return nil
+			}
+			p.Return = root.Link() + query
+			if err = p.thread(root, args); err != nil {
+				return err
 			}
 		case strings.HasPrefix(path, "/s/"):
 			if err := p.community(strings.TrimPrefix(path, "/s/")); err != nil {
@@ -464,24 +479,14 @@ func (p *page) sources(parent bool) error {
 	return nil
 }
 
-func (p *page) thread(id int64, args url.Values) error {
-	root, err := p.get(id, p.viewer())
-	if err != nil {
-		return err
-	}
-	if root.Story() && root.Into != 0 {
-		p.Story = root
-		return nil
-	}
-	if !root.Story() || (root.Status != "live" && root.Status != "discussion") {
-		return missing()
-	}
+func (p *page) thread(root *item, args url.Values) error {
 	p.View, p.Title, p.Story = "thread", root.Title, root
 	if err := p.loadPins(root, false); err != nil {
 		return err
 	}
 	p.Closed = root.Status == "discussion" || p.PinID == 0 && p.Now-root.Time >= 14*86400
-	key := p.prefix + "thread:" + num(id)
+	key := p.prefix + "thread:" + num(root.ID)
+	var err error
 	p.Latest, err = redis.Int64(p.do("GET", p.prefix+"published"))
 	if err != nil && err != redis.ErrNil {
 		return err

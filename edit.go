@@ -60,7 +60,7 @@ func (p *page) authorForm(path, rawID string) error {
 
 func (q *request) afterEdit(it *item) error {
 	if it.Story() {
-		return q.redirect(it.Link())
+		return q.redirect(it.Permalink())
 	}
 	return q.redirect("/edit?id=" + num(it.ID) + "&saved=" + num(it.Version))
 }
@@ -107,6 +107,7 @@ func (q *request) changeItem(path string, f url.Values) error {
 			}
 			args = append(args, title, strings.Join(terms(title), " "))
 			unchanged = title == it.Title
+			it.Title = title // Use the accepted title for the redirect.
 			if f.Has("text") {
 				text, err := storyText(f.Get("text"), it.URL)
 				if err != nil {

@@ -234,8 +234,8 @@ func TestBrowserBoundary(t *testing.T) {
 	form.Set("csrf", a.sign("form", session.Value, ""))
 	form.Set("title", "<img src=x onerror=alert(1)>")
 	form.Set("text", "<script>alert(1)</script>")
-	send("POST", "/submit", origin, session, form, 303)
-	for _, path := range []string{"/", "/item/1", "/new", "/submit", "/account", "/review", "/replies", "/saved", "/activity", "/u/editor", "/about", "/communities", "/comments", "/search?q=img"} {
+	posted := send("POST", "/submit", origin, session, form, 303)
+	for _, path := range []string{"/", posted.Header().Get("Location"), "/new", "/submit", "/account", "/review", "/replies", "/saved", "/activity", "/u/editor", "/about", "/communities", "/comments", "/search?q=img"} {
 		page := send("GET", path, "", session, nil, 200)
 		if page.Header().Get("Content-Security-Policy") == "" || strings.Contains(page.Body.String(), "<script>alert") || strings.Contains(page.Body.String(), "<img src=x") {
 			t.Fatal("unsafe page", path)
@@ -422,9 +422,9 @@ func TestLongThreadNewest(t *testing.T) {
 		parent = it.ID
 	}
 	for path, count := range map[string]int{
-		"/item/1": 110, "/item/1?focus=111": 110, "/item/1?page=2": 110,
-		"/item/1?show=new": 110, "/item/1?show=new&since=5": 106,
-		"/item/1?show=new&since=108": 3,
+		"/item/1/long_thread": 110, "/item/1/long_thread?focus=111": 110, "/item/1/long_thread?page=2": 110,
+		"/item/1/long_thread?show=new": 110, "/item/1/long_thread?show=new&since=5": 106,
+		"/item/1/long_thread?show=new&since=108": 3,
 	} {
 		r := httptest.NewRequest("GET", "https://example.test"+path, nil)
 		w := httptest.NewRecorder()
@@ -441,7 +441,7 @@ func TestLongThreadNewest(t *testing.T) {
 		}
 	}
 
-	getPage(t, a, "/item/1?focus=999", 404, nil)
+	getPage(t, a, "/item/1/long_thread?focus=999", 404, nil)
 	// Replying to an early parent lands on the new comment. Only other
 	// readers' replies enter "Next new".
 	founder(t, s, "reader")
@@ -454,7 +454,8 @@ func TestLongThreadNewest(t *testing.T) {
 	if w.Code != http.StatusSeeOther || location != "/item/1?focus=112#c112" {
 		t.Fatal("wrong comment redirect", w.Code, location)
 	}
-	path, _, _ := strings.Cut(location, "#")
+	short, _, _ := strings.Cut(location, "#")
+	path := getPage(t, a, short, 302, nil).Header().Get("Location")
 	w = httptest.NewRecorder()
 	q.w, q.r = w, httptest.NewRequest("GET", path, nil)
 	must(t, q.read(q.r.URL.Path))
@@ -567,7 +568,7 @@ func TestLargeDiscussion(t *testing.T) {
 		_, err = s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: body}}, "writer", "", "", now)
 		must(t, err)
 	}
-	w := getPage(t, a, "/item/1", 200, nil)
+	w := getPage(t, a, story.Permalink(), 200, nil)
 	html := w.Body.String()
 	if len(html) <= maxCachedPage || strings.Count(html, "end of reply ") != 300 ||
 		!strings.Contains(html, "end of reply 300") || !strings.Contains(html, "</html>") ||

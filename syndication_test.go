@@ -197,8 +197,8 @@ func TestStoryPreferencesAndOPML(t *testing.T) {
 	}
 	checkSettings("/account?saved=links", "comments", "new", true)
 	checkSettings("/account", "comments", "new", false)
-	thread := getPage(t, q.app, story.Link(), 200, session).Body.String()
-	if !strings.Contains(thread, `href="`+story.Link()+`" rel="noopener" target="_blank">Story</a>`) ||
+	thread := getPage(t, q.app, story.Permalink(), 200, session).Body.String()
+	if !strings.Contains(thread, `href="`+story.Permalink()+`" rel="noopener" target="_blank">Story</a>`) ||
 		!strings.Contains(thread, `class="story-source" href="`+story.URL+`" rel="ugc nofollow noreferrer noopener" target="_blank"`) ||
 		!strings.Contains(getPage(t, q.app, "/", 200, nil).Body.String(), defaultLink) {
 		t.Fatal("title or source preferences incorrect or visible to guests")

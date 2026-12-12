@@ -252,8 +252,10 @@ func TestCommentRanking(t *testing.T) {
 			t.Fatalf("got %v, want %v", ids, want)
 		}
 	}
+	root, err := s.get(1, q.viewer())
+	must(t, err)
 	p := page{request: q}
-	must(t, p.thread(1, nil))
+	must(t, p.thread(root, nil))
 	check(p.Items, 3, 6, 9, 2, 8, 5)
 	check(p.Items[3].Children, 7, 4)
 	if p.Items[3].Children[0].Next != 8 {
@@ -261,14 +263,14 @@ func TestCommentRanking(t *testing.T) {
 	}
 	q.Now += 86400
 	p = page{request: q}
-	must(t, p.thread(1, nil))
+	must(t, p.thread(root, nil))
 	check(p.Items, 3, 2, 6, 9, 8, 5)
 	check(p.Items[1].Children, 4, 7)
 	p = page{request: q}
-	must(t, p.thread(1, url.Values{"show": {"new"}}))
+	must(t, p.thread(root, url.Values{"show": {"new"}}))
 	check(p.Items, 9, 8, 7, 6, 5, 4, 3, 2)
 	p = page{request: q}
-	must(t, p.thread(1, url.Values{"show": {"new"}, "since": {"6"}}))
+	must(t, p.thread(root, url.Values{"show": {"new"}, "since": {"6"}}))
 	check(p.Items, 9, 8, 7)
 	if !slices.Equal(before, index()) {
 		t.Fatal("reading a ranked thread changed its publication index")

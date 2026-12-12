@@ -59,7 +59,7 @@ func TestAvatarChanges(t *testing.T) {
 	if strings.Contains(get("/"), want) {
 		t.Fatal("ordinary save evicted guest pages")
 	}
-	for _, path := range []string{"/item/1", "/u/alice"} {
+	for _, path := range []string{"/item/1/byline", "/u/alice"} {
 		if !strings.Contains(get(path), want) {
 			t.Error("missing new drawing", path)
 		}
@@ -88,7 +88,7 @@ func TestAvatarChanges(t *testing.T) {
 	refused(t, mod.post(path, lock))
 	lock.Set("previous", art)
 	must(t, mod.post(path, lock))
-	if strings.Contains(get("/item/1"), want) {
+	if strings.Contains(get("/item/1/byline"), want) {
 		t.Fatal("moderated art still visible")
 	}
 	refused(t, q.post(path, form))

@@ -25,7 +25,7 @@ type alternate struct{ Title, URL string }
 func (p *page) Feeds() []alternate {
 	switch p.View {
 	case "thread":
-		return []alternate{{"Comments on " + p.Title, p.origin + p.Path + "/rss"}}
+		return []alternate{{"Comments on " + p.Title, p.origin + p.Story.Link() + "/rss"}}
 	case "feed":
 		if p.Sub != "" {
 			base := p.origin + "/s/" + p.Sub

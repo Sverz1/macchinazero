@@ -163,10 +163,10 @@ func (a *app) storyID(raw string) (int64, error) {
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.User != nil || (u.IsAbs() && u.Scheme+"://"+u.Host != a.origin) ||
-		(!u.IsAbs() && u.Host != "") || !strings.HasPrefix(u.Path, "/item/") {
+		(!u.IsAbs() && u.Host != "") {
 		return 0, bad("Enter a story ID or a link to a story on this site.")
 	}
-	id, err := parseID(strings.TrimPrefix(u.Path, "/item/"))
+	id, err := parseStoryPath(u.EscapedPath())
 	if err != nil {
 		return 0, bad("Invalid story ID.")
 	}

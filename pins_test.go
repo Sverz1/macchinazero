@@ -102,7 +102,7 @@ func TestPinnedFeedback(t *testing.T) {
 		_, err := s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: "Feedback"}}, "editor", "", "", now)
 		return err
 	}
-	if pinned("/") || !strings.Contains(view(story.Link()), "discussion is closed") {
+	if pinned("/") || !strings.Contains(view(story.Permalink()), "discussion is closed") {
 		t.Fatal("unexpected initial pin or open thread")
 	}
 	refused(t, comment())
@@ -111,8 +111,8 @@ func TestPinnedFeedback(t *testing.T) {
 	refused(t, err)
 	must(t, q.decide(pinForm("pin", "top:design", story.ID, 0)))
 	if strings.Contains(view("/"), story.Title) || strings.Contains(view("/new"), story.Title) ||
-		!pinned("/s/design") || !pinned(story.Link()) || pinned("/s/design?show=new") ||
-		pinned("/search?q=feedback") || strings.Contains(view(story.Link()), "discussion is closed") {
+		!pinned("/s/design") || !pinned(story.Permalink()) || pinned("/s/design?show=new") ||
+		pinned("/search?q=feedback") || strings.Contains(view(story.Permalink()), "discussion is closed") {
 		t.Fatal("community pin did not stay in its own feed or keep the discussion open")
 	}
 	must(t, comment())
@@ -120,7 +120,7 @@ func TestPinnedFeedback(t *testing.T) {
 	refused(t, err)
 	must(t, q.decide(pinForm("unpin", "top:design", story.ID, story.ID)))
 	refused(t, comment())
-	if !strings.Contains(view(story.Link()), "discussion is closed") {
+	if !strings.Contains(view(story.Permalink()), "discussion is closed") {
 		t.Fatal("last unpin failed to restore the deadline")
 	}
 }
@@ -292,7 +292,7 @@ func TestJustPostedAlwaysOpensDiscussion(t *testing.T) {
 			must(t, q.read("/"))
 			_, rest, ok := strings.Cut(w.Body.String(), `class="fresh just-posted"`)
 			strip, _, _ := strings.Cut(rest, "</div>")
-			if !ok || !strings.Contains(strip, `href="/item/8"`) || strings.Contains(strip, "example.org") ||
+			if !ok || !strings.Contains(strip, `href="/item/8/story_7"`) || strings.Contains(strip, "example.org") ||
 				strings.Contains(strip, `target="_blank"`) != blank || strings.Contains(strip, `rel="noopener"`) != blank {
 				t.Errorf("wrong Just posted destination with %q, new tab %t", headline, blank)
 			}

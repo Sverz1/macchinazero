@@ -361,7 +361,7 @@ func (q *request) submit(f url.Values, anonymous bool) error {
 	if _, err := q.insert(it, q.viewer(), duplicate, pass, q.Now); err != nil {
 		return err
 	}
-	return q.redirect(it.Link())
+	return q.redirect(it.Permalink())
 }
 
 func commentText(f url.Values) (string, error) {

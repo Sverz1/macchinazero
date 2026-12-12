@@ -215,7 +215,7 @@
     <h2>Posting and moderation</h2>
     <p>In comments and story text, use <code>[label](https://example.com)</code> to give a link a name. Plain HTTP and HTTPS addresses also become links.</p>
     <p>Stories and comments appear as soon as you post them. Members can post up to 4 stories and 60 comments per UTC day. Leave 10 minutes between stories and 30 seconds between comments. You can buy one anonymous pass per week.</p>
-    <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The original URL stays fixed. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment. Anonymous stories aren’t linked to an account, so these controls are unavailable.</p>
+    <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment. Anonymous stories aren’t linked to an account, so these controls are unavailable.</p>
     <p>You can delete a comment at any time. Your name and text disappear. Only comments with replies leave a <strong>[deleted by user]</strong> placeholder. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3><a href="/communities">Community proposals</a></h3>
     {{template "founding-rules" .Required}}
@@ -285,7 +285,7 @@
     </div>
     <div class="inline">
       <button>Save</button>
-      <a href="{{.Target.Link}}">Back to thread</a>
+      <a href="{{.Target.Permalink}}">Back to thread</a>
       <span role="status">{{.Message}}</span>
     </div>
     <small><span data-preview-help hidden>The server previews drafts without saving them. </span>Only Save publishes your changes. You can edit for 24 hours after posting.</small>
@@ -303,7 +303,7 @@
       <label>Text{{if .Target.URL}} <small>optional</small>{{end}}<textarea name="text" rows="7" maxlength="5000" {{if not .Target.URL}}required{{end}}>{{.Target.Text}}</textarea></label>
       {{if .PinID}}<small>Changing the title or text will unpin this story.</small>{{end}}
       <small>You can edit for 24 hours after posting. Changes are marked as edited.</small>
-      <div class="inline"><button>Save changes</button><a href="{{.Target.Link}}">Cancel</a></div>
+      <div class="inline"><button>Save changes</button><a href="{{.Target.Permalink}}">Cancel</a></div>
     {{else}}
       {{if .Target.Story}}
         <strong>{{.Target.Title}}</strong>
@@ -312,19 +312,19 @@
         <div class="body">{{body .Target.Text}}</div>
         <p>Your name and comment will disappear. Any replies will stay under <strong>[deleted by user]</strong>. This can’t be undone.</p>
       {{end}}
-      <div class="inline"><button name="confirm" value="yes">{{.Title}}</button><a href="{{.Target.Link}}">Cancel</a></div>
+      <div class="inline"><button name="confirm" value="yes">{{.Title}}</button><a href="{{.Target.Permalink}}">Cancel</a></div>
     {{end}}
   </form>
 {{end}}
 
 {{define "moderate"}}
-  <p>{{template "author" .Story}} · <a href="{{.Story.Link}}">View in context</a></p>
+  <p>{{template "author" .Story}} · <a href="{{.Story.Permalink}}">View in context</a></p>
   {{if .Story.Story}}
     <h2>{{.Story.Title}}</h2>
     {{if .Story.URL}}<p>{{.Story.URL}}</p>{{end}}
     <p>{{.Story.Count}} comments</p>
     {{if .Target}}
-      <h2>Move comments to <a href="{{.Target.Link}}">{{.Target.Title}}</a></h2>
+      <h2>Move comments to <a href="{{.Target.Permalink}}">{{.Target.Title}}</a></h2>
       <p>{{template "author" .Target}} · {{.Target.Count}} comments</p>
       {{if .Target.URL}}<p>{{.Target.URL}}</p>{{end}}
       <p>The destination keeps its story and score. Replies move with their votes and timestamps. The original link will redirect there. This can’t be undone.</p>
@@ -347,7 +347,7 @@
           {{if and .Current (eq .Current.ID $.Story.ID)}}
             <button name="decision" value="unpin" class="secondary">Unpin from {{.Label}}</button>
           {{else if .Current}}
-            <small>Replaces <a href="{{.Current.Link}}">{{.Current.Title}}</a></small>
+            <small>Replaces <a href="{{.Current.Permalink}}">{{.Current.Title}}</a></small>
             <button name="decision" value="pin">Replace pin on {{.Label}}</button>
           {{else}}
             <button name="decision" value="pin">{{icon "pin"}} Pin to {{.Label}}</button>
@@ -365,7 +365,7 @@
       <p>This permanently deletes the story’s title, link and text from the live database. The whole discussion will disappear from the site.</p>
       <form method="post" action="/review" class="inline">
         {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">
-        <button name="decision" value="remove">Remove story permanently</button><a href="{{.Story.Link}}">Cancel</a>
+        <button name="decision" value="remove">Remove story permanently</button><a href="{{.Story.Permalink}}">Cancel</a>
       </form>
     {{end}}
   {{else}}
@@ -374,7 +374,7 @@
     <p>The comment will be hidden. Its replies will remain visible.</p>
     <form method="post" action="/review" class="inline">
       {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">
-      <button name="decision" value="remove">Hide comment</button><a href="{{.Story.Link}}">Cancel</a>
+      <button name="decision" value="remove">Hide comment</button><a href="{{.Story.Permalink}}">Cancel</a>
     </form>
   {{end}}
 {{end}}

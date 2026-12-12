@@ -290,9 +290,9 @@ func TestBusyDiscussion(t *testing.T) {
 		return w
 	}
 	start := time.Now()
-	w := get("/item/1")
+	w := get(post.Permalink())
 	t.Logf("cold render %d bytes in %s", w.Body.Len(), time.Since(start))
-	if w.Code != 200 || w.Body.Len() < 256<<10 || a.cache.size != w.Body.Len() || !bytes.Equal(get("/item/1").Body.Bytes(), w.Body.Bytes()) {
+	if w.Code != 200 || w.Body.Len() < 256<<10 || a.cache.size != w.Body.Len() || !bytes.Equal(get(post.Permalink()).Body.Bytes(), w.Body.Bytes()) {
 		t.Fatal("large guest discussion was not cached")
 	}
 	if bytes.Count(w.Body.Bytes(), []byte("ugc nofollow")) != 1600 || bytes.Count(w.Body.Bytes(), []byte("&lt;script&gt;")) != 100 {
@@ -306,7 +306,7 @@ func TestBusyDiscussion(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			a.ServeHTTP(slowWriter{httptest.NewRecorder(), started, resume}, httptest.NewRequest("GET", a.origin+"/item/1", nil))
+			a.ServeHTTP(slowWriter{httptest.NewRecorder(), started, resume}, httptest.NewRequest("GET", a.origin+post.Permalink(), nil))
 		}()
 	}
 	timeout := time.After(5 * time.Second)
@@ -318,17 +318,17 @@ func TestBusyDiscussion(t *testing.T) {
 		}
 	}
 	start = time.Now()
-	busy := get("/item/1")
+	busy := get(post.Permalink())
 	if busy.Code != 503 || busy.Header().Get("Retry-After") == "" || time.Since(start) < 200*time.Millisecond || get("/login").Code != 200 {
 		t.Fatal("discussion saturation should wait briefly and leave login available")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if a.acquireThread(httptest.NewRequestWithContext(ctx, "GET", "/item/1", nil)) || len(a.waiters) != 0 {
+	if a.acquireThread(httptest.NewRequestWithContext(ctx, "GET", post.Permalink(), nil)) || len(a.waiters) != 0 {
 		t.Fatal("cancelled waiter leaked a slot")
 	}
 	done := make(chan int, 1)
-	go func() { done <- get("/item/1").Code }()
+	go func() { done <- get(post.Permalink()).Code }()
 	for len(a.waiters) == 0 {
 		select {
 		case <-time.After(time.Millisecond):

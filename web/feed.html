@@ -94,17 +94,11 @@
 {{template "pager" .}}
 {{end}}
 
-{{define "headline"}}
-  {{$external := and .Item.URL (not (and .User (eq .User.Headline "comments")))}}
-  {{$blank := and .User .User.NewTab}}
-  <a class="headline" {{if $external}}rel="ugc nofollow noreferrer noopener" href="{{.Item.URL}}"{{else}}href="{{.Item.Link}}"{{if $blank}} rel="noopener"{{end}}{{end}}{{if $blank}} target="_blank"{{end}}>{{.Item.Title}}</a>
-{{end}}
-
 {{define "fresh"}}
   {{if .Fresh}}<div class="fresh just-posted"><b>Just posted</b>
     {{range .Fresh}}
       <span data-fresh-for="{{$.FreshSeconds .}}" data-published="{{.Seq}}">
-        <a href="{{.Link}}" title="Open discussion"{{if and $.User $.User.NewTab}} target="_blank" rel="noopener"{{end}}>{{.Title}}</a>
+        <a href="{{.Permalink}}" title="Open discussion"{{if and $.User $.User.NewTab}} target="_blank" rel="noopener"{{end}}>{{.Title}}</a>
       </span>
     {{end}}
     <button type="button" aria-label="Dismiss just posted stories" title="Dismiss these stories" hidden>×</button>
@@ -159,12 +153,14 @@
 
 {{define "story"}}
 {{$pinned := eq .PinID .Item.ID}}
+{{$discussion := .DiscussionLink .Item}}
 <article class="story{{if $pinned}} pinned{{end}}" id="i{{.Item.ID}}">
   {{template "score" .}}
   <div class="story-main">
     {{$blank := and .User .User.NewTab}}
+    {{$external := and .Item.URL (not (and .User (eq .User.Headline "comments")))}}
     <h2>{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}
-      {{template "headline" .}}
+      <a class="headline" {{if $external}}rel="ugc nofollow noreferrer noopener" href="{{.Item.URL}}"{{else}}href="{{$discussion}}"{{if $blank}} rel="noopener"{{end}}{{end}}{{if $blank}} target="_blank"{{end}}>{{.Item.Title}}</a>
       {{if and .Item.URL (not .Story)}}<span class="domain">{{domain .Item.URL}}</span>{{end}}
     </h2>
     {{if and .Story .Item.URL}}
@@ -174,13 +170,13 @@
     {{end}}
     <div class="meta">
       {{template "author" .Item}}<span class="dot">·</span>
-      <a href="{{.Item.Link}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
+      <a href="{{$discussion}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
       {{if .Item.Sub}}<span class="dot">·</span><a class="tag" href="/s/{{.Item.Sub}}">#{{.Item.Sub}}</a>{{end}}
       {{template "author-actions" .}}
       {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Moderate</a>{{end}}
     </div>
   </div>
-  <a class="discussion" href="{{.Item.Link}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
+  <a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
   {{template "bookmark" .}}
 </article>
 {{end}}

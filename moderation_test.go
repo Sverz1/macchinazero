@@ -89,7 +89,7 @@ func TestReportsAndRemoval(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(view("/item/1", 200), "Flagged text") {
+	if !strings.Contains(view(post.Permalink(), 200), "Flagged text") {
 		t.Fatal("comment unexpectedly hidden")
 	}
 	view("/", 200)
@@ -101,7 +101,7 @@ func TestReportsAndRemoval(t *testing.T) {
 	must(t, remove(parent.ID))
 	refused(t, remove(parent.ID))
 	queue(0)
-	for _, path := range []string{"/item/1", "/item/1?show=new", "/comments", "/u/writer"} {
+	for _, path := range []string{post.Permalink(), post.Permalink() + "?show=new", "/comments", "/u/writer"} {
 		page := view(path, 200)
 		if strings.Contains(page, "Flagged text") || (path != "/u/writer" && !strings.Contains(page, "Visible child")) {
 			t.Fatal("hidden parent leaked or replies lost", path)
@@ -188,10 +188,11 @@ func TestMergeAcrossShards(t *testing.T) {
 	}
 	a, err := newApp(s, "https://example.test")
 	must(t, err)
-	w := httptest.NewRecorder()
-	a.ServeHTTP(w, httptest.NewRequest("GET", a.origin+"/item/2?focus=133", nil))
-	if w.Code != 303 || w.Header().Get("Location") != "/item/1?focus=133" {
-		t.Fatal("merged permalink lost its comment")
+	for _, path := range []string{"/item/2", "/item/2/old_title"} {
+		w := getPage(t, a, path+"?focus=133", 303, nil)
+		if w.Header().Get("Location") != "/item/1?focus=133" {
+			t.Fatal("merged permalink lost its comment")
+		}
 	}
 	unread := func(want int) {
 		t.Helper()
@@ -231,12 +232,12 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	must(t, err)
 	member, err := s.lookup("newcomer")
 	must(t, err)
-	q := &request{app: a, Now: now, r: httptest.NewRequest("GET", root.Link(), nil), User: member}
+	q := &request{app: a, Now: now, r: httptest.NewRequest("GET", root.Permalink(), nil), User: member}
 	render := func() string {
 		t.Helper()
 		w := httptest.NewRecorder()
 		q.w = w
-		must(t, q.read(root.Link()))
+		must(t, q.read(root.Permalink()))
 		return w.Body.String()
 	}
 	locked := render()
@@ -380,8 +381,8 @@ func TestVisibleReactionCounts(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		q.w = w
-		q.r = httptest.NewRequest("GET", story.Link(), nil)
-		must(t, q.read(story.Link()))
+		q.r = httptest.NewRequest("GET", story.Permalink(), nil)
+		must(t, q.read(story.Permalink()))
 		return w.Body.String()
 	}
 	if strings.Contains(view("reader"), "reaction-counts") {

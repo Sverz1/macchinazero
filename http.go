@@ -261,6 +261,11 @@ func (q *request) handle() error {
 	}
 	r := q.r
 	path := r.URL.Path
+	// All item paths are ASCII. Reject escaped aliases before the RSS
+	// router and guest cache see the decoded path.
+	if strings.HasPrefix(path, "/item/") && r.URL.EscapedPath() != path {
+		return missing()
+	}
 	if r.Method != "POST" && isRSS(path) {
 		return q.rss()
 	}

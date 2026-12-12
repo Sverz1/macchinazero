@@ -371,7 +371,7 @@ The size limit reduces detail but cannot prevent abusive pixel art.
 ## Author controls
 
 For 24 hours after publication, authors can edit the title and text of
-a story, or the text of a comment. A story keeps its URL and community.
+a story, or the text of a comment. A story keeps its submitted URL and community.
 A link may have an empty body. Text-only stories require some text. Each author can make five changes in ten minutes and 20 in
 24 hours across all items. Unchanged text consumes no quota and leaves the
 guest cache intact. Story deletion has the same deadline and requires an empty
@@ -594,6 +594,14 @@ Since last visit uses a browser-local publication sequence, without a server
 read-history table. Story and comment permalinks show the entire discussion
 in one page. Redis reads use batches of 100 comments. Large responses
 stream once they exceed the 4 MiB guest cache limit.
+
+Story addresses use `/item/ID/title_in_lowercase`. Only the numeric ID
+identifies the story. The server derives up to 80 ASCII characters from
+the current title, folding Italian accents and separating words with
+underscores. Numeric links and old titles redirect to the current address
+without storing a title history. The numeric path remains canonical for
+empty slugs, the reserved word `rss` and surviving discussions of erased
+stories. Thread feeds stay at `/item/ID/rss` and RSS identifiers stay fixed.
 
 ### Text formatting
 

@@ -158,7 +158,7 @@ func TestModeratorScope(t *testing.T) {
 	for _, path := range []string{"/review?sub=music", "/review?id=" + num(b.ID), "/privacy/requests"} {
 		getPage(t, q.app, path, 404, session)
 	}
-	if strings.Contains(view(music.Link()), "mod-link") || !strings.Contains(view(main.Link()), "mod-link") {
+	if strings.Contains(view(music.Permalink()), "mod-link") || !strings.Contains(view(main.Permalink()), "mod-link") {
 		t.Fatal("wrong moderation links")
 	}
 	for _, op := range []string{"remove", "keep"} {

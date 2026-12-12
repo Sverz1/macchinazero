@@ -149,6 +149,10 @@ func TestAccountErasure(t *testing.T) {
 		checkBodyGone(t, s, it)
 	}
 	getPage(t, q.app, lone.Link(), 404, nil)
+	getPage(t, q.app, lone.Permalink(), 404, nil)
+	if w := getPage(t, q.app, root.Permalink(), 302, nil); w.Header().Get("Location") != root.Link() {
+		t.Fatal("erased story title survived in the discussion URL")
+	}
 	html := getPage(t, q.app, root.Link(), 200, nil).Body.String()
 	for _, want := range []string{"Discussion of a deleted story", "[deleted by user]", "Another member", "Keep this reply"} {
 		if !strings.Contains(html, want) {
