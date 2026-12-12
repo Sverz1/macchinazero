@@ -495,6 +495,11 @@ func (s *store) metadata(ids []int64, viewer string) ([]*item, error) {
 					return nil, err
 				}
 			}
+			// A deleted comment shows everyone the same settled score.
+			// Pending votes will be refunded rather than counted.
+			if it.Status == "deleted" {
+				fields[0] = ""
+			}
 			v, details, _ := strings.Cut(fields[0], ":")
 			stamp, price, priced := strings.Cut(details, ":")
 			paid, state, _ := strings.Cut(price, ":")

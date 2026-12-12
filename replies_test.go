@@ -296,7 +296,7 @@ func TestReplyParentContext(t *testing.T) {
 			t.Fatal("parent context changed inbox rows or read receipts", path)
 		}
 		for _, want := range []string{"The story", parent.Link(), "<strong>complete</strong> &lt;script&gt;",
-			"Answer to parent", "Parent comment hidden", "Answer to hidden", "[deleted by user]", "Answer to deleted"} {
+			"Answer to parent", "Parent comment hidden", "Answer to hidden", "this comment was deleted", "Answer to deleted"} {
 			if !strings.Contains(html, want) {
 				t.Errorf("%s missing %q", path, want)
 			}

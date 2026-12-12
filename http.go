@@ -221,7 +221,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
 		case "app.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
-			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg":
+			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg":
 			b, _ := files.ReadFile("web/" + name)
 			h.Set("Cache-Control", "public, max-age=3600")
 			h.Set("Content-Type", mime.TypeByExtension(name[strings.LastIndexByte(name, '.'):]))

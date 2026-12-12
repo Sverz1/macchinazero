@@ -154,7 +154,7 @@ func TestAccountErasure(t *testing.T) {
 		t.Fatal("erased story title survived in the discussion URL")
 	}
 	html := getPage(t, q.app, root.Link(), 200, nil).Body.String()
-	for _, want := range []string{"Discussion of a deleted story", "[deleted by user]", "Another member", "Keep this reply"} {
+	for _, want := range []string{"Discussion of a deleted story", "this comment was deleted", "Another member", "Keep this reply"} {
 		if !strings.Contains(html, want) {
 			t.Fatal("lost thread", want)
 		}

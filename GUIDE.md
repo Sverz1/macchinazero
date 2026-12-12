@@ -376,8 +376,10 @@ A link may have an empty body. Text-only stories require some text. Each author 
 24 hours across all items. Unchanged text consumes no quota and leaves the
 guest cache intact. Story deletion has the same deadline and requires an empty
 thread, including hidden or deleted comments. Comment deletion has no deadline.
-Deleted comments disappear from the thread unless a reply needs the
-`[deleted by user]` placeholder. An old permalink to a removed branch
+Deleted comments disappear from the thread unless a reply needs a
+placeholder. It shows a shared ghost avatar, the label `deleted comment`,
+the original posting time and the settled score with voting disabled.
+An old permalink to a removed branch
 explains the deletion above the comments. Anonymous stories
 have no account owner and therefore no author controls.
 

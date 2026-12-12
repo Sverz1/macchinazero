@@ -27,16 +27,18 @@
 </section>
 {{end}}
 
+{{define "deleted-author"}}<span class="author deleted"><img class="avatar" src="/static/deleted.svg" alt="">deleted comment</span>{{end}}
+{{define "deleted-body"}}<div class="body deleted"><em>this comment was deleted</em></div>{{end}}
+
 {{define "comment"}}
-{{$own := and .User (eq .Item.Status "live") (eq .User.Name .Item.Author)}}
-<article class="comment" id="c{{.Item.ID}}"{{if $own}} data-own{{else if eq .Item.Status "live"}} data-seq="{{.Item.Seq}}"{{end}}>
-  {{if eq .Item.Status "deleted"}}
-  <div class="tombstone">[deleted by user]</div>
-  {{else if ne .Item.Status "live"}}
+{{$live := eq .Item.Status "live"}}
+{{$own := and .User $live (eq .User.Name .Item.Author)}}
+<article class="comment" id="c{{.Item.ID}}"{{if $own}} data-own{{else if $live}} data-seq="{{.Item.Seq}}"{{end}}>
+  {{if and (not $live) (ne .Item.Status "deleted")}}
   <div class="tombstone">Comment hidden by a moderator</div>
   {{else}}
   {{if .Item.Source}}
-    {{if eq .Item.Source.Status "deleted"}}<span class="source">↳ [deleted by user]</span>
+    {{if eq .Item.Source.Status "deleted"}}<a class="source" href="{{.DiscussionLink .Item.Source}}">↳ deleted comment</a>
     {{else if eq .Item.Source.Status "discussion"}}<a class="source" href="{{.Item.Source.Link}}">{{.Item.Source.Title}}</a>
     {{else if ne .Item.Source.Status "live"}}<span class="source">Parent comment hidden</span>
     {{else if .Story}}
@@ -45,7 +47,7 @@
   {{end}}
   {{with .Item.InReplyTo}}
     <blockquote class="source reply-parent">
-      {{if eq .Status "deleted"}}[deleted by user]
+      {{if eq .Status "deleted"}}{{template "deleted-author"}}{{template "deleted-body"}}
       {{else if ne .Status "live"}}Parent comment hidden
       {{else}}
         <a href="{{.Link}}" title="{{date .Time}}">Your comment · {{age $.Now .Time}}</a>
@@ -58,28 +60,33 @@
     <div class="comment-content">
       <div class="comment-heading">
         <div class="meta">
-          {{template "author" .Item}}
-          {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
+          {{if $live}}
+            {{template "author" .Item}}
+            {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
+          {{else}}{{template "deleted-author"}}{{end}}
           {{if .Item.ParentAuthor}}
             <a class="parent-link" href="?focus={{.Item.Parent}}#c{{.Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">↩ {{.Item.ParentAuthor}}</a>
           {{end}}
           {{if $own}}<span class="own-label">Your comment</span>{{end}}
           {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
           <span class="comment-links">
-            <a href="{{.DiscussionLink .Item}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
+            <a href="{{.DiscussionLink .Item}}" title="{{if $live}}{{date .Item.Time}}{{else}}Original posting time{{end}}">{{age .Now .Item.Time}}</a>
             {{if eq .View "feed"}}
               <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
             {{else if and (ne .Item.Parent .Item.Root) (not .Item.ParentAuthor)}}
               <a href="?focus={{.Item.Parent}}#c{{.Item.Parent}}">parent</a>
             {{end}}
             {{if .Item.Next}}<a href="#c{{.Item.Next}}" aria-label="Next branch">next<span class="branch-label"> branch</span> ↓</a>{{end}}
-            {{template "author-actions" .}}
-            {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Hide</a>{{end}}
+            {{if $live}}
+              {{template "author-actions" .}}
+              {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Hide</a>{{end}}
+            {{end}}
           </span>
         </div>
         {{if .Story}}<button type="button" class="fold link" hidden aria-expanded="true" aria-label="Collapse branch">[−]</button>{{end}}
       </div>
-      <div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
+      {{if $live}}<div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
+      {{else}}{{template "deleted-body"}}{{end}}
       {{if eq .Path "/review"}}
       <form method="post" action="/review" class="inline check">
         {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}">
@@ -89,6 +96,7 @@
       </form>
       {{end}}
     </div>
+    {{if $live}}
     <div class="comment-controls">
       {{template "reaction-counts" .}}
       <div class="comment-actions">
@@ -99,6 +107,7 @@
         {{end}}
       </div>
     </div>
+    {{end}}
   </div>
   {{end}}
   {{if .Item.Children}}<div class="branch">

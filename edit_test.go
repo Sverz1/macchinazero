@@ -169,9 +169,32 @@ func TestAuthorCommentDeletion(t *testing.T) {
 				t.Fatal("deleted content or author leaked", path, hidden)
 			}
 		}
-		if !strings.Contains(page, "[deleted by user]") || !strings.Contains(page, "Surviving child") ||
+		if !strings.Contains(page, "deleted comment") || !strings.Contains(page, "Surviving child") ||
 			strings.Contains(page, `class="notice" id="c2"`) {
 			t.Fatal("missing tombstone or reply", path)
+		}
+		if strings.HasSuffix(path, "?show=new") {
+			if !strings.Contains(page, `href="?focus=2#c2">↳ deleted comment</a>`) {
+				t.Fatal("missing link to deleted parent", path)
+			}
+			continue
+		}
+		// The parent keeps its place and navigation, never the author's
+		// profile, badges or controls. Its child is still a normal comment.
+		_, branch, found := strings.Cut(page, `<article class="comment" id="c2">`)
+		row, _, replies := strings.Cut(branch, `<div class="branch">`)
+		if !found || !replies || !strings.Contains(row, `src="/static/deleted.svg"`) ||
+			!strings.Contains(row, `<em>this comment was deleted</em>`) ||
+			!strings.Contains(row, `href="?focus=2#c2"`) || !strings.Contains(row, `class="fold link"`) {
+			t.Fatal("incomplete deleted parent", path)
+		}
+		if strings.Count(row, " disabled") != 2 || !strings.Contains(row, "<b>0</b>") {
+			t.Fatal("expected disabled arrows and the settled score", path)
+		}
+		for _, hidden := range []string{"/u/", "mod-badge", "comment-controls", "<form"} {
+			if strings.Contains(row, hidden) {
+				t.Fatal("unexpected content in deleted parent", path, hidden)
+			}
 		}
 	}
 	for _, key := range []string{"by:commenter", "check", "replies:poster"} {
@@ -186,13 +209,13 @@ func TestAuthorCommentDeletion(t *testing.T) {
 	must(t, story.post("/delete", f))
 	// The last reply is gone. Neither deleted comment belongs in the
 	// thread, but old permalinks still explain what happened.
-	if page := view("/item/1/a_story"); !strings.Contains(page, "No comments yet.") || strings.Contains(page, `class="tombstone"`) {
+	if page := view("/item/1/a_story"); !strings.Contains(page, "No comments yet.") || strings.Contains(page, `class="comment-row"`) {
 		t.Fatal("empty deleted branch still visible")
 	}
 	for _, id := range []string{"2", "3"} {
 		page := view("/item/1/a_story?focus=" + id)
 		if !strings.Contains(page, `class="notice" id="c`+id+`"`) ||
-			strings.Contains(page, `class="tombstone"`) || strings.Contains(page, "commenter") {
+			strings.Contains(page, `class="comment-row"`) || strings.Contains(page, "commenter") {
 			t.Fatal("incorrect deleted comment permalink", id)
 		}
 	}
@@ -204,6 +227,40 @@ func TestAuthorCommentDeletion(t *testing.T) {
 	if unread != 0 {
 		t.Fatal("deleted child left an unread alert")
 	}
+}
+
+func TestDeletedCommentScore(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	for _, name := range []string{"writer", "reader", "voter"} {
+		founder(t, s, name)
+	}
+	_, err := s.insert(&item{content: content{Title: "Story"}}, "reader", "", "", now)
+	must(t, err)
+	c := &item{Root: 1, Parent: 1, content: content{Text: "Reply"}}
+	_, err = s.insert(c, "writer", "", "", now)
+	must(t, err)
+	_, err = s.run(votes, "down", now, "reader", c.ID, c.DownvoteCost())
+	must(t, err)
+	_, err = s.run(votes, "settle", now+60)
+	must(t, err)
+	// Delete during the second voter's undo window.
+	_, err = s.run(votes, "up", now+61, "voter", c.ID)
+	must(t, err)
+	_, err = s.run(moderate, "delete", now+62, "writer", c.ID, "", 0)
+	must(t, err)
+	for _, viewer := range []string{"", "reader", "voter"} {
+		deleted, err := s.get(c.ID, viewer)
+		must(t, err)
+		if deleted.Score != -1 || deleted.Vote != "" || deleted.Undo {
+			t.Fatalf("expected only the settled score for %q", viewer)
+		}
+	}
+	_, err = s.run(votes, "settle", now+121)
+	must(t, err)
+	balance(t, s, "voter", 4096)
+	_, err = s.run(votes, "up", now+122, "voter", c.ID)
+	refused(t, err)
 }
 
 func TestReportAfterRewrite(t *testing.T) {

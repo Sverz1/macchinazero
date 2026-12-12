@@ -116,7 +116,10 @@
 
 {{define "score"}}
 <div class="score {{.Item.Vote}}">
-  {{if and .VotingClosed (not .Item.Undo)}}
+  {{if eq .Item.Status "deleted"}}
+    <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
+    <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
+  {{else if and .VotingClosed (not .Item.Undo)}}
     <span title="Voting is closed">{{if eq .Item.Vote "down"}}{{icon "down"}}{{else}}{{icon "up"}}{{end}}</span>
   {{else if not .User}}
     <a href="/login?next={{.Return}}" title="Log in to upvote" aria-label="Log in to upvote">{{icon "up"}}</a>

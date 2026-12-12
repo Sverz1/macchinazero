@@ -107,6 +107,7 @@ nav a:hover {color:white;text-decoration:none}
 .score.down {color:var(--active)}
 .story .score {margin-block:-9px}
 .score .down-arrow:hover {color:var(--active)}
+.score button:disabled {pointer-events:none;opacity:.5}
 .fresh {display:flex;align-items:center;gap:16px;background:var(--highlight);font-size:13px;padding:9px 24px;border-bottom:1px solid var(--line)}
 .fresh [data-fresh-for] {display:contents}
 .fresh b {font:600 12px var(--mono);white-space:nowrap}
@@ -278,6 +279,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .score [data-tip]::after {left:100%;bottom:50%;transform:translateY(50%)}
 .comment {--comment-inset:32px;padding:15px 22px 10px 21px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
 .comment-row {display:grid;grid-template-columns:var(--comment-inset) minmax(0,1fr)}
+.comment .author.deleted,.body.deleted {color:var(--muted)}
 /* Raise the arrow tips toward the avatar and the first line of text. */
 .comment-row .score {align-self:start;grid-row:1/3;grid-template-rows:26px 14px 26px;margin-top:-3px}
 .comment-row .score :is(a,button,span) {width:100%}
