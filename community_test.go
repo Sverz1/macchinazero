@@ -173,7 +173,7 @@ func TestCommunityInvitation(t *testing.T) {
 	for _, name := range []string{"alice", "bob"} {
 		checkFunds(t, s, name, 4088, 0)
 	}
-	if body := view(path, 200); !strings.Contains(body, "Community info") || !strings.Contains(body, "/u/bob") {
+	if body := view(path, 200); !strings.Contains(body, "[info]") || !strings.Contains(body, "/u/bob") {
 		t.Fatal("opened community did not retain founders")
 	}
 }

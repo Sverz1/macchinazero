@@ -1,3 +1,28 @@
+{{define "community-banner"}}
+  <div class="community-banner">
+    <h1><a href="/s/{{.Sub}}"><span>/{{.Sub}}</span>
+      {{with .Wordmark}}<svg aria-hidden="true" viewBox="0 0 {{.Width}} 9" fill="currentColor" shape-rendering="crispEdges">
+        <path class="slash" d="M5 0h2v1H6v1H5v2H4v1H3v2H2v1H0V7h1V5h1V4h1V2h1V1h1z"/>
+        <path d="{{.Path}}"/>
+      </svg>{{end}}
+    </a></h1>
+    <details class="sub-info">
+      <summary>
+        <strong>[info]</strong>
+        {{if .NominationCount}}<small>{{.NominationCount}} pending</small>{{end}}
+      </summary>
+      <div>
+        <p>Opened {{date .Opened}} · <a href="/moderators?sub={{.Sub}}">Moderators</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
+        <p>Founders {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if not $i}}(creator){{end}} {{end}}</p>
+        <p><span class="rss">{{template "rss-icon"}} RSS</span> · <a href="/s/{{.Sub}}/rss">New</a> · <a href="/s/{{.Sub}}/top/rss">Top</a> · <a href="/s/{{.Sub}}/comments/rss">Comments</a></p>
+      </div>
+    </details>
+    {{if .User}}<form class="subscribe" method="post" action="/subscribe">{{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
+      {{if .Follows .Sub}}<button name="action" value="unsubscribe">Unsubscribe</button>{{else}}<button name="action" value="subscribe">Subscribe</button>{{end}}
+    </form>{{else}}<a class="subscribe" href="/login?next={{.Return}}" title="Log in to subscribe">Subscribe</a>{{end}}
+  </div>
+{{end}}
+
 {{define "communities"}}
   <p>Each community is completely separate from <a href="/">Home</a>. <strong>Stories posted in a community never appear on Home.</strong>
     After 30 days without a new story, a community automatically leaves this list. Nothing is deleted. The next story brings it back.

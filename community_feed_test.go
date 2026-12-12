@@ -45,7 +45,8 @@ func TestCommunityComments(t *testing.T) {
 	check("home", 1)
 	body := getPage(t, q.app, "/s/music?show=comments", 200, nil).Body.String()
 	if strings.Contains(body, "Other discussion") || strings.Count(body, "In the community") != feedSize ||
-		!strings.Contains(body, `href="/s/music?page=2&amp;show=comments"`) {
+		!strings.Contains(body, `href="/s/music?page=2&amp;show=comments"`) ||
+		!strings.Contains(body, `href="/s/music?show=comments" aria-current="page"`) {
 		t.Fatal("community comments escaped their scope or lost pagination")
 	}
 	readRSS(t, q.app, "/s/music/comments/rss", rssLimit)

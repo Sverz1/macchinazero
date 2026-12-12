@@ -46,6 +46,25 @@ type row struct {
 	Item *item
 }
 
+// A discussion or an edit page inherits its community from the item.
+func (p *page) CurrentSub() string {
+	if p.Story != nil {
+		return p.Story.Sub
+	}
+	if p.Target != nil {
+		return p.Target.Sub
+	}
+	return p.Sub
+}
+
+func (p *page) ScopedURL(path string) string {
+	sub := p.CurrentSub()
+	if sub == "" {
+		return path
+	}
+	return path + "?sub=" + url.QueryEscape(sub)
+}
+
 func age(now, t int64) string {
 	seconds := now - t
 	if seconds < 60 {

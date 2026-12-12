@@ -450,12 +450,54 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 }
 .switcher {display:flex;align-items:center;gap:20px;overflow-x:auto;background:var(--tint);border-bottom:1px solid var(--line);padding:11px 22px;font:13px var(--mono);white-space:nowrap;scrollbar-width:thin}
 .switcher [aria-current] {font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.community-header .tabs a:last-child::before {content:"";position:absolute;left:-13px;top:calc(50% - 7px);height:14px;width:1px;background:#635e88}
+.community-banner {
+  --active:#9ceacb;--muted:#dedaf8;--line:#514d82;
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 20px;padding:9px 24px;
+  background:#332e6b;border-bottom:1px solid var(--line);font-size:14px
+}
+.community-banner h1 {max-width:47%}
+.community-banner h1 a {display:block;color:#fff8e6}
+.community-banner h1 span {position:absolute;clip-path:inset(50%);max-width:100%;overflow:hidden}
+.community-banner h1 svg {display:block;height:36px;width:auto;max-width:100%;transform:translateY(2px);filter:drop-shadow(0 3px #151133)}
+.community-banner .slash,.community-banner h1 a:hover {color:var(--active)}
 .subscribe {margin-left:auto}
-.bar .subscribe button {font-size:13px;padding:8px 11px}
-.sub-info {padding:10px 24px;font-size:13px;border-bottom:1px solid var(--line);color:var(--muted)}
+.community-banner button,a.subscribe {background:#6555c5;color:white;box-shadow:2px 2px #100d2b;padding:8px 12px;font:600 13px var(--mono)}
+.community-banner button:hover,a.subscribe:hover {background:#7361d6;text-decoration:none}
+.sub-info {display:contents}
+/* Align the label with the pixel letters while keeping the full hit area. */
+.sub-info summary {display:flex;align-items:baseline;gap:9px;flex:1;min-width:0;max-width:max-content;padding-block:13px 1px;list-style:none;color:#e6e3ff}
+.sub-info summary::-webkit-details-marker {display:none}
+.sub-info summary small {white-space:nowrap}
+.sub-info summary strong {font:600 13px var(--mono);color:var(--active)}
+.sub-info summary:hover {text-decoration:none}
+.sub-info summary:hover strong,.sub-info[open] summary strong {text-decoration:underline;text-underline-offset:3px}
+.sub-info:not([open])::details-content {display:none}
+.sub-info::details-content {order:2;flex-basis:100%;grid-column:1/-1}
+.sub-info>div {order:2;flex-basis:100%;grid-column:1/-1}
+.sub-info>div {border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .sub-info p {margin:8px 0}
+.sub-info a {white-space:nowrap}
 .sub-info .author {margin-left:10px;vertical-align:middle}
 .sub-info .author:first-of-type {margin-left:0}
+@media(max-width:850px) {
+  .community-banner {padding-inline:14px}
+}
+@media(min-width:691px) and (max-width:850px) {
+  .community-header .tabs a:last-child::before {left:-9px}
+}
+@media(max-width:690px) {
+  /* Keep the community name next to its tabs when the tools get their own row. */
+  .community-header {display:flex;flex-direction:column;background:var(--night)}
+  .community-header nav {display:contents}
+  .community-header .tools {order:1}
+  .community-banner {order:2;display:grid;grid-template-columns:minmax(0,1fr) auto;padding-block:8px;gap:2px 14px;font-size:13px}
+  .community-header .tabs {order:3}
+  .community-banner h1 {max-width:100%;justify-self:start}
+  .community-banner h1 svg {height:27px}
+  .sub-info summary {order:1;grid-column:1/-1;padding-block:3px;gap:6px}
+  .community-banner button,a.subscribe,.sub-info summary strong {font-size:12px}
+}
 
 /* The public profile stays out of story and comment rows. */
 .bio {max-width:65ch;overflow-wrap:anywhere}

@@ -413,7 +413,8 @@ pre-existing founder, pass their Redis account key to `-index-members` once,
 for example `echo mz:u:alice | ./macchinazero -index-members`. This updates
 the index without granting any permissions.
 
-In a community, open **Moderators** beside Top and New. The original
+In a community, open **[info]** above the tabs.
+Choose **Moderators** in that panel to see the team. The original
 creator, founding backers and current moderators can nominate a member.
 The creator and backers have one vote each. Two distinct founding votes
 appoint the nominee immediately. A founder’s nomination counts as a vote.
@@ -565,7 +566,11 @@ own. Only stories submitted to Home appear in its Top, New, Just posted
 and story RSS feeds. On upgrade, the server removes legacy duplicates from
 those indexes before serving requests. Each community keeps its own stories,
 pins and rankings. Following combines the latest stories from up to 32
-subscriptions. Search and recent comments span all communities.
+subscriptions. Search and the main Comments page span all communities.
+
+On a community page or in one of its discussions, Top, New, Comments and
+Submit stay in that community. The masthead returns to Home. At startup the server
+indexes existing comments by community once, in batches of 128.
 
 A valid /s/name shows the community, its pending proposal or an invitation.
 The public directory lists communities for 30 days after opening or their

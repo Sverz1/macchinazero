@@ -18,19 +18,6 @@
     {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{template "scope" .}}</a>{{end}}{{end}}
     <span>Comments reported by at least {{.Reports}} members. They stay public until hidden.</span>
   </div>
-{{else if .Sub}}
-  <div class="bar"><h1>{{.Title}}</h1><a href="/s/{{.Sub}}" {{if not .Mode}}aria-current="page"{{end}}>Top</a><a href="/s/{{.Sub}}?show=new" {{if .Mode}}aria-current="page"{{end}}>New</a>
-  <a class="rss" href="/s/{{.Sub}}/rss" title="Latest stories in #{{.Sub}}">{{template "rss-icon"}} RSS</a>
-  {{if .CanManageModerators}}<a href="/moderators?sub={{.Sub}}">Moderators{{if .NominationCount}} · {{.NominationCount}} pending{{end}}</a>{{end}}
-  {{if .User}}<form class="subscribe" method="post" action="/subscribe">{{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
-    {{if .Follows .Sub}}<button name="action" value="unsubscribe">Unsubscribe</button>{{else}}<button name="action" value="subscribe">Subscribe</button>{{end}}
-  </form>{{else}}<a class="subscribe" href="/login?next={{.Return}}">Log in to subscribe</a>{{end}}</div>
-  <details class="sub-info"><summary>Community info</summary>
-    <p>Opened {{date .Opened}}</p>
-    <p><a href="/moderators?sub={{.Sub}}">Community moderators</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
-    <p>RSS feeds · <a href="/s/{{.Sub}}/rss">New stories</a> · <a href="/s/{{.Sub}}/top/rss">Top stories</a></p>
-    {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if not $i}}(creator){{else}}(founder){{end}} {{end}}
-  </details>
 {{else if eq .Path "/replies"}}
   <div class="bar" data-replies>
     <h1>Replies</h1>
@@ -62,7 +49,7 @@
       {{if .Profile.Moderates}}<div class="profile-roles">Moderates {{range .Profile.Moderates}}<a href="{{if .}}/s/{{.}}{{else}}/{{end}}">{{template "scope" .}}</a> {{end}}</div>{{end}}
     </div>
   </div>
-{{else if and (ne .Path "/") (ne .Path "/new") (ne .Path "/comments")}}
+{{else if and (not .Sub) (ne .Path "/") (ne .Path "/new") (ne .Path "/comments")}}
   <div class="bar"><h1>{{.Title}}</h1></div>
 {{end}}
 {{if not .PinID}}{{template "fresh" .}}{{end}}
@@ -80,6 +67,7 @@
 {{else}}
   <div class="empty">
     {{if eq .Path "/search"}}{{if .Query}}No recent titles match “{{.Query}}”.{{else}}Enter one word to find up to 500 matching stories, newest first.{{end}}
+    {{else if and .Sub (eq .Mode "comments")}}No comments yet. <a href="/s/{{.Sub}}">See stories</a>
     {{else if eq .Path "/following"}}No stories here yet. <a href="/communities">Browse communities</a>
     {{else if eq .Path "/saved"}}No bookmarks yet. Use the bookmark beside a story or comment to save it here.
     {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See replies to your comments</a>
@@ -88,7 +76,7 @@
     {{else if eq .Path "/review"}}No comments to check.
     {{else if eq .Path "/activity"}}You haven’t posted yet.
     {{else if or .Profile (eq .Path "/comments")}}Nothing here yet.
-    {{else}}<h1>No stories yet</h1><a href="/submit{{if .Sub}}?sub={{.Sub}}{{end}}">Submit the first story</a>{{end}}
+    {{else}}<h1>No stories yet</h1><a href="{{.ScopedURL "/submit"}}">Submit the first story</a>{{end}}
   </div>
 {{end}}
 {{template "pager" .}}

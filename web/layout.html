@@ -8,7 +8,7 @@
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
 <link rel="icon" href="/static/computer.svg">
-<link rel="stylesheet" href="/static/site.css?v=46">
+<link rel="stylesheet" href="/static/site.css?v=47">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -31,7 +31,9 @@
 {{else}}
 <a href="#main" class="skip">Skip to content</a>
 <div class="shell">
-<header>
+{{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
+{{$community := and $base (eq .Path $base)}}
+<header{{if $community}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
     <img class="computer" src="/static/computer.svg" width="52" height="46" alt="">
     <span><img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">
@@ -39,16 +41,17 @@
     </span>
     <canvas aria-hidden="true" width="520" height="52"></canvas>
   </a>
+  {{if $community}}{{template "community-banner" .}}{{end}}
   <nav aria-label="Main">
     <div class="tabs">
-      <a href="/" {{if or (eq .Path "/") (eq .Path "/following") .Sub}}aria-current="page"{{end}}>Top</a>
-      <a href="/new" {{if eq .Path "/new"}}aria-current="page"{{end}}>New</a>
-      <a href="/comments" {{if eq .Path "/comments"}}aria-current="page"{{end}}>Comments</a>
+      <a href="{{if $base}}{{$base}}{{else}}/{{end}}" {{if or (eq .Path "/") (eq .Path "/following") (and $community (not .Mode))}}aria-current="page"{{end}}>Top</a>
+      <a href="{{if $base}}{{$base}}?show=new{{else}}/new{{end}}" {{if or (eq .Path "/new") (and $community (eq .Mode "new"))}}aria-current="page"{{end}}>New</a>
+      <a href="{{if $base}}{{$base}}?show=comments{{else}}/comments{{end}}" {{if or (eq .Path "/comments") (and $community (eq .Mode "comments"))}}aria-current="page"{{end}}>Comments</a>
       <a href="/communities" {{if or (eq .Path "/communities") .Proposal}}aria-current="page"{{end}}>Communities</a>
     </div>
     <div class="tools">
       <a class="search" href="/search" aria-label="Search recent titles" title="Search recent titles">{{icon "search"}}</a>
-      <a class="submit" title="Submit a story" href="/submit{{if .Sub}}?sub={{.Sub}}{{end}}">{{icon "plus"}} <span>Submit</span></a>
+      <a class="submit" title="Submit to {{template "scope" .CurrentSub}}" href="{{.ScopedURL "/submit"}}">{{icon "plus"}} <span>Submit</span></a>
       {{if .User}}
         {{$inbox := "Replies"}}
         {{if eq .UnreadReplies 1}}{{$inbox = "1 unread reply"}}
@@ -117,7 +120,7 @@
   <div>
     <a href="/about">Site guide</a>
     <a href="/privacy">Privacy</a>
-    <a href="/modlog{{if .Sub}}?sub={{.Sub}}{{else if and .Story .Story.Sub}}?sub={{.Story.Sub}}{{end}}">Moderation log</a>
+    <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
   </div>
   {{if .User}}
   <div class="footer-account">
@@ -128,9 +131,9 @@
   {{end}}
   <div class="rss-links">
     <span class="rss">{{template "rss-icon"}} RSS</span>
-    <a href="/rss" aria-label="New stories RSS">New</a>
-    <a href="/top/rss" aria-label="Top stories RSS">Top</a>
-    <a href="/comments/rss" aria-label="Comments RSS">Comments</a>
+    <a href="{{$base}}/rss" aria-label="New stories RSS">New</a>
+    <a href="{{$base}}/top/rss" aria-label="Top stories RSS">Top</a>
+    <a href="{{$base}}/comments/rss" aria-label="Comments RSS">Comments</a>
   </div>
   <div class="footer-controls">
     <button class="link" type="button" data-theme-toggle hidden>Dark mode</button>
