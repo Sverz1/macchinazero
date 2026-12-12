@@ -287,7 +287,8 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .comment-heading {display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px}
 .comment-links {display:flex;align-items:center;gap:inherit;flex-wrap:wrap}
-.comment .meta .parent-link {color:var(--active);font-weight:500;overflow-wrap:anywhere}
+.comment .meta .parent-link {display:flex;align-items:center;gap:3px;color:var(--active);font-weight:500;overflow-wrap:anywhere}
+.parent-link .icon {width:1em;height:1em}
 .comment .author {font-weight:650;color:var(--ink);overflow-wrap:anywhere}
 .comment .mod-badge {white-space:nowrap}
 .comment .meta a:not(.author) {font-size:12px}

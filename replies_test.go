@@ -233,7 +233,8 @@ func TestCommentContextLinks(t *testing.T) {
 		}
 		link := `href="` + prefix + commentFragment(comments[0].ID) + `"`
 		if prefix == "" {
-			if strings.Count(html, `class="parent-link"`) != 1 || !strings.Contains(html, `class="parent-link" `+link) || !strings.Contains(html, ">↩ writer</a>") {
+			parent := `class="parent-link" ` + link + ` aria-label="In reply to writer"`
+			if strings.Count(html, `class="parent-link"`) != 1 || !strings.Contains(html, parent) || !strings.Contains(html, "</svg> writer</a>") {
 				t.Error("only the nested reply should name and link to its parent")
 			}
 		} else if strings.Count(html, ">parent</a>") != 1 || !strings.Contains(html, link+`>parent</a>`) {
@@ -281,7 +282,7 @@ func TestReplyParentContext(t *testing.T) {
 	_, err = s.run(moderate, "delete", now, "reader", deleted.ID, "", 0)
 	must(t, err)
 	thread := getPage(t, q.app, story.Permalink(), 200, nil).Body.String()
-	if strings.Count(thread, ">↩ reader</a>") != 1 {
+	if strings.Count(thread, `aria-label="In reply to reader"`) != 1 {
 		t.Fatal("only replies to visible parents should name their author")
 	}
 	for _, it := range []*item{hidden, deleted} {

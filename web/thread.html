@@ -65,7 +65,10 @@
             {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
           {{else}}{{template "deleted-author"}}{{end}}
           {{if .Item.ParentAuthor}}
-            <a class="parent-link" href="{{.CommentLink .Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">↩ {{.Item.ParentAuthor}}</a>
+            <a class="parent-link" href="{{.CommentLink .Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 64 64" fill="currentColor">
+                <path d="M38 11h6a15 15 0 0 1 0 30H20v13L4 38l16-16v13h24a9 9 0 0 0 0-18h-6z"/>
+              </svg> {{.Item.ParentAuthor}}</a>
           {{end}}
           {{if $own}}<span class="own-label">Your comment</span>{{end}}
           {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
