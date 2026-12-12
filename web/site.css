@@ -92,7 +92,7 @@ nav a:hover {color:white;text-decoration:none}
 .author {display:inline-flex;gap:6px;color:var(--muted);font-weight:500}
 .dot {color:var(--muted)}
 .meta .tag,.tag {color:var(--active);font:12px var(--mono)}
-.discussion {gap:7px;justify-content:center;font:600 14px var(--mono);color:var(--muted);min-height:38px}
+.discussion {gap:7px;font:600 14px var(--mono);color:var(--muted);min-height:38px}
 .discussion .icon {width:18px;height:18px}
 .bookmark {justify-content:center;height:36px;width:36px;color:var(--muted);opacity:.78}
 .bookmark .icon {width:17px;height:17px}
@@ -373,7 +373,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .meta {gap:5px;font-size:12px}
   .meta .tag {font-size:11px}
   .domain {font-size:11.5px;margin-left:2px}
-  .discussion {flex-direction:column;gap:3px;font-size:12px;min-height:44px}
+  .discussion {flex-direction:column;justify-content:center;gap:3px;font-size:12px;min-height:44px}
   .discussion .icon,.bookmark .icon {width:16px;height:16px}
   .bookmark {width:28px;min-height:44px}
   .score {grid-template-rows:32px 16px 32px}
