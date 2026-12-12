@@ -8,14 +8,14 @@
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
 <link rel="icon" href="/static/computer.svg">
-<link rel="stylesheet" href="/static/site.css?v=43">
+<link rel="stylesheet" href="/static/site.css?v=44">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=22" defer></script>
+<script src="/static/app.js?v=23" defer></script>
 {{if eq .View "edit-comment"}}<script type="module" src="/static/preview.js?v=1"></script>{{end}}
 {{if eq .View "account"}}
 <link rel="stylesheet" href="/static/avatar.css?v=2">

@@ -1,13 +1,13 @@
 :root {
   --outer:#e7e6f0; --paper:#fffefa; --ink:#24243e; --muted:#63647a;
-  --line:#e4e3e8; --tint:#f5f4fa; --active:#5245a8; --highlight:#fff6ce;
+  --line:#e4e3e8; --tint:#f5f4fa; --active:#5245a8; --highlight:#fff6ce; --selected:#efeff3;
   --night:#1f1b48; --sun:#ffdc76; --border:#c6c5d6; --voted:#b24c2b;
   --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   color-scheme:light;background:var(--outer);
 }
 :root[data-theme=dark] {
   --outer:#14142a; --paper:#211f38; --ink:#f4f2e9; --muted:#b9b7cf;
-  --line:#3a3756; --tint:#2a2747; --active:#bcb3ff; --highlight:#483a30;
+  --line:#3a3756; --tint:#2a2747; --active:#bcb3ff; --highlight:#483a30; --selected:#333247;
   --border:#484467; --voted:#ffb885; color-scheme:dark;
 }
 * {box-sizing:border-box}
@@ -363,11 +363,14 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .collapsed>.branch,.collapsed>.comment-row>.score>:not(b),.collapsed>.comment-row>.comment-controls,
 .collapsed>.comment-row>.comment-content>:not(.comment-heading) {display:none}
 .new-reply>.comment-row>.comment-content>.comment-heading:after {content:"NEW";font:600 11px/30px var(--mono);color:var(--voted)}
-/* Mark the author without drawing a false indentation edge above a sibling. */
-.comment:target>.comment-row .avatar,
+/* Shade the row alone, leaving its replies and the thread indentation intact.
+   Native fragment links also work before the script loads or without it. */
+.comments:not(.tracking) .comment:target>.comment-row,
+.comment[aria-current]>.comment-row {background:var(--selected);box-shadow:0 0 0 4px var(--selected);outline:1px solid transparent}
 .comment:has(>.branch>.comment>.comment-row .parent-link:is(:hover,:focus-visible))>.comment-row .avatar {outline:2px solid var(--active);outline-offset:1px}
 .own-label {display:none}
-.comment:target>.comment-row .own-label {display:inline;background:var(--sun);color:var(--night);padding:2px 5px;font:700 11px var(--mono);text-transform:uppercase}
+.comments:not(.tracking) .comment:target>.comment-row .own-label,
+.comment[aria-current]>.comment-row .own-label {display:inline;background:var(--sun);color:var(--night);padding:2px 5px;font:700 11px var(--mono);text-transform:uppercase}
 /* Leave room for the native fragment jump even at the end of the thread.
    Use the static position of the spacer so it extends the page scroll range
    without making the comments scroll vertically inside the page. */

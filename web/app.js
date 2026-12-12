@@ -131,6 +131,43 @@ if (inbox) {
   setInterval(schedule,60000);
 }
 
+// In the full thread the comment is already here. Keep the real permalink
+// for sharing and opening in another tab, but leave the reader in place.
+const discussion = $('[data-discussion]');
+if (discussion) {
+  let current;
+  function selectComment() {
+    const url = new URL(location.href);
+    const focus = url.searchParams.get('focus');
+    const id = url.hash.slice(1) || (focus && 'c' + focus);
+    const target = id ? document.getElementById(id) : null;
+    current?.removeAttribute('aria-current');
+    current = target?.matches('.comment') ? target : null;
+    current?.setAttribute('aria-current','location');
+    // Next branch and Next new change just the fragment. Don't leave
+    // the previous comment's ID in a permalink copied afterwards.
+    if (current && focus && current.id !== 'c' + focus) {
+      url.searchParams.set('focus',current.id.slice(1));
+      history.replaceState(history.state,'',url);
+    }
+  }
+  // pushState does not update :target. Follow the URL for Back, Forward
+  // and ordinary fragment links as well as clicks on timestamps.
+  selectComment();
+  discussion.classList.add('tracking');
+  window.addEventListener('popstate',selectComment);
+  window.addEventListener('hashchange',selectComment);
+  discussion.addEventListener('click',event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+        event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a.comment-time');
+    if (!link) return;
+    if (link.href !== location.href) history.pushState(null,'',link.href);
+    event.preventDefault();
+    selectComment();
+  });
+}
+
 // Thread navigation uses a separate publication boundary in this browser.
 // Keep the previous boundary across view changes in this tab.
 function markReplies(bar) {
@@ -163,7 +200,7 @@ function markReplies(bar) {
   const jump = $('[data-jump]');
   jump.hidden = false;
   jump.onclick = () => {
-    const current = $('.comment:target');
+    const current = $('.comment[aria-current]');
     const next = fresh.find(el => !current ||
       (current.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) || fresh[0];
     for (let branch = next; branch; branch = branch.parentElement) {

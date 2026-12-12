@@ -20,7 +20,7 @@
   {{else}}<div class="stack composer"><textarea aria-label="Comment" rows="3" disabled placeholder="Log in to comment"></textarea>
     <a href="/login?next={{.Return}}">Log in to comment</a></div>{{end}}
 </div>
-<section class="comments">
+<section class="comments"{{if not .Mode}} data-discussion{{end}}>
 {{range .Items}}{{template "comment" (row $ .)}}{{else}}
   <p class="empty">{{if .Since}}No new replies since your last visit. <a href="{{.Path}}?show=new">See the latest</a>{{else}}No comments yet.{{end}}</p>
 {{end}}
@@ -70,7 +70,7 @@
           {{if $own}}<span class="own-label">Your comment</span>{{end}}
           {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
           <span class="comment-links">
-            <a href="{{.DiscussionLink .Item}}" title="{{if $live}}{{date .Item.Time}}{{else}}Original posting time{{end}}">{{age .Now .Item.Time}}</a>
+            <a class="comment-time" href="{{.DiscussionLink .Item}}" title="{{if $live}}{{date .Item.Time}}{{else}}Original posting time{{end}}">{{age .Now .Item.Time}}</a>
             {{if eq .View "feed"}}
               <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
             {{else if and (ne .Item.Parent .Item.Root) (not .Item.ParentAuthor)}}

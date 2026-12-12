@@ -436,6 +436,13 @@ func TestLongThreadNewest(t *testing.T) {
 		if strings.Count(html, `data-open-all hidden>Open all threads</button>`) != 1 {
 			t.Fatal(path, "expected one initially hidden control for reopening threads")
 		}
+		// Only the full thread can handle a timestamp in place. All views
+		// must still provide a complete link for opening in another tab.
+		fullThread := !strings.Contains(path, "show=new")
+		if strings.Contains(html, "data-discussion") != fullThread ||
+			!strings.Contains(html, `class="comment-time" href="?focus=111#c111"`) {
+			t.Fatal(path, "wrong timestamp navigation")
+		}
 		if count == 3 && (strings.Index(html, `id="c111"`) > strings.Index(html, `id="c110"`) || strings.Contains(html, `id="c108"`)) {
 			t.Fatal("newest filter incorrect")
 		}
