@@ -23,6 +23,7 @@ var helpers = template.FuncMap{
 	"zx":            func() string { return zx },
 	"icon":          icon,
 	"body":          body,
+	"codeLanguages": func() []*codeLanguage { return codeLanguages },
 	"domain": func(raw string) string {
 		u, err := url.Parse(raw)
 		if err != nil {

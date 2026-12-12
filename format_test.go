@@ -1,6 +1,7 @@
 package main
 
 import (
+	"html/template"
 	"regexp"
 	"strings"
 	"testing"
@@ -23,7 +24,7 @@ func TestCommentFormatting(t *testing.T) {
 		{"`**bold** <x>`", "<code>**bold** &lt;x&gt;</code>"},
 		{"    line 1\r\n      2 * 2", "<pre><code>line 1\n  2 * 2</code></pre>"},
 		{fence + "*literal*" + fence, "<pre><code>*literal*</code></pre>"},
-		{fence + "go\n  <x>\n*no* https://example.com\n" + fence, "<pre><code>  &lt;x&gt;\n*no* https://example.com</code></pre>"},
+		{fence + "text\n  <x>\n*no* https://example.com\n" + fence, "<pre><code>  &lt;x&gt;\n*no* https://example.com</code></pre>"},
 		{fence + "\n</code></pre>", "<pre><code>&lt;/code&gt;&lt;/pre&gt;</code></pre>"},
 	} {
 		if got := string(body(tc.text)); got != tc.html {
@@ -78,6 +79,38 @@ func TestCommentCode(t *testing.T) {
 	html := string(body(fence + "C\n" + strings.Repeat("int ", 500) + "\n" + fence + "\n" + strings.Repeat("https://a.com/*x* ", 25)))
 	if strings.Count(html, "<span") != 128 || strings.Count(html, "<a ") != 16 || strings.Contains(html, "<em>") || strings.Count(html, "int") != 500 {
 		t.Fatal("lost literal text or exceeded formatting limits")
+	}
+}
+
+func TestCodeLanguages(t *testing.T) {
+	for _, tc := range []struct{ lang, token, class string }{
+		{"C++", "constexpr", "keyword"},
+		{"cpp", "#include", "keyword"},
+		{"Go", "`// raw\nfunc`", "string"},
+		{"golang", "defer", "keyword"},
+		{"javascript", "`let ${x}`", "string"},
+		{"ts", "interface", "keyword"},
+		{"Java", "synchronized", "keyword"},
+		{"PY", "# return", "comment"},
+		{"python", "'''def\nreturn'''", "string"},
+		{"rust", "match", "keyword"},
+		{"bash", "#!/bin/sh", "comment"},
+		{"SQL", "SeLeCt", "keyword"},
+		{"sql", "-- select 1", "comment"},
+		{"json", "null", "keyword"},
+	} {
+		got := string(body(fence + tc.lang + "\n" + tc.token + "\n" + fence))
+		want := `<pre><code><span class="c-` + tc.class + `">` + template.HTMLEscapeString(tc.token) + "</span></code></pre>"
+		if got != want {
+			t.Errorf("%s: got %q, want %q", tc.lang, got, want)
+		}
+	}
+	// All fences in a comment spend the same markup budget.
+	src := fence + "js\n" + strings.Repeat("const ", 125) + "\n" + fence +
+		"\n" + fence + "go\n" + strings.Repeat("func ", 5) + "</code>\n" + fence
+	got := string(body(src))
+	if strings.Count(got, "<span") != 128 || !strings.HasSuffix(got, " func func &lt;/code&gt;</code></pre>") {
+		t.Fatal("highlighting limit must keep the remaining code as escaped text")
 	}
 }
 

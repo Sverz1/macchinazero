@@ -22,6 +22,17 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		"**[Go & C](https://example.org/a_(b)?x=y&z=w)** (https://a.org/).",
 		"[x](javascript:alert(1)) [<img>](https://x@y.org) [ ](https://a.org)",
 		fence + "C\n#include <math.h>\nint x=42; /* hi */\nchar c='a'; // <\n" + fence + "\nend",
+		fence + "Go\nfunc test() { return `// <b>\nfoo` }",
+		fence + "c++\n#include <memory>\nusing namespace foo;",
+		fence + "js\nconst x = `console.log(${value})`; // </script>",
+		fence + "typescript\ninterface Item { name: string }",
+		fence + "py\ndef f():\n    '''if #\nelse'''\n    return True # comment",
+		fence + "bash\nif echo '#'; then exit 0; fi # done",
+		fence + "java\npublic class Foo { /* note */ }",
+		fence + "rust\nfn f<'a>(s: &'a str) { let c = '🎈'; }",
+		fence + "SQL\nsElEcT 'it''s ok', 42 -- comment",
+		fence + "json\n{\"ready\": true, \"id\": 43}",
+		fence + "constructor\nreturn 42;\n" + fence,
 		fence + "<b> & \" '\"" + fence,
 	} {
 		for i := range text {
@@ -62,7 +73,9 @@ const editor = {
   querySelector: name => name === 'button' ? save : status
 };
 const preview = {childNodes: ['original'], replaceChildren(...nodes) { this.childNodes = nodes; }};
-const elements = {'edit-comment': editor, 'comment-preview': preview, 'preview-title': heading};
+const {drafts, languages} = JSON.parse(fs.readFileSync(0,'utf8'));
+const elements = {'edit-comment': editor, 'comment-preview': preview, 'preview-title': heading,
+  'code-languages': {textContent: JSON.stringify(languages)}};
 const document = {getElementById: id => elements[id], createElement: tag => new Node(tag), createDocumentFragment: () => new Node()};
 const window = {addEventListener() {}, removeEventListener() {}};
 const ctx = {URL, TextEncoder, document, window};
@@ -83,11 +96,10 @@ field.value = field.defaultValue;
 input();
 checkSaved(true);
 assert.deepEqual(preview.childNodes, ['original']);
-const drafts = JSON.parse(fs.readFileSync(0,'utf8'));
 process.stdout.write(JSON.stringify(drafts.map(s => ctx.previewBody(s).html())));
 `
 	cmd := exec.Command(node, "-e", test)
-	input, err := json.Marshal(drafts)
+	input, err := json.Marshal(map[string]any{"drafts": drafts, "languages": codeLanguages})
 	must(t, err)
 	cmd.Stdin = bytes.NewReader(input)
 	out, err := cmd.CombinedOutput()

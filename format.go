@@ -32,7 +32,7 @@ func body(text string) template.HTML {
 		lines = lines[1:]
 		switch {
 		case len(line) >= 2*len(fence) && strings.HasPrefix(line, fence) && strings.HasSuffix(line, fence):
-			f.code(line[len(fence):len(line)-len(fence)], false)
+			f.code(line[len(fence):len(line)-len(fence)], "")
 		case strings.HasPrefix(line, fence):
 			// A missing closing fence keeps the rest literal, including
 			// unfinished code in a preview. Never echo the language as HTML.
@@ -41,7 +41,7 @@ func body(text string) template.HTML {
 			for n < len(lines) && strings.TrimSpace(lines[n]) != fence {
 				n++
 			}
-			f.code(strings.Join(lines[:n], "\n"), strings.EqualFold(lang, "c"))
+			f.code(strings.Join(lines[:n], "\n"), lang)
 			lines = lines[min(n+1, len(lines)):]
 		case strings.HasPrefix(line, "    "):
 			code := []string{line[4:]}
@@ -49,7 +49,7 @@ func body(text string) template.HTML {
 				code = append(code, lines[0][4:])
 				lines = lines[1:]
 			}
-			f.code(strings.Join(code, "\n"), false)
+			f.code(strings.Join(code, "\n"), "")
 		case strings.HasPrefix(line, ">"):
 			f.out.WriteString("<q>")
 			f.inline(strings.TrimSpace(line[1:]))
@@ -169,56 +169,4 @@ func (f *formatter) link(raw, label string) bool {
 	f.literal(label)
 	f.out.WriteString("</a>")
 	return true
-}
-
-// Small lexical highlighter for explicit C fences. Strings and comments
-// take precedence over identifiers. Other languages remain plain code.
-var cToken = regexp.MustCompile(`//[^\n]*|(?s:/\*.*?(?:\*/|\z))|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|#[ \t]*[A-Za-z_]+|[A-Za-z_]\w*|[0-9][\w.]*`)
-
-func cStyle(s string) string {
-	switch s[0] {
-	case '/':
-		return "comment"
-	case '\'', '"':
-		return "string"
-	case '#':
-		return "keyword"
-	}
-	if s[0] >= '0' && s[0] <= '9' {
-		return "number"
-	}
-	switch s {
-	case "auto", "break", "case", "char", "const", "continue", "default", "do",
-		"double", "else", "enum", "extern", "float", "for", "goto", "if", "inline",
-		"int", "long", "register", "restrict", "return", "short", "signed", "sizeof", "static", "struct",
-		"switch", "typedef", "union", "unsigned", "void", "volatile", "while",
-		"_Bool", "bool", "true", "false", "NULL":
-		return "keyword"
-	}
-	return ""
-}
-
-func (f *formatter) code(src string, highlight bool) {
-	f.out.WriteString("<pre><code>")
-	last := 0
-	if highlight && f.highlights > 0 {
-		for _, span := range cToken.FindAllStringIndex(src, -1) {
-			token := src[span[0]:span[1]]
-			class := cStyle(token)
-			if class == "" {
-				continue
-			}
-			f.literal(src[last:span[0]])
-			f.out.WriteString(`<span class="c-` + class + `">`)
-			f.literal(token)
-			f.out.WriteString("</span>")
-			last = span[1]
-			f.highlights--
-			if f.highlights == 0 {
-				break
-			}
-		}
-	}
-	f.literal(src[last:])
-	f.out.WriteString("</code></pre>")
 }

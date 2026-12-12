@@ -2,9 +2,16 @@
 // current draft. Only the server formats published comments. All user text
 // goes through DOM text nodes, including link labels and highlighted code.
 const inlineToken = /\\[\\*>`]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f<>"'`()]|\([^ \t\r\n\f<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f<>"'`]+|\*+/g;
-const cToken = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|#[ \t]*[A-Za-z_]+|[A-Za-z_]\w*|[0-9][\w.]*/g;
-const keywords = new Set(('auto break case char const continue default do double else enum extern float for goto if inline int long ' +
-  'register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool bool true false NULL').split(' '));
+// Only the server's fixed language definitions supply patterns. A fence
+// in the draft can only select one of these entries by name.
+const languages = new Map();
+for (const rule of JSON.parse(document.getElementById('code-languages').textContent)) {
+  const language = {
+    tokens: new RegExp(rule.Tokens, 'gu'), words: new Set(rule.Keywords.split(' ')),
+    directives: rule.Directives, sql: rule.Names === 'sql'
+  };
+  for (const name of rule.Names.split(' ')) languages.set(name, language);
+}
 
 function child(parent, tag) {
   const node = document.createElement(tag);
@@ -12,11 +19,12 @@ function child(parent, tag) {
   return node;
 }
 
-function cStyle(token) {
-  if (token[0] === '/') return 'comment';
-  if (/^["']/.test(token)) return 'string';
+function codeStyle(token, lang) {
+  if (token[0] === '/' || token[0] === '-') return 'comment';
+  if (token[0] === '#') return lang.directives ? 'keyword' : 'comment';
+  if (/^["'`]/.test(token)) return 'string';
   if (/^[0-9]/.test(token)) return 'number';
-  if (token[0] === '#' || keywords.has(token)) return 'keyword';
+  if (lang.words.has(lang.sql ? token.toLowerCase() : token)) return 'keyword';
 }
 
 // Pair delimiters before rendering so typing a lone star leaves it visible.
@@ -83,13 +91,14 @@ function previewBody(text) {
     if (last < line.length) parent.append(line.slice(last));
   }
 
-  function code(src, highlight) {
+  function code(src, name) {
+    const lang = languages.get(name);
     const node = child(child(out,'pre'),'code');
     let last = 0;
-    if (highlight) {
-      for (const token of src.matchAll(cToken)) {
+    if (lang && highlights) {
+      for (const token of src.matchAll(lang.tokens)) {
         if (!highlights) break;
-        const style = cStyle(token[0]);
+        const style = codeStyle(token[0], lang);
         if (!style) continue;
         node.append(src.slice(last,token.index));
         const span = child(node,'span');
@@ -108,17 +117,17 @@ function previewBody(text) {
   for (let i=0; i<lines.length;) {
     const line = lines[i++];
     if (line.startsWith(fence)) {
-      if (line.length >= 6 && line.endsWith(fence)) code(line.slice(3,-3),false);
+      if (line.length >= 6 && line.endsWith(fence)) code(line.slice(3,-3));
       else {
         const start = i;
         while (i < lines.length && lines[i].trim() !== fence) i++;
-        code(lines.slice(start,i).join('\n'),line.slice(3).trim().toLowerCase() === 'c');
+        code(lines.slice(start,i).join('\n'),line.slice(3).trim().toLowerCase());
         i++;
       }
     } else if (line.startsWith('    ')) {
       const block = [line.slice(4)];
       while (i < lines.length && lines[i].startsWith('    ')) block.push(lines[i++].slice(4));
-      code(block.join('\n'),false);
+      code(block.join('\n'));
     } else if (line.startsWith('>')) inline(child(out,'q'),line.slice(1).trim());
     else {
       if (plain) out.append('\n');

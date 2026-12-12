@@ -632,9 +632,12 @@ budget. Further links stay visible as plain text.
   code. Indent a line by four spaces or surround a block with lines of
   three backticks. A missing closing fence keeps the rest of the text
   inside the block. Code preserves stars, backslashes and URLs literally.
-* Add `C` or `c` to an opening fence for basic C highlighting. Strings,
-  comments, keywords, directives and numbers get color. Highlighting stops
-  after 128 spans per body. Other languages use plain code blocks.
+* Add a language to the opening fence for basic syntax highlighting.
+  Supported names include `c`, `cpp` or `c++`, `go`, `javascript` or `js`,
+  `typescript` or `ts`, `python` or `py`, `java`, `rust` or `rs`, `sh` or
+  `bash`, `sql` and `json`. Names are case-insensitive. Unknown languages
+  stay plain. The editor and server share the same rules and stop coloring
+  after 128 spans per body.
 
 ### Proof of work
 
