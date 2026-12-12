@@ -1,0 +1,172 @@
+// The editor mirrors format.go locally so the next paint always shows the
+// current draft. Only the server formats published comments. All user text
+// goes through DOM text nodes, including link labels and highlighted code.
+const inlineToken = /\\[\\*>`]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f<>"'`()]|\([^ \t\r\n\f<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f<>"'`]+|\*+/g;
+const cToken = /\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|#[ \t]*[A-Za-z_]+|[A-Za-z_]\w*|[0-9][\w.]*/g;
+const keywords = new Set(('auto break case char const continue default do double else enum extern float for goto if inline int long ' +
+  'register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Bool bool true false NULL').split(' '));
+
+function child(parent, tag) {
+  const node = document.createElement(tag);
+  parent.append(node);
+  return node;
+}
+
+function cStyle(token) {
+  if (token[0] === '/') return 'comment';
+  if (/^["']/.test(token)) return 'string';
+  if (/^[0-9]/.test(token)) return 'number';
+  if (token[0] === '#' || keywords.has(token)) return 'keyword';
+}
+
+// Pair delimiters before rendering so typing a lone star leaves it visible.
+function emphasis(line, tokens) {
+  const open = [];
+  for (const token of tokens) {
+    const n = token[0].length;
+    if (token[0][0] !== '*' || n > 2) continue;
+    const before = line.slice(0,token.index), after = line.slice(token.index+n);
+    const start = open[n];
+    if (start && !/\p{White_Space}$/u.test(before) && !/^[\p{L}\p{M}\p{N}_]/u.test(after)) {
+      start.tag = n === 1 ? 'em' : 'strong';
+      token.close = true;
+      if (open[3-n]?.index > start.index) open[3-n] = null;
+      open[n] = null;
+    } else if (after && !/[\p{L}\p{M}\p{N}_]$/u.test(before) && !/^\p{White_Space}/u.test(after)) {
+      open[n] = token;
+    }
+  }
+}
+
+function validLink(raw) {
+  const host = raw.split(/[/?#]/,4)[2];
+  if (!host || /[@%]/.test(host) || /[\\\p{Cc}\p{Bidi_Control}]/u.test(raw) ||
+      /%(?![\da-f]{2})/i.test(raw.split('?',1)[0]) || new TextEncoder().encode(raw).length > 2048) return false;
+  try {
+    const url = new URL(raw);
+    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function previewBody(text) {
+  const out = document.createDocumentFragment();
+  let links = 16, highlights = 128;
+
+  function inline(parent, line) {
+    const tokens = Array.from(line.matchAll(inlineToken));
+    emphasis(line,tokens);
+    let last = 0;
+    for (const token of tokens) {
+      const raw = token[0];
+      if (token.index > last) parent.append(line.slice(last,token.index));
+      last = token.index + raw.length;
+      if (token.tag) parent = child(parent,token.tag);
+      else if (token.close) parent = parent.parentNode;
+      else if (raw[0] === '*') parent.append(raw);
+      else if (raw[0] === '\\') parent.append(raw.slice(1));
+      else if (raw[0] === '`') child(parent,'code').textContent = raw.slice(1,-1);
+      else {
+        const cut = raw[0] === '[' ? raw.indexOf('](') : -1;
+        const href = cut < 0 ? raw.replace(/[.,;!)]+$/,'') : raw.slice(cut+2,-1);
+        const label = cut < 0 ? href : raw.slice(1,cut);
+        if (links-- > 0 && label.trim() && validLink(href)) {
+          const a = child(parent,'a');
+          a.rel = 'ugc nofollow noreferrer';
+          a.setAttribute('href',href);
+          a.textContent = label;
+          if (cut < 0) last = token.index + href.length;
+        } else parent.append(raw);
+      }
+    }
+    if (last < line.length) parent.append(line.slice(last));
+  }
+
+  function code(src, highlight) {
+    const node = child(child(out,'pre'),'code');
+    let last = 0;
+    if (highlight) {
+      for (const token of src.matchAll(cToken)) {
+        if (!highlights) break;
+        const style = cStyle(token[0]);
+        if (!style) continue;
+        node.append(src.slice(last,token.index));
+        const span = child(node,'span');
+        span.className = 'c-' + style;
+        span.textContent = token[0];
+        last = token.index + token[0].length;
+        highlights--;
+      }
+    }
+    node.append(src.slice(last));
+  }
+
+  const lines = text.replace(/\r\n/g,'\n').split('\n');
+  const fence = '```';
+  let plain = false;
+  for (let i=0; i<lines.length;) {
+    const line = lines[i++];
+    if (line.startsWith(fence)) {
+      if (line.length >= 6 && line.endsWith(fence)) code(line.slice(3,-3),false);
+      else {
+        const start = i;
+        while (i < lines.length && lines[i].trim() !== fence) i++;
+        code(lines.slice(start,i).join('\n'),line.slice(3).trim().toLowerCase() === 'c');
+        i++;
+      }
+    } else if (line.startsWith('    ')) {
+      const block = [line.slice(4)];
+      while (i < lines.length && lines[i].startsWith('    ')) block.push(lines[i++].slice(4));
+      code(block.join('\n'),false);
+    } else if (line.startsWith('>')) inline(child(out,'q'),line.slice(1).trim());
+    else {
+      if (plain) out.append('\n');
+      inline(out,line);
+      plain = true;
+      continue;
+    }
+    plain = false;
+  }
+  return out;
+}
+
+const editor = document.getElementById('edit-comment');
+if (editor) {
+  const field = editor.elements.text;
+  const heading = document.getElementById('preview-title');
+  const preview = document.getElementById('comment-preview');
+  const save = editor.querySelector('button');
+  const status = editor.querySelector('[role=status]');
+  const saved = Array.from(preview.childNodes);
+  const warn = event => { event.preventDefault(); event.returnValue = true; };
+  let dirty;
+
+  function update() {
+    const changed = field.value !== field.defaultValue || editor.hasAttribute('data-draft');
+    const restored = dirty && !changed;
+    if (changed !== dirty) {
+      dirty = changed;
+      heading.textContent = changed ? 'Live preview' : 'Saved';
+      save.textContent = changed ? 'Save' : 'Saved';
+      save.disabled = !changed;
+      status.textContent = changed ? 'Unsaved changes' : '';
+    }
+    if (!changed) {
+      window.removeEventListener('beforeunload',warn);
+      // Reuse the server's published version on first load and after undo.
+      if (restored) preview.replaceChildren(...saved);
+      return;
+    }
+    window.addEventListener('beforeunload',warn);
+
+    const scroll = preview.scrollTop;
+    preview.replaceChildren(previewBody(field.value.replace(/^\n+|\n+$/g,'')));
+    // Keep the tail visible when typing at the end of a long comment.
+    preview.scrollTop = field.selectionStart === field.value.length ? preview.scrollHeight : scroll;
+  }
+  field.addEventListener('input',update);
+  editor.addEventListener('submit',() => window.removeEventListener('beforeunload',warn));
+  window.addEventListener('pageshow',update);
+  update();
+}

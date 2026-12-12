@@ -274,7 +274,7 @@
   <input type="hidden" name="version" value="{{.Target.Version}}">
   <label>Comment<textarea name="text" rows="9" maxlength="4000" required aria-describedby="format-help">{{or .Draft .Target.Text}}</textarea></label>
   <section aria-labelledby="preview-title">
-    <h2 id="preview-title">{{if .Draft}}Draft preview{{else}}Saved comment{{end}}</h2>
+    <h2 id="preview-title">{{if .Draft}}Draft preview{{else}}Saved{{end}}</h2>
     {{template "comment-preview" (or .Draft .Target.Text)}}
   </section>
   <div class="stack">
@@ -288,7 +288,7 @@
       <a href="{{.Target.Permalink}}">Back to thread</a>
       <span role="status">{{.Message}}</span>
     </div>
-    <small><span data-preview-help hidden>The server previews drafts without saving them. </span>Only Save publishes your changes. You can edit for 24 hours after posting.</small>
+    <small>Only Save publishes your changes. You can edit for 24 hours after posting.</small>
   </div>
 </form>
 {{end}}

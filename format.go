@@ -8,9 +8,9 @@ import (
 	"unicode/utf8"
 )
 
-// Comments, story text and previews share one renderer. Text always goes
-// through literal(), including code and link labels. Only the renderer
-// supplies tags, class names and attributes.
+// Render published comments and story text. The live editor mirrors these
+// rules in web/preview.js. Text always goes through literal(), including code
+// and link labels. Only the renderer supplies tags, class names and attributes.
 type formatter struct {
 	out               strings.Builder
 	links, highlights int

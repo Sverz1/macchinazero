@@ -207,6 +207,8 @@ label input,label select,label textarea {margin-top:5px}
 .editor .inline {gap:12px;font-size:14px}
 .editor h2 {margin:0 0 5px;font-size:14px;line-height:1.5}
 .editor [role=status] {font:600 12px var(--mono);color:var(--active)}
+.editor button {min-width:calc(5ch + 30px)}
+.editor button:disabled {background:var(--line);color:var(--muted);box-shadow:none;opacity:1;cursor:default}
 .editor textarea {font-family:var(--mono);font-size:15px;tab-size:4}
 #format-help {display:grid;gap:6px}
 .editor .body {border-top:1px solid var(--border);padding-top:10px;max-height:60vh;overflow:auto}

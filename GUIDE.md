@@ -100,8 +100,8 @@ avatar invalidates the cache immediately.
 Each IPv4 address (or IPv6 /48) gets 300 ordinary requests per minute, including up
 to 45 POSTs and four signup proofs. Background reading, mining and inbox
 updates use a separate budget of 600 per address and 60 per signed-in
-reader. Live previews have their own limits of 600 per address and 180
-per editor per minute. Each process tracks up to 16,384 exact sources and as many readers
+reader. The preview endpoint for older editor tabs allows 600 requests
+per address and 180 per editor per minute. Each process tracks up to 16,384 exact sources and as many readers
 per minute. Further sources share an anonymous overflow budget that never
 produces a source alert. Further readers wait for the next minute.
 
@@ -382,11 +382,12 @@ explains the deletion above the comments. Anonymous stories
 have no account owner and therefore no author controls.
 
 The comment editor previews changes beside the source, or below it on
-a narrow screen. With JavaScript enabled, the browser sends drafts to
-`POST /edit/preview` and warns before leaving an unsaved edit. The server
-checks the author, version and edit window, renders the draft and discards
-it. Previews never consume an edit. Without JavaScript the editor shows
-the saved comment. Save publishes changes and returns to the editor.
+a narrow screen. Each input updates the preview locally. Only Save sends
+the draft to the server, which checks the author, version and edit window.
+The browser warns before leaving an unsaved edit. Saving or undoing back
+to the original changes the heading and button to **Saved**. Without
+JavaScript the editor shows the saved comment and still accepts edits.
+Older tabs can still use the read-only `POST /edit/preview` endpoint.
 
 The primary stores the latest title or comment in `replacement` and an
 edited story body in `story_text`, with one version for the whole edit.
@@ -605,8 +606,8 @@ stories. Thread feeds stay at `/item/ID/rss` and RSS identifiers stay fixed.
 
 ### Text formatting
 
-Story text, comments and their previews share a small Go renderer. HTML
-is escaped. The first 16 link candidates per body share a validation
+Go renders published content and escapes HTML. The live preview follows
+the same rules using DOM text nodes. The first 16 link candidates per body share a validation
 budget. Further links stay visible as plain text.
 
 * Use `[label](https://example.com)` for a named link. Labels are plain
