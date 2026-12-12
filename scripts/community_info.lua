@@ -5,7 +5,7 @@ local call = redis.call
 local pending = p..'proposals'
 local names = {sub}
 if sub == '' then
-    names = call('ZREVRANGEBYSCORE',pending,'+inf','('..cutoff,'LIMIT',0,100)
+    names = call('ZREVRANGE',p..'proposal-votes',0,99)
 end
 local rows = {}
 for _,name in ipairs(names) do

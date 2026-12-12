@@ -6,6 +6,12 @@ local pending, quorum, versions = p..'proposals', p..'quorum', p..'proposal-vers
 local cutoff = now - proposalLifetime
 local price = 8
 
+-- Live proposals start less than one voting window apart. One more vote
+-- always wins, with newer proposals first on ties. Keep deadlines separate.
+local function rankProposal(community, started, votes)
+    call('ZADD',p..'proposal-votes',votes*proposalLifetime+started,community)
+end
+
 local function newVersion(community)
     call('HSET',versions,community,call('INCR',p..'proposal-seq'))
 end
@@ -23,6 +29,7 @@ local function finish(community, reason)
     local key = p..'founders:'..community
     for _,member in ipairs(call('LRANGE',key,0,-1)) do release(member,community,reason) end
     call('ZREM',pending,community)
+    call('ZREM',p..'proposal-votes',community)
     call('HDEL',quorum,community)
     call('HDEL',versions,community)
     if reason ~= 'opened' then
@@ -44,6 +51,7 @@ local function withdraw(sub, name, pos)
     table.remove(members,pos+1)
     call('DEL',founders)
     call('RPUSH',founders,unpack(members))
+    rankProposal(sub,tonumber(call('ZSCORE',pending,sub)),#members)
     release(name,sub,'withdrawn')
     newVersion(sub)
     return 'withdrawn'

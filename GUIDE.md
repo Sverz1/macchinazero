@@ -550,6 +550,7 @@ The public directory lists communities for 30 days after opening or their
 latest story. Replies and edits do not restart the clock. Unlisted communities
 keep their URLs, subscriptions and submission forms. A new story relists them.
 
+Proposals with more votes appear first, with newer proposals first on ties.
 Opening a community takes ten votes by default. The creator casts the first
 vote and needs nine other members (`-backers 9`). Upgrading with the new
 default raises outstanding three-person proposals to ten without changing

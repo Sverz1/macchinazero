@@ -50,6 +50,46 @@ func TestNumericNames(t *testing.T) {
 	}
 }
 
+func TestProposalOrder(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	for _, name := range []string{"alice", "bob", "carol"} {
+		founder(t, s, name)
+	}
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	for i, sub := range []string{"music", "art", "books"} {
+		_, err := s.run(communities, "propose", now-3+int64(i), "alice", sub, defaultBackers)
+		must(t, err)
+	}
+	check := func(names ...string) {
+		t.Helper()
+		html := getPage(t, a, "/communities", 200, nil).Body.String()
+		for _, name := range names {
+			_, rest, found := strings.Cut(html, `href="/s/`+name+`"`)
+			if !found {
+				t.Fatalf("expected proposal order %v", names)
+			}
+			html = rest
+		}
+	}
+	for _, sub := range []string{"art", "music"} {
+		_, err := s.run(communities, "back", now, "bob", sub)
+		must(t, err)
+	}
+	_, err = s.run(communities, "back", now, "carol", "music")
+	must(t, err)
+	check("music", "art", "books")
+	_, err = s.do("DEL", s.prefix+"proposal-votes")
+	must(t, err)
+	_, err = s.run(communities, "adopt", now)
+	must(t, err)
+	check("music", "art", "books")
+	_, err = s.run(communities, "withdraw", now, "carol", "music")
+	must(t, err)
+	check("art", "music", "books") // Equal votes, newer proposal first.
+}
+
 func TestCommunityInvitation(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
@@ -186,7 +226,7 @@ func TestLegacyProposalRefund(t *testing.T) {
 	checkFunds(t, s, "alice", 8, 0)
 	checkFunds(t, s, "bob", 4104, 0)
 	checkFunds(t, s, "carlo", 4096, 0)
-	for _, key := range []string{"subs", "proposals", "proposal-versions", "quorum", "founders:fitness"} {
+	for _, key := range []string{"subs", "proposals", "proposal-votes", "proposal-versions", "quorum", "founders:fitness"} {
 		exists, err := redis.Bool(s.do("EXISTS", s.prefix+key))
 		must(t, err)
 		if exists {

@@ -1,9 +1,13 @@
 -- Original proposals were debited at creation. Account for those debits
 -- exactly once, without restarting their clocks or taking a second payment.
 if op == 'adopt' then
-    for _,community in ipairs(call('ZRANGE',pending,0,-1)) do
+    -- Rebuild vote order at startup from the at most 100 pending proposals.
+    local entries = call('ZRANGE',pending,0,99,'WITHSCORES')
+    call('DEL',p..'proposal-votes')
+    for i=1,#entries,2 do
+        local community, started = entries[i], tonumber(entries[i+1])
+        local key = p..'founders:'..community
         if not call('HGET',versions,community) then
-            local key = p..'founders:'..community
             local members = call('LRANGE',key,0,-1)
             if #members == 0 then return '!Missing legacy founders.' end
             for _,member in ipairs(members) do
@@ -15,6 +19,7 @@ if op == 'adopt' then
             end
             newVersion(community)
         end
+        rankProposal(community,started,call('LLEN',key))
     end
     return 'ok'
 end
@@ -98,4 +103,5 @@ elseif count-1 >= required then
     finish(sub,'opened')
     return 'open'
 end
+rankProposal(sub,started or now,count)
 return 'pending'
