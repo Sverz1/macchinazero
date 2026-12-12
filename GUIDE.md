@@ -577,7 +577,9 @@ preserve publication order. Reactions and votes on descendants have no
 effect on a parent's rank. Redis keeps the original publication sequence.
 
 Outside the discussion, each comment has a **context** link that opens
-the full thread at that comment. Timestamps link there in every view.
+the full thread at that comment. Inside the discussion, nested replies
+have a **parent** link to the comment they answer. In every view, the
+timestamp opens the full thread at the selected comment.
 Newest lists replies in reverse publication order.
 Since last visit uses a browser-local publication sequence, without a server
 read-history table. Story and comment permalinks show the entire discussion

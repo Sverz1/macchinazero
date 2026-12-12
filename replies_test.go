@@ -218,14 +218,17 @@ func TestCommentContextLinks(t *testing.T) {
 				t.Errorf("%s missing context for %q", path, it.Text)
 			}
 		}
-		if strings.Count(html, ">parent</a>") != 1 || !strings.Contains(html, `href="`+comments[0].Link()+`">parent</a>`) {
-			t.Errorf("%s should link only the reply to its parent", path)
+		if strings.Contains(html, ">parent</a>") {
+			t.Errorf("%s should show context alone outside the discussion", path)
 		}
 	}
 	for _, path := range []string{story.Link(), story.Link() + "?show=new", story.Link() + "?show=new&since=1"} {
 		html := getPage(t, q.app, path, 200, nil).Body.String()
 		if strings.Contains(html, ">context</a>") || strings.Count(html, `class="comment-row"`) != 2 {
 			t.Errorf("%s should show both comments without redundant context links", path)
+		}
+		if strings.Count(html, ">parent</a>") != 1 || !strings.Contains(html, `href="`+comments[0].Link()+`">parent</a>`) {
+			t.Errorf("%s should link only the reply to its parent", path)
 		}
 		for _, it := range comments {
 			if !strings.Contains(html, `href="`+it.Link()+`"`) {
@@ -271,8 +274,8 @@ func TestReplyParentContext(t *testing.T) {
 
 	for _, path := range []string{"/replies?show=unread", "/replies?show=comments", "/replies?show=all"} {
 		html := getPage(t, q.app, path, 200, session).Body.String()
-		if strings.Count(html, ">context</a>") != strings.Count(html, `class="comment-row"`) {
-			t.Errorf("%s missing reply context", path)
+		if strings.Contains(html, ">parent</a>") || strings.Count(html, ">context</a>") != strings.Count(html, `class="comment-row"`) {
+			t.Errorf("%s should link each reply to its context alone", path)
 		}
 		if strings.Count(html, "reply-parent") != 3 || strings.Count(html, "data-unread=") != 3 ||
 			strings.Contains(html, "Direct reply to story") != strings.HasSuffix(path, "all") {
