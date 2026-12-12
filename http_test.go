@@ -469,15 +469,22 @@ func TestMasthead(t *testing.T) {
 	a, err := newApp(testStore(t), "https://example.test")
 	must(t, err)
 	page := getPage(t, a, "/", 200, nil).Body.String()
-	if !strings.Contains(page, `<canvas aria-hidden="true"`) || !strings.Contains(page, `src="/static/sky.js`) {
-		t.Fatal("missing decorative sky")
+	// Both scripts must run before the browser reaches the masthead.
+	// A module or a deferred script lets the fallback sunset paint first.
+	head, body, found := strings.Cut(page, "</head>")
+	scripts := regexp.MustCompile(`<script src="/static/landscape\.js\?v=\d+"></script>\s*<script src="/static/sky\.js\?v=\d+"></script>`)
+	if !found || !scripts.MatchString(head) {
+		t.Fatal("expected synchronous artwork and renderer scripts in the head")
 	}
-	// Browsers enforce module MIME types, including on imported artwork.
-	for _, file := range []string{"sky.js", "landscape.js"} {
+	for _, file := range []string{"landscape.js", "sky.js"} {
 		w := getPage(t, a, "/static/"+file, 200, nil)
 		if !strings.Contains(w.Header().Get("Content-Type"), "javascript") || w.Body.Len() == 0 {
-			t.Errorf("unusable sky module %s", file)
+			t.Errorf("unusable sky script %s", file)
 		}
+	}
+	_, after, found := strings.Cut(body, `class="brand"`)
+	if !found || !strings.Contains(after, `<canvas aria-hidden="true"`) {
+		t.Fatal("the wordmark must be measurable before the sky is drawn")
 	}
 	css := getPage(t, a, "/static/site.css", 200, nil).Body.String()
 	if !strings.Contains(css, "/static/sky.svg") {

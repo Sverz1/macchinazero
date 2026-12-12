@@ -6,8 +6,10 @@ Redis is the only database. Redigo is the only non-standard Go runtime dependenc
 
 ## Header artwork
 
-The header follows the approximate daylight hours in Rome. While the tab
-is visible, `web/sky.js` redraws the sky once a minute. Cloud shapes and
+The header follows the approximate daylight hours in Rome. Two cached
+scripts load in order in the page head so the sky is drawn before the
+first paint, even on a long thread. While the tab is visible,
+`web/sky.js` redraws the sky once a minute. Cloud shapes and
 positions come from the time, so they continue across page loads without
 cookies or server requests. The original sunset SVG stays in place if
 JavaScript or canvas is unavailable.
