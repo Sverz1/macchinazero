@@ -351,13 +351,16 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 /* Keep one indent per level. Only exceptionally deep discussions need
    horizontal scrolling, confined to the comments. */
 .comments {overflow-x:auto}
-.branch {margin-left:32px;min-width:28rem}
+.branch {--indent:32px;margin-left:var(--indent);min-width:28rem}
 .branch .comment {padding:8px 0 0;border-bottom:0}
 .branch>.comment+.comment {padding-top:14px}
-/* The elbow points to the parent directly above the first reply.
+/* Center the elbow's 2px stroke on the parent's vote column.
    A rule marks the return from a deeper branch. */
 .branch>.comment:first-child>.comment-row {position:relative}
-.branch>.comment:first-child>.comment-row::before {content:"";position:absolute;left:-17px;top:-4px;width:14px;height:13px;border:solid var(--border);border-width:0 0 2px 2px}
+.branch>.comment:first-child>.comment-row::before {
+  content:"";position:absolute;left:calc(var(--comment-inset)/2 - var(--indent) - 1px);top:-4px;
+  width:calc(var(--indent)/2 - 2px);height:13px;border:solid var(--border);border-width:0 0 2px 2px
+}
 .branch>.comment:has(>.branch)+.comment {margin-top:7px;border-top:1px solid var(--line)}
 .fold {flex:none;order:1;min-width:38px;min-height:30px;white-space:nowrap;font:14px var(--mono);color:var(--muted)}
 .collapsed>.comment-row>.score {grid-template-rows:0 30px 0;align-items:center;margin-top:0}
@@ -422,8 +425,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .lead .story {margin:0 -14px}
   .lead .story h2 {font-size:17px}
   .comment {--comment-inset:36px;padding:12px 8px 7px 3px}
-  .branch {margin-left:16px;min-width:15rem}
-  .branch>.comment:first-child>.comment-row::before {left:-9px;width:10px}
+  .branch {--indent:20px;min-width:15rem}
   .body {font-size:15.5px}
   .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
   .comment .meta {column-gap:7px}
@@ -445,9 +447,6 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 @media(max-width:690px) {
   .mast {background-image:linear-gradient(90deg,#372f81 15%,#372f81de 42%,transparent 73%),url(/static/sky.svg);background-size:100% 100%,740px 74px}
   .fresh a {white-space:normal}
-}
-@media(max-width:350px) {
-  .branch {margin-left:11px}
 }
 .switcher {display:flex;align-items:center;gap:20px;overflow-x:auto;background:var(--tint);border-bottom:1px solid var(--line);padding:11px 22px;font:13px var(--mono);white-space:nowrap;scrollbar-width:thin}
 .switcher [aria-current] {font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
