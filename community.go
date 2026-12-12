@@ -13,6 +13,7 @@ var (
 	communityUpgrade = script("community_upgrade")
 	directoryUpgrade = script("directory_upgrade")
 	directoryPage    = script("directory")
+	commentUpgrade   = script("community_comments")
 )
 
 const (
@@ -28,6 +29,22 @@ func validCommunity(name string) bool {
 		return false
 	}
 	return communityName.MatchString(name)
+}
+
+// Home has no name. An open community can still receive stories even
+// after it has dropped out of the public directory.
+func (q *request) checkCommunity(sub string) error {
+	if sub == "" {
+		return nil
+	}
+	if !validCommunity(sub) {
+		return missing()
+	}
+	_, err := redis.String(q.do("ZSCORE", q.prefix+"subs", sub))
+	if err == redis.ErrNil {
+		return missing()
+	}
+	return err
 }
 
 type communityEntry struct {

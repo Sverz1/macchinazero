@@ -18,9 +18,8 @@ if root == id then
         call('HSET',item,'status',keep and 'discussion' or 'deleted')
     end
 else
-    call('ZREM',p..'comments',id)
     if get('status') == 'live' then call('HINCRBY',p..'i:'..root,'count',-1) end
-    removeReply(p,get('parent'),id)
+    removeReply(p,get('sub'),get('parent'),id)
     call('HSET',item,'status','deleted')
 end
 call('ZREM',p..'check',id)

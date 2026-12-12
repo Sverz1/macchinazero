@@ -29,7 +29,11 @@ func (p *page) Feeds() []alternate {
 	case "feed":
 		if p.Sub != "" {
 			base := p.origin + "/s/" + p.Sub
-			return []alternate{{p.Title + " · New", base + "/rss"}, {p.Title + " · Top", base + "/top/rss"}}
+			return []alternate{
+				{"#" + p.Sub + " · New", base + "/rss"},
+				{"#" + p.Sub + " · Top", base + "/top/rss"},
+				{"#" + p.Sub + " · Comments", base + "/comments/rss"},
+			}
 		}
 		return []alternate{
 			{"Macchina Zero · New", p.origin + "/rss"},
@@ -118,18 +122,22 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 		base := strings.TrimSuffix(path, "/rss")
 		switch {
 		case strings.HasPrefix(base, "/s/"):
-			name, top := strings.CutSuffix(strings.TrimPrefix(base, "/s/"), "/top")
-			if !validCommunity(name) {
+			name, feed, suffix := strings.Cut(strings.TrimPrefix(base, "/s/"), "/")
+			if name == "" || (suffix && feed == "") {
 				return nil, missing()
 			}
-			if _, err := redis.Float64(q.do("ZSCORE", q.prefix+"subs", name)); err == redis.ErrNil {
-				return nil, missing()
-			} else if err != nil {
+			if err := q.checkCommunity(name); err != nil {
 				return nil, err
 			}
-			key, title, pageURL = "new:"+name, "#"+name+" · New stories", "/s/"+name+"?show=new"
-			if top {
+			switch feed {
+			case "":
+				key, title, pageURL = "new:"+name, "#"+name+" · New stories", "/s/"+name+"?show=new"
+			case "top":
 				key, title, pageURL = "rss:top:"+name, "#"+name+" · Front page", "/s/"+name
+			case "comments":
+				key, title, pageURL = "comments:"+name, "#"+name+" · Latest comments", "/s/"+name+"?show=comments"
+			default:
+				return nil, missing()
 			}
 		case strings.HasPrefix(base, "/item/"):
 			id, err := parseID(strings.TrimPrefix(base, "/item/"))
@@ -159,7 +167,8 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 	// Threads retain tombstones. Look past a bounded number of hidden
 	// replies without ever scanning an entire discussion.
 	limit := rssLimit
-	if story != nil || key == "comments" {
+	comments := key == "comments" || strings.HasPrefix(key, "comments:")
+	if story != nil || comments {
 		limit = commentBatch
 	}
 	ids, err := redis.Int64s(q.do("ZREVRANGE", q.prefix+key, 0, limit-1))
@@ -172,7 +181,7 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 	}
 	items = liveItems(items)
 	items = items[:min(len(items), rssLimit)]
-	if key == "comments" {
+	if comments {
 		p := page{request: q, Items: items}
 		if err := p.sources(false); err != nil {
 			return nil, err

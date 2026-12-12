@@ -31,6 +31,7 @@ local function publish(root, parent, sub, author)
         call('HINCRBY', p..'i:'..root, 'count', 1)
         index('thread:'..root, seq)
         index('comments', seq)
+        if sub ~= '' then index('comments:'..sub,seq) end
         local recipient = get(p..'i:'..parent, 'author')
         if recipient and recipient ~= author and get(p..'u:'..recipient,'created') then
             index('replies:'..recipient, seq)

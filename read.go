@@ -289,9 +289,13 @@ func (q *request) read(path string) error {
 				return err
 			}
 			p.NominationCount = len(nominations)
-			key = "top:" + p.Sub
-			if args.Get("show") == "new" {
-				p.Mode, key = "new", "new:"+p.Sub
+			switch args.Get("show") {
+			case "new":
+				p.Mode, p.Title, key = "new", "New · "+p.Title, "new:"+p.Sub
+			case "comments":
+				p.Mode, p.Title, key = "comments", "Comments · "+p.Title, "comments:"+p.Sub
+			default:
+				key = "top:" + p.Sub
 			}
 		case strings.HasPrefix(path, "/u/"):
 			name := strings.TrimPrefix(path, "/u/")

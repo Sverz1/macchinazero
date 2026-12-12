@@ -202,9 +202,8 @@ if root == id then
     unlistStory(p,sub,id,now)
     unindex()
 else
-    call('ZREM',p..'comments',id)
     call('HINCRBY',p..'i:'..root,'count',-1)
-    removeReply(p,field('parent'),id)
+    removeReply(p,sub,field('parent'),id)
 end
 call('INCR',p..'revision')
 return op

@@ -6,14 +6,14 @@ local story = p..'i:'..id
 if not call('ZSCORE',p..'purge',id) then return 'done' end
 local offset = tonumber(call('HGET',story,'purged') or 0)
 local batch = call('ZRANGE',p..'thread:'..id,offset,offset+127)
+local sub = call('HGET',story,'sub')
 for _,cid in ipairs(batch) do
     local parent = call('HGET',p..'i:'..cid,'parent')
-    call('ZREM',p..'comments',cid)
     if call('ZREM',p..'check',cid) == 1 then
-        call('ZREM',p..'check:'..call('HGET',story,'sub'),cid)
+        call('ZREM',p..'check:'..sub,cid)
         call('ZREM',p..'screen',cid)
     end
-    removeReply(p,parent,cid)
+    removeReply(p,sub,parent,cid)
 end
 if #batch == 128 then
     call('HSET',story,'purged',offset+#batch)

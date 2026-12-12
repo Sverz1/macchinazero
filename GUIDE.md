@@ -303,8 +303,9 @@ via HTML alternate links. A reader may retain its own copy after removal.
 | --- | --- |
 | New Home stories | `/rss` |
 | First appearances on Home Top | `/top/rss` |
-| Recent comments | `/comments/rss` |
+| Recent comments across the site | `/comments/rss` |
 | Community New and Top | `/s/NAME/rss` and `/s/NAME/top/rss` |
+| Community comments | `/s/NAME/comments/rss` |
 | Replies to one story | `/item/ID/rss` |
 
 The first run seeds each Top feed from its current ranked page and keeps
