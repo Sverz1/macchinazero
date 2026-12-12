@@ -29,6 +29,42 @@ func moderatorFixture(t *testing.T) (*store, int64, string) {
 	return s, now, key
 }
 
+func TestHomeFounderRoster(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	q := authorRequest(t, s, "elena", now)
+	must(t, q.login("elena", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	roster := func(sub string) string {
+		t.Helper()
+		html := getPage(t, q.app, "/moderators?sub="+sub, 200, session).Body.String()
+		_, rows, found := strings.Cut(html, "<h2>Current moderators</h2>")
+		if !found {
+			t.Fatal("missing moderator roster")
+		}
+		return rows
+	}
+	const link = `href="/u/operator"`
+	if home := roster(""); !strings.Contains(home, link) || !strings.Contains(home, "Site founder") || strings.Contains(home, "No community moderators") {
+		t.Fatal("Home should show the site founder even without local appointments")
+	}
+	if strings.Contains(roster("music"), link) {
+		t.Fatal("site founder appeared as a local moderator")
+	}
+	_, err := s.do("DEL", s.prefix+"site-founders")
+	must(t, err)
+	must(t, s.indexMembers(strings.NewReader(s.prefix+"u:operator\n"+s.prefix+"u:alice\n")))
+	_, err = s.run(changeRole, "nominate", now, "operator", "", "david", 0)
+	must(t, err)
+	if home := roster(""); strings.Count(home, link) != 1 || !strings.Contains(home, `href="/u/david"`) || strings.Contains(home, `href="/u/alice"`) {
+		t.Fatal("incorrect Home roster after reindexing")
+	}
+	_, err = s.do("HSET", s.prefix+"u:operator", "mod", 0)
+	must(t, err)
+	if strings.Contains(roster(""), link) {
+		t.Fatal("inactive site founder still listed")
+	}
+}
+
 func TestModeratorVotes(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	role := func(user, op, target string, version int) error {

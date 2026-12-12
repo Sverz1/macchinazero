@@ -37,6 +37,7 @@ for day=math.floor(now/86400)-1,math.floor(now/86400) do
     end
 end
 call('ZREM',p..'members',name)
+call('ZREM',p..'site-founders',name)
 call('DEL',user)
 call('INCR',p..'revision')
 return 'pending'

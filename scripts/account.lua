@@ -53,6 +53,7 @@ if op == 'register' or op == 'founder' then
         call('DEL',p..'ledger:'..name)
         change(p,now,name,4096,'founder')
         call('HSET',key,'mod',1,'founder',1)
+        call('ZADD',p..'site-founders',now,name)
     end
     local serial = call('INCR',p..'member-seq')
     call('ZADD',p..'members',serial,name)

@@ -404,6 +404,10 @@ Open **Account → Moderators** to manage Home or choose a community.
 Home has no founding group, so site founders appoint its moderators
 directly. A site founder can revoke a local role in any community.
 Both actions have a separate confirmation showing the member and scope.
+Home lists active site founders alongside appointed moderators. To list a
+pre-existing founder, pass their Redis account key to `-index-members` once,
+for example `echo mz:u:alice | ./macchinazero -index-members`. This updates
+the index without granting any permissions.
 
 In a community, open **Moderators** beside Top and New. The original
 creator, founding backers and current moderators can nominate a member.

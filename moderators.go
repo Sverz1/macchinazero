@@ -10,6 +10,7 @@ import (
 
 var (
 	changeRole    = script("moderators", "authority", "ballots", "modlog")
+	readRoles     = script("moderator_list", "authority")
 	reviewUpgrade = script("review_upgrade")
 )
 
@@ -40,7 +41,7 @@ type nomination struct {
 }
 
 type moderatorList struct {
-	Names                []string
+	Names, SiteFounders  []string
 	Pending              []nomination
 	Version              int64
 	CanVote, CanNominate bool
@@ -75,13 +76,13 @@ func (p *page) moderatorPage(args url.Values) error {
 		}
 		slices.Sort(p.Subs)
 	}
-	var err error
-	b.Version, err = redis.Int64(p.do("HGET", p.prefix+"mod-versions", p.Sub))
-	if err != nil && err != redis.ErrNil {
+	c := p.primary.Get()
+	roles, err := redis.Values(readRoles.Do(c, p.prefix, p.Sub))
+	c.Close()
+	if err != nil {
 		return err
 	}
-	b.Names, err = redis.Strings(p.do("ZRANGE", p.prefix+"mods:"+p.Sub, 0, -1))
-	if err != nil {
+	if _, err := redis.Scan(roles, &b.Version, &b.Names, &b.SiteFounders); err != nil {
 		return err
 	}
 	if !b.CanNominate {

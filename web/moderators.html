@@ -34,7 +34,7 @@
   {{if .Sub}}
     <p>Two original founders must approve each appointment in <a href="/s/{{.Sub}}">#{{.Sub}}</a>. Founders and moderators can nominate a member. Nominations expire after seven days.</p>
     <p class="inline">Founders {{range .Founders}}{{if eq . "[deleted]"}}[deleted]{{else}}<a href="/u/{{.}}">{{.}}</a>{{end}}{{end}}</p>
-  {{else}}<p>Site founders appoint Home moderators directly. Their authority covers Home only.</p>{{end}}
+  {{else}}<p>Site founders moderate everywhere. They can appoint other moderators to manage Home only.</p>{{end}}
   {{if .Board.CanNominate}}
     <form method="get" action="/moderators" class="role-picker">
       <input type="hidden" name="sub" value="{{.Sub}}">
@@ -62,11 +62,14 @@
   {{end}}
   {{end}}
   <h2>Current moderators</h2>
+  {{range .Board.SiteFounders}}
+    <div class="proposal"><strong><a href="/u/{{.}}">{{.}}</a></strong> <small>Site founder</small></div>
+  {{end}}
   {{range .Board.Names}}
     <div class="proposal"><strong><a href="/u/{{.}}">{{.}}</a></strong>
       {{if $.User.Mod}}<a href="/moderators?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1">Remove…</a>{{end}}
     </div>
-  {{else}}<p>No community moderators yet.</p>{{end}}
+  {{else}}{{if not .Board.SiteFounders}}<p>No community moderators yet.</p>{{end}}{{end}}
   {{if .User.CanModerate .Sub}}<p><a href="/review?sub={{.Sub}}">Review reports for {{template "scope" .Sub}} →</a></p>{{end}}
 {{end}}
 {{end}}

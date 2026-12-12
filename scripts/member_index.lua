@@ -9,5 +9,8 @@ if redis.call('HGET',user,'created') then
         redis.call('HSET',user,'serial',serial)
     end
     redis.call('ZADD',p..'members',serial,name)
+    if redis.call('HGET',user,'founder') == '1' then
+        redis.call('ZADD',p..'site-founders',redis.call('HGET',user,'created'),name)
+    end
 end
 return 'ok'
