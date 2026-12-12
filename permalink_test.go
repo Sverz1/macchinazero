@@ -81,7 +81,7 @@ func TestStoryPermalinks(t *testing.T) {
 	for _, bad := range []string{"01", "0", "1/", "1//foo", "1/UP", "1/_", "1/a__b", "1/ab_", "1/..", "1/a.b", "1/ab%2fcd", "%31", "1/%72ss", "1/%65_una_storia", "1/e_una_storia/rss", "1/" + strings.Repeat("a", 81)} {
 		getPage(t, a, "/item/"+bad, 404, nil)
 	}
-	for _, input := range []string{"1", "/item/1", first, a.origin + first + "?focus=2#c2"} {
+	for _, input := range []string{"1", "/item/1", first, a.origin + first + "#c2", a.origin + first + "?focus=2#c2"} {
 		if id, err := a.storyID(input); err != nil || id != 1 {
 			t.Error("merge rejected", input)
 		}

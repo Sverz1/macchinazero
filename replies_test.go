@@ -227,8 +227,12 @@ func TestCommentContextLinks(t *testing.T) {
 		if strings.Contains(html, ">context</a>") || strings.Count(html, `class="comment-row"`) != 2 {
 			t.Errorf("%s should show both comments without redundant context links", path)
 		}
-		link := `href="` + commentFocus(comments[0].ID) + `"`
-		if path == story.Permalink() {
+		prefix := ""
+		if path != story.Permalink() {
+			prefix = story.Permalink()
+		}
+		link := `href="` + prefix + commentFragment(comments[0].ID) + `"`
+		if prefix == "" {
 			if strings.Count(html, `class="parent-link"`) != 1 || !strings.Contains(html, `class="parent-link" `+link) || !strings.Contains(html, ">↩ writer</a>") {
 				t.Error("only the nested reply should name and link to its parent")
 			}
@@ -236,7 +240,7 @@ func TestCommentContextLinks(t *testing.T) {
 			t.Errorf("%s should retain the parent link beside its excerpt", path)
 		}
 		for _, it := range comments {
-			if !strings.Contains(html, `href="`+commentFocus(it.ID)+`"`) {
+			if !strings.Contains(html, `href="`+prefix+commentFragment(it.ID)+`"`) {
 				t.Errorf("%s missing timestamp permalink for %q", path, it.Text)
 			}
 		}
@@ -281,7 +285,7 @@ func TestReplyParentContext(t *testing.T) {
 		t.Fatal("only replies to visible parents should name their author")
 	}
 	for _, it := range []*item{hidden, deleted} {
-		if !strings.Contains(thread, `href="`+commentFocus(it.ID)+`">parent</a>`) {
+		if !strings.Contains(thread, `href="`+commentFragment(it.ID)+`">parent</a>`) {
 			t.Fatal("missing anonymous link to a hidden or deleted parent")
 		}
 	}

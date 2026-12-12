@@ -65,7 +65,7 @@
             {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
           {{else}}{{template "deleted-author"}}{{end}}
           {{if .Item.ParentAuthor}}
-            <a class="parent-link" href="?focus={{.Item.Parent}}#c{{.Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">↩ {{.Item.ParentAuthor}}</a>
+            <a class="parent-link" href="{{.CommentLink .Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">↩ {{.Item.ParentAuthor}}</a>
           {{end}}
           {{if $own}}<span class="own-label">Your comment</span>{{end}}
           {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
@@ -74,7 +74,7 @@
             {{if eq .View "feed"}}
               <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
             {{else if and (ne .Item.Parent .Item.Root) (not .Item.ParentAuthor)}}
-              <a href="?focus={{.Item.Parent}}#c{{.Item.Parent}}">parent</a>
+              <a href="{{.CommentLink .Item.Parent}}">parent</a>
             {{end}}
             {{if .Item.Next}}<a href="#c{{.Item.Next}}" aria-label="Next branch">next<span class="branch-label"> branch</span> ↓</a>{{end}}
             {{if $live}}

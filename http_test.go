@@ -156,6 +156,10 @@ func TestLinkSafety(t *testing.T) {
 			t.Errorf("unsafe redirect %q", raw)
 		}
 	}
+	if localPath("/item/1#c12") != "/item/1#c12" || localPath("/item/1#c12/other") != "/item/1" ||
+		localPath("//evil#c12") != "/" {
+		t.Fatal("only local comment fragments should survive login")
+	}
 	input := "> <script>alert('hi')</script>\n    <img src=x onerror=alert(1)>\nhttps://example.com/?q=1&b=2"
 	html := string(body(input))
 	if strings.Contains(html, "<script") || strings.Contains(html, "<img") || !strings.Contains(html, `rel="ugc nofollow noreferrer"`) {
@@ -439,8 +443,12 @@ func TestLongThreadNewest(t *testing.T) {
 		// Only the full thread can handle a timestamp in place. All views
 		// must still provide a complete link for opening in another tab.
 		fullThread := !strings.Contains(path, "show=new")
+		link := "#c111"
+		if !fullThread {
+			link = "/item/1/long_thread" + link
+		}
 		if strings.Contains(html, "data-discussion") != fullThread ||
-			!strings.Contains(html, `class="comment-time" href="?focus=111#c111"`) {
+			!strings.Contains(html, `class="comment-time" href="`+link+`"`) {
 			t.Fatal(path, "wrong timestamp navigation")
 		}
 		if count == 3 && (strings.Index(html, `id="c111"`) > strings.Index(html, `id="c110"`) || strings.Contains(html, `id="c108"`)) {
@@ -458,7 +466,7 @@ func TestLongThreadNewest(t *testing.T) {
 	q := &request{app: a, Now: now, User: reader, w: w, r: httptest.NewRequest("POST", "/comment", nil)}
 	must(t, q.comment(url.Values{"root": {"1"}, "parent": {"2"}, "text": {"My reply"}}))
 	location := w.Header().Get("Location")
-	if w.Code != http.StatusSeeOther || location != "/item/1?focus=112#c112" {
+	if w.Code != http.StatusSeeOther || location != "/item/1#c112" {
 		t.Fatal("wrong comment redirect", w.Code, location)
 	}
 	short, _, _ := strings.Cut(location, "#")
@@ -526,7 +534,7 @@ func TestInboxReplyHighlight(t *testing.T) {
 	const test = `
 const assert = require("node:assert/strict");
 const app = require("node:fs").readFileSync("web/app.js", "utf8");
-function visit(search) {
+function visit(search, hash='') {
   const highlights = [];
   const link = {};
   const elements = {
@@ -538,7 +546,7 @@ function visit(search) {
     dataset:{seq}, classList:{add(){ highlights.push(seq); }}
   }));
   require("node:vm").runInNewContext(app, {
-    URLSearchParams, location:{pathname:"/item/33", search},
+    URLSearchParams, location:{pathname:"/item/33", search, hash},
     sessionStorage:{getItem:()=>"1", setItem(){}},
     localStorage:{getItem:()=>'{"33":80}', setItem(){}},
     document:{
@@ -552,6 +560,8 @@ function visit(search) {
   return highlights;
 }
 assert.deepEqual(visit("?focus=83"), []);
+assert.deepEqual(visit("", "#c83"), []);
+assert.deepEqual(visit("?focus=75", "#c83"), []);
 assert.deepEqual(visit(""), ["82"]);
 `
 	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {

@@ -379,8 +379,8 @@ thread, including hidden or deleted comments. Comment deletion has no deadline.
 Deleted comments disappear from the thread unless a reply needs a
 placeholder. It shows a shared ghost avatar, the label `deleted comment`,
 the original posting time and the settled score with voting disabled.
-An old permalink to a removed branch
-explains the deletion above the comments. Anonymous stories
+When a linked comment has no surviving replies, the browser can ask
+the server to explain its deletion above the comments. Anonymous stories
 have no account owner and therefore no author controls.
 
 The comment editor previews changes beside the source, or below it on
@@ -598,6 +598,13 @@ Since last visit uses a browser-local publication sequence, without a server
 read-history table. Story and comment permalinks show the entire discussion
 in one page. Redis reads use batches of 100 comments. Large responses
 stream once they exceed the 4 MiB guest cache limit.
+
+Comment permalinks end in `#cID`. The browser jumps to the comment and
+guests can share the cached story page. If a comment is missing, JavaScript
+retries once with `?focus=ID` so the server can check that it belonged to
+this story and show the deletion notice. Older links with `?focus=` still
+work. Without JavaScript, a fragment pointing to a deleted leaf opens
+the thread without that notice.
 
 Story addresses use `/item/ID/title_in_lowercase`. Only the numeric ID
 identifies the story. The server derives up to 80 ASCII characters from

@@ -131,6 +131,12 @@ if (inbox) {
   setInterval(schedule,60000);
 }
 
+// The fragment is authoritative. Older links may carry only ?focus=ID.
+function commentID(params) {
+  if (!location.hash) return params.get('focus');
+  return /^#c([1-9]\d{0,18})$/.exec(location.hash)?.[1];
+}
+
 // In the full thread the comment is already here. Keep the real permalink
 // for sharing and opening in another tab, but leave the reader in place.
 const discussion = $('[data-discussion]');
@@ -138,18 +144,24 @@ if (discussion) {
   let current;
   function selectComment() {
     const url = new URL(location.href);
+    const id = commentID(url.searchParams);
+    const target = id ? document.getElementById('c'+id) : null;
+    // Deleted leaves are absent from the shared thread HTML. Only for a
+    // missing anchor, let Go check membership and render a deletion notice.
     const focus = url.searchParams.get('focus');
-    const id = url.hash.slice(1) || (focus && 'c' + focus);
-    const target = id ? document.getElementById(id) : null;
+    if (id && !target && focus !== id) {
+      url.searchParams.set('focus',id);
+      location.replace(url.href);
+      return;
+    }
+    if (target && focus) {
+      url.searchParams.delete('focus');
+      url.hash = target.id;
+      history.replaceState(history.state,'',url);
+    }
     current?.removeAttribute('aria-current');
     current = target?.matches('.comment') ? target : null;
     current?.setAttribute('aria-current','location');
-    // Next branch and Next new change just the fragment. Don't leave
-    // the previous comment's ID in a permalink copied afterwards.
-    if (current && focus && current.id !== 'c' + focus) {
-      url.searchParams.set('focus',current.id.slice(1));
-      history.replaceState(history.state,'',url);
-    }
   }
   // pushState does not update :target. Follow the URL for Back, Forward
   // and ordinary fragment links as well as clicks on timestamps.
@@ -176,9 +188,9 @@ function markReplies(bar) {
   const previous = history[thread] || 0;
   const key = 'visit-' + thread;
   const params = new URLSearchParams(location.search);
-  // A post from Replies also redirects to ?focus. It starts a fresh
+  // A post from Replies also redirects to a comment. It starts a fresh
   // visit, even when this tab was used to read the thread long ago.
-  const focus = params.get('focus');
+  const focus = commentID(params);
   const ownFocus = focus && document.getElementById('c'+focus)?.hasAttribute('data-own');
   const changingView = params.has('show') || (focus && !ownFocus);
   const start = +since || (changingView && +sessionStorage.getItem(key)) || previous;

@@ -174,7 +174,7 @@ func TestAuthorCommentDeletion(t *testing.T) {
 			t.Fatal("missing tombstone or reply", path)
 		}
 		if strings.HasSuffix(path, "?show=new") {
-			if !strings.Contains(page, `href="?focus=2#c2">↳ deleted comment</a>`) {
+			if !strings.Contains(page, `href="/item/1/a_story#c2">↳ deleted comment</a>`) {
 				t.Fatal("missing link to deleted parent", path)
 			}
 			continue
@@ -185,7 +185,7 @@ func TestAuthorCommentDeletion(t *testing.T) {
 		row, _, replies := strings.Cut(branch, `<div class="branch">`)
 		if !found || !replies || !strings.Contains(row, `src="/static/deleted.svg"`) ||
 			!strings.Contains(row, `<em>this comment was deleted</em>`) ||
-			!strings.Contains(row, `href="?focus=2#c2"`) || !strings.Contains(row, `class="fold link"`) {
+			!strings.Contains(row, `href="#c2"`) || !strings.Contains(row, `class="fold link"`) {
 			t.Fatal("incomplete deleted parent", path)
 		}
 		if strings.Count(row, " disabled") != 2 || !strings.Contains(row, "<b>0</b>") {

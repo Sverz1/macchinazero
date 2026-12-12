@@ -131,10 +131,18 @@ func (q *request) setCookie(name, value string, seconds int) {
 
 // Only a small set of same-origin destinations can be used after POST.
 func localPath(raw string) string {
-	u, err := url.ParseRequestURI(raw)
+	// A login return address can include a comment fragment. Parsing it
+	// as part of the HTTP request path would escape the # as %23.
+	path, fragment, _ := strings.Cut(raw, "#")
+	u, err := url.ParseRequestURI(path)
 	if err != nil || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") ||
 		strings.ContainsAny(u.Path, "\\\r\n") || u.IsAbs() || u.Host != "" {
 		return "/"
+	}
+	if strings.HasPrefix(fragment, "c") {
+		if id, err := parseID(fragment[1:]); err == nil {
+			return u.RequestURI() + commentFragment(id)
+		}
 	}
 	return u.RequestURI()
 }

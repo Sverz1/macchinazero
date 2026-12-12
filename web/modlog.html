@@ -5,8 +5,8 @@
   {{range .Decisions}}
     <div class="proposal">
       <div><strong>{{template "log-user" .By}}</strong>
-        {{if eq .Action "keep"}}kept <a href="/item/{{.Other}}?focus={{.ID}}#c{{.ID}}">comment #{{.ID}}</a> visible
-        {{else if eq .Action "hide"}}hid <a href="/item/{{.Other}}?focus={{.ID}}#c{{.ID}}">comment #{{.ID}}</a>
+        {{if eq .Action "keep"}}kept <a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a> visible
+        {{else if eq .Action "hide"}}hid <a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a>
         {{else if eq .Action "pin"}}pinned <a href="/item/{{.ID}}">story #{{.ID}}</a>{{if .Other}}, replacing #{{.Other}}{{end}}
         {{else if eq .Action "unpin"}}unpinned <a href="/item/{{.ID}}">story #{{.ID}}</a>
         {{else if eq .Action "remove"}}removed story #{{.ID}}

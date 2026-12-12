@@ -68,8 +68,6 @@ func (p *page) Canonical() string {
 	return ""
 }
 
-// Within a thread the current path already names the story. A query-only
-// link also clears Newest and Since filters when jumping to a comment.
 func (p *page) DiscussionLink(it *item) string {
 	if p.View != "thread" {
 		return it.Permalink()
@@ -77,12 +75,19 @@ func (p *page) DiscussionLink(it *item) string {
 	if it.Story() {
 		return p.Path
 	}
-	return commentFocus(it.ID)
+	return p.CommentLink(it.ID)
 }
 
-func commentFocus(id int64) string {
-	return "?focus=" + num(id) + "#c" + num(id)
+// A bare fragment stays in the current document. From Newest or Since
+// last visit, include the story path to leave the filtered view.
+func (p *page) CommentLink(id int64) string {
+	if p.Mode != "" {
+		return p.Path + commentFragment(id)
+	}
+	return commentFragment(id)
 }
+
+func commentFragment(id int64) string { return "#c" + num(id) }
 
 var slugPattern = regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`)
 

@@ -42,7 +42,7 @@ func TestPublicModerationLog(t *testing.T) {
 	_, err = s.run(changeRole, "remove", now, "operator", "music", "david", 2)
 	must(t, err)
 	page := view(music)
-	for _, want := range []string{"appointed", "/u/bruno", "/u/david", "as moderator", "kept", "hid <a", "?focus=2#c2"} {
+	for _, want := range []string{"appointed", "/u/bruno", "/u/david", "as moderator", "kept", "hid <a", "/item/1#c2"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("missing public entry %q", want)
 		}

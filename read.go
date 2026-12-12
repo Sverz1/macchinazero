@@ -491,7 +491,8 @@ func (p *page) thread(root *item, args url.Values) error {
 	if err != nil && err != redis.ErrNil {
 		return err
 	}
-	// Keep old ?page= links working and reject anchors in other stories.
+	// Legacy links and missing fragments ask the server about one comment.
+	// Check membership before disclosing a deletion in this discussion.
 	var focus int64
 	if raw := args.Get("focus"); raw != "" {
 		focus, err = parseID(raw)

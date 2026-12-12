@@ -227,7 +227,7 @@ func (it *item) Link() string {
 	if it.Story() {
 		return "/item/" + num(it.ID)
 	}
-	return "/item/" + num(it.Root) + commentFocus(it.ID)
+	return "/item/" + num(it.Root) + commentFragment(it.ID)
 }
 
 func num(n int64) string    { return strconv.FormatInt(n, 10) }
