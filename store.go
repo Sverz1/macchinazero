@@ -208,6 +208,7 @@ type item struct {
 	WTF, Sad                    int
 	rank                        float64 // Only used while rendering a thread.
 	Children                    []*item
+	ParentAuthor                string
 	Next                        int64
 	Source, InReplyTo           *item
 }

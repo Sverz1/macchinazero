@@ -227,8 +227,13 @@ func TestCommentContextLinks(t *testing.T) {
 		if strings.Contains(html, ">context</a>") || strings.Count(html, `class="comment-row"`) != 2 {
 			t.Errorf("%s should show both comments without redundant context links", path)
 		}
-		if strings.Count(html, ">parent</a>") != 1 || !strings.Contains(html, `href="`+comments[0].Link()+`">parent</a>`) {
-			t.Errorf("%s should link only the reply to its parent", path)
+		link := `href="` + comments[0].Link() + `"`
+		if path == story.Link() {
+			if strings.Count(html, `class="parent-link"`) != 1 || !strings.Contains(html, `class="parent-link" `+link) || !strings.Contains(html, ">↩ writer</a>") {
+				t.Error("only the nested reply should name and link to its parent")
+			}
+		} else if strings.Count(html, ">parent</a>") != 1 || !strings.Contains(html, link+`>parent</a>`) {
+			t.Errorf("%s should retain the parent link beside its excerpt", path)
 		}
 		for _, it := range comments {
 			if !strings.Contains(html, `href="`+it.Link()+`"`) {
@@ -271,6 +276,15 @@ func TestReplyParentContext(t *testing.T) {
 	must(t, err)
 	_, err = s.run(moderate, "delete", now, "reader", deleted.ID, "", 0)
 	must(t, err)
+	thread := getPage(t, q.app, story.Link(), 200, nil).Body.String()
+	if strings.Count(thread, ">↩ reader</a>") != 1 {
+		t.Fatal("only replies to visible parents should name their author")
+	}
+	for _, it := range []*item{hidden, deleted} {
+		if !strings.Contains(thread, `href="`+it.Link()+`">parent</a>`) {
+			t.Fatal("missing anonymous link to a hidden or deleted parent")
+		}
+	}
 
 	for _, path := range []string{"/replies?show=unread", "/replies?show=comments", "/replies?show=all"} {
 		html := getPage(t, q.app, path, 200, session).Body.String()

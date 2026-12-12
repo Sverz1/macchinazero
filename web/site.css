@@ -283,6 +283,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .comment-heading {display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px}
 .comment-links {display:flex;align-items:center;gap:inherit;flex-wrap:wrap}
+.comment .meta .parent-link {color:var(--active);font-weight:500;overflow-wrap:anywhere}
 .comment .author {font-weight:650;color:var(--ink);overflow-wrap:anywhere}
 .comment .mod-badge {white-space:nowrap}
 .comment .meta a:not(.author) {font-size:12px}
@@ -348,13 +349,19 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .branch {margin-left:32px;min-width:28rem}
 .branch .comment {padding:8px 0 0;border-bottom:0}
 .branch>.comment+.comment {padding-top:14px}
+/* The elbow points to the parent directly above the first reply.
+   A rule marks the return from a deeper branch. */
+.branch>.comment:first-child>.comment-row {position:relative}
+.branch>.comment:first-child>.comment-row::before {content:"";position:absolute;left:-17px;top:-4px;width:14px;height:13px;border:solid var(--border);border-width:0 0 2px 2px}
+.branch>.comment:has(>.branch)+.comment {margin-top:7px;border-top:1px solid var(--line)}
 .fold {flex:none;order:1;min-width:38px;min-height:30px;white-space:nowrap;font:14px var(--mono);color:var(--muted)}
 .collapsed>.comment-row>.score {grid-template-rows:0 30px 0;align-items:center;margin-top:0}
 .collapsed>.branch,.collapsed>.comment-row>.score>:not(b),.collapsed>.comment-row>.comment-controls,
 .collapsed>.comment-row>.comment-content>:not(.comment-heading) {display:none}
 .new-reply>.comment-row>.comment-content>.comment-heading:after {content:"NEW";font:600 11px/30px var(--mono);color:var(--voted)}
 /* Mark the author without drawing a false indentation edge above a sibling. */
-.comment:target>.comment-row .avatar {outline:2px solid var(--active);outline-offset:1px}
+.comment:target>.comment-row .avatar,
+.comment:has(>.branch>.comment>.comment-row .parent-link:is(:hover,:focus-visible))>.comment-row .avatar {outline:2px solid var(--active);outline-offset:1px}
 .own-label {display:none}
 .comment:target>.comment-row .own-label {display:inline;background:var(--sun);color:var(--night);padding:2px 5px;font:700 11px var(--mono);text-transform:uppercase}
 /* Leave room for the native fragment jump even at the end of the thread.
@@ -407,6 +414,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .lead .story h2 {font-size:17px}
   .comment {--comment-inset:36px;padding:12px 8px 7px 3px}
   .branch {margin-left:16px;min-width:15rem}
+  .branch>.comment:first-child>.comment-row::before {left:-9px;width:10px}
   .body {font-size:15.5px}
   .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
   .comment .meta {column-gap:7px}
