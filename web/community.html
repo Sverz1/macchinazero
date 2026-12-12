@@ -3,8 +3,34 @@
     After 30 days without a new story, a community automatically leaves this list. Nothing is deleted. The next story brings it back.
     Start a community only if you have a group of people ready to run it and keep the discussion going.</p>
   <p>Subscribe to add a shortcut under Top and see stories from your communities together in <a href="/following">Following</a>.</p>
-  <div class="inline">{{range .Directory}}<a href="/s/{{.Name}}">#{{.Name}} ({{.Posts}})</a>{{else}}No active communities to list.{{end}}</div>
-  <h2>Proposals</h2>
+  {{if .Directory}}
+    <svg aria-hidden="true" width="0" height="0" class="folder-art">
+      <symbol id="folder" viewBox="0 0 16 14" shape-rendering="crispEdges">
+        <path fill="#302956" d="M1 0h6v1h1v1h6v1h1v2h1v7h-1v1H1v-1H0V1h1z"/>
+        <path fill="currentColor" d="M1 1h5v1h1v1h7v8H1z"/>
+        <path fill="#302956" opacity=".3" d="M1 3h13v6H1z"/>
+        <path fill="#fff9dc" d="M3 4h10v4H3z"/>
+        <path fill="#302956" d="M1 6h6V5h8v7H1z"/>
+        <path fill="currentColor" d="M1 7h7V6h7v5h-1v1H1z"/>
+        <path fill="#fff" opacity=".55" d="M1 7h7v1H1zM8 6h7v1H8z"/>
+        <path fill="#302956" opacity=".25" d="M1 11h13v1H1z"/>
+      </symbol>
+    </svg>
+    <div class="directory-heading">
+      <h2>Active communities</h2>
+      <a href="#proposals">Proposals ({{len .Proposals}}) ↓</a>
+    </div>
+    <ol class="directory">
+      {{range .Directory}}
+        <li><a href="/s/{{.Name}}"{{if not .Posts}} class="vacant"{{end}}>
+          <svg width="24" height="21" aria-hidden="true"><use href="#folder"/></svg>
+          <span>#{{.Name}}</span>
+          <small>{{.Posts}} {{if eq .Posts 1}}post{{else}}posts{{end}}</small>
+        </a></li>
+      {{end}}
+    </ol>
+  {{else}}<p>No active communities to list.</p>{{end}}
+  <h2 id="proposals">Proposals</h2>
   {{template "founding-rules" .Required}}
   {{range .Proposals}}
     <div class="proposal">
