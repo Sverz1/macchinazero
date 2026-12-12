@@ -47,6 +47,20 @@ func (q *request) checkCommunity(sub string) error {
 	return err
 }
 
+// Keep the destination in the URL so two tabs can post independently.
+// Reject old forms with a selector instead of silently posting to Home.
+func (q *request) postingCommunity(form url.Values) (string, error) {
+	if form.Has("sub") {
+		return "", bad("This form is out of date. Open the community and select Submit again.")
+	}
+	args, err := url.ParseQuery(q.r.URL.RawQuery)
+	if err != nil || len(args["sub"]) > 1 {
+		return "", bad("Invalid community.")
+	}
+	sub := args.Get("sub")
+	return sub, q.checkCommunity(sub)
+}
+
 type communityEntry struct {
 	Name  string
 	Posts int64

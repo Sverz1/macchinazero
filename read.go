@@ -160,24 +160,23 @@ func (q *request) read(path string) error {
 			return err
 		}
 	case "/submit", "/anonymous":
-		if path == "/submit" && q.User == nil {
-			return q.loginRedirect()
-		}
-		p.View, p.Title = "submit", "Submit a story"
-		if path == "/submit" && q.User.Balance < 4 {
-			p.View = "message"
-			p.Message = "A story costs 4 streetcred. You can earn more by reading and participating."
-			break
-		}
-		p.Sub = args.Get("sub")
-		var err error
-		p.Subs, err = redis.Strings(q.do("ZREVRANGE", q.prefix+"subs", 0, 499))
+		sub, err := q.postingCommunity(nil)
 		if err != nil {
 			return err
 		}
-		slices.Sort(p.Subs)
+		p.View, p.Sub = "submit", sub
+		where := "Home"
+		if sub != "" {
+			where = "#" + sub
+		}
+		p.Title = "Submit to " + where
 		if path == "/anonymous" {
-			p.Title = "Submit anonymously"
+			p.Title = "Submit anonymously to " + where
+		} else if q.User == nil {
+			p.View, p.Title = "login", "Log in to submit to "+where
+		} else if q.User.Balance < 4 {
+			p.View = "message"
+			p.Message = "A story costs 4 streetcred. You can earn more by reading and participating."
 		}
 	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators":
 		if q.User == nil {

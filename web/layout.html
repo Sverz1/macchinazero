@@ -73,7 +73,9 @@
 {{else}}<section class="panel{{if eq .View "edit-comment"}} editor{{else if eq .View "communities"}} communities{{end}}">
   <h1>{{.Title}}</h1>
   {{if eq .View "error"}}<p class="notice">{{.Message}}</p><p><a href="/" data-back>Go back</a></p>
-  {{else if eq .View "message"}}<p>{{.Message}}</p><a href="/">Back to Top</a>
+  {{else if eq .View "message"}}<p>{{.Message}}</p>
+    {{if eq .Path "/submit"}}<p><a href="{{.ScopedURL "/anonymous"}}">Use an anonymous pass</a></p>{{end}}
+    <a href="{{if $base}}{{$base}}{{else}}/{{end}}">Back to Top</a>
   {{else if eq .View "privacy"}}{{template "privacy" .}}
   {{else if eq .View "privacy-requests"}}{{template "privacy-requests" .}}
   {{else if eq .View "about"}}{{template "about" .}}

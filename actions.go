@@ -249,13 +249,17 @@ func (q *request) post(path string, f url.Values) error {
 	case "/vote":
 		return q.vote(f)
 	case "/pass":
+		sub, err := q.postingCommunity(f)
+		if err != nil {
+			return err
+		}
 		if _, err := q.run(accounts, "pass", q.Now, name); err != nil {
 			return err
 		}
 		// No account input here, and no record of the pass until redemption.
 		pass := q.issue("pass", "", q.Now/86400*86400)
 		q.User.Balance -= 12
-		return q.render(200, &page{request: q, View: "pass", Title: "Anonymous pass", Secret: pass})
+		return q.render(200, &page{request: q, View: "pass", Title: "Anonymous pass", Secret: pass, Sub: sub})
 	case "/send":
 		return q.transfer(f)
 	case "/subscribe":
@@ -330,15 +334,16 @@ func storyText(raw, link string) (string, error) {
 }
 
 func (q *request) submit(f url.Values, anonymous bool) error {
+	sub, err := q.postingCommunity(f)
+	if err != nil {
+		return err
+	}
 	title, err := storyTitle(f)
 	if err != nil {
 		return err
 	}
-	it := &item{Sub: f.Get("sub"), content: content{
+	it := &item{Sub: sub, content: content{
 		Title: title, URL: strings.TrimSpace(f.Get("url"))}}
-	if it.Sub != "" && !communityName.MatchString(it.Sub) {
-		return bad("Invalid community.")
-	}
 	it.Text, err = storyText(f.Get("text"), it.URL)
 	if err != nil {
 		return err

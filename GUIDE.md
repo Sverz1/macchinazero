@@ -569,7 +569,9 @@ pins and rankings. Following combines the latest stories from up to 32
 subscriptions. Search and the main Comments page span all communities.
 
 On a community page or in one of its discussions, Top, New, Comments and
-Submit stay in that community. The masthead returns to Home. At startup the server
+Submit stay in that community. The masthead returns to Home. The submission
+URL carries the destination through login and anonymous posting. A pass
+itself carries no community or account information. At startup the server
 indexes existing comments by community once, in batches of 128.
 
 A valid /s/name shows the community, its pending proposal or an invitation.
