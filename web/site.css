@@ -267,20 +267,26 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .meta .mod-link {color:var(--active)}
 .mod-badge {display:inline-block;background:var(--active);color:var(--paper);font:700 10px/1.5 var(--mono);letter-spacing:.04em;padding:0 4px;vertical-align:middle}
 .check,.tombstone {font-size:13px;background:var(--tint);padding:10px;margin:10px 0}
-.tombstone {margin-left:62px;color:var(--muted)}
+.tombstone {margin-left:var(--comment-inset);color:var(--muted)}
 [data-tip] {position:relative;white-space:nowrap}
 [data-tip]:hover::after,[data-tip]:focus-visible::after {
   content:attr(data-tip);position:absolute;z-index:4;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
   background:var(--night);color:white;padding:5px 9px;box-shadow:2px 2px var(--active);font:13px/1.35 var(--mono);
 }
 .score [data-tip]::after {left:100%;bottom:50%;transform:translateY(50%)}
-.comment {padding:15px 22px 10px 11px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
-.comment-row {display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px}
-.comment-row .score {align-self:start}
-.comment .meta {margin:0 0 6px;min-height:24px;gap:12px}
-.comment .author {font-weight:650;color:var(--ink)}
+.comment {--comment-inset:32px;padding:15px 22px 10px 21px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.comment-row {display:grid;grid-template-columns:var(--comment-inset) minmax(0,1fr)}
+/* Raise the arrow tips toward the avatar and the first line of text. */
+.comment-row .score {align-self:start;grid-row:1/3;grid-template-rows:26px 14px 26px;margin-top:-3px}
+.comment-row .score :is(a,button,span) {width:100%}
+/* Only the byline wraps. Keep the branch control on the first line. */
+.comment-heading {display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
+.comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px}
+.comment-links {display:flex;align-items:center;gap:inherit;flex-wrap:wrap}
+.comment .author {font-weight:650;color:var(--ink);overflow-wrap:anywhere}
+.comment .mod-badge {white-space:nowrap}
 .comment .meta a:not(.author) {font-size:12px}
-.source {display:block;font-size:13px;margin:0 0 8px 62px;overflow-wrap:anywhere}
+.source {display:block;font-size:13px;margin:0 0 8px var(--comment-inset);overflow-wrap:anywhere}
 .body {max-width:76ch;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 system-ui,sans-serif}
 .reply-parent {border-left:3px solid var(--border);padding-left:12px;margin-bottom:12px;color:var(--muted)}
 .reply-parent>a {font-size:12px;font-weight:600}
@@ -294,23 +300,26 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .c-number {color:var(--voted)}
 .c-string {color:#11694d}
 :root[data-theme=dark] .c-string {color:#82d7b2}
-.comment-controls {position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;color:var(--muted);font-size:13px}
+/* Let the counts take their own line before splitting the action buttons. */
+.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;color:var(--muted);font-size:13px}
+.comment-actions {display:flex;flex-wrap:wrap;align-items:center;gap:inherit;flex:auto;min-width:0}
 .actions,.actions form {display:contents}
+/* Count the bookmark's clickable padding toward the gap between icons. */
+.actions .bookmark {width:40px;margin-inline:-12px}
 .comment-controls .composer[open] {flex-basis:100%}
 .composer,.reply {font-size:13px}
 .actions button {padding:6px 0;min-height:34px}
 .actions button:hover,.actions button[aria-pressed=true] {color:var(--active);background:var(--tint)}
-.actions .icon {width:14px;height:14px}
 .reaction-counts {display:flex;flex-wrap:wrap;gap:2px 9px;font:600 12px var(--mono)}
 .reaction-counts>span {display:flex;align-items:center;gap:3px;min-height:26px}
 .reaction-counts .mine {color:var(--active);box-shadow:inset 0 -2px var(--active)}
-.reaction-counts>span:first-child::after {left:0;transform:none}
+.reaction-counts>span:first-child::after,.reaction-picker summary[data-tip]::after {left:0;transform:none}
 .reaction-picker summary {display:flex;align-items:center;gap:5px;min-height:36px;color:inherit;list-style:none}
 .reaction-picker summary::-webkit-details-marker {display:none}
 .reaction-picker summary:hover,.reaction-picker[open] summary {color:var(--active)}
 .reaction-picker[open] summary::after {display:none}
 .reaction-picker b {font:600 12px var(--mono)}
-.reaction-icon,.reaction-picker .icon {width:16px;height:16px;shape-rendering:crispEdges}
+.reaction-icon,.actions .icon {width:16px;height:16px;shape-rendering:crispEdges}
 .reaction-options {
   position:absolute;z-index:3;left:0;bottom:100%;width:330px;max-width:100%;display:grid;
   grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;background:var(--paper);color:var(--ink);
@@ -321,6 +330,11 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .reaction-options .reaction-icon {width:32px;height:32px}
 .reaction-options [aria-pressed=true] {box-shadow:inset 0 -3px var(--active);font-weight:600}
 .reaction-options b {position:absolute;right:2px;top:2px;padding:1px 3px;background:var(--night);color:white}
+@container (max-width:235px) {
+  .reaction-picker summary span {display:none}
+  .reaction-picker summary {justify-content:center;min-width:28px}
+  .reaction-options {font-size:10px}
+}
 .composer summary,.reply {padding:5px 0;list-style:none}
 .composer summary::-webkit-details-marker {display:none}
 .composer .stack {margin-top:6px}
@@ -332,13 +346,17 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
    horizontal scrolling, confined to the comments. */
 .comments {overflow-x:auto}
 .branch {margin-left:32px;min-width:28rem}
-.branch .comment {padding:15px 0 0;border-bottom:0}
-.fold {margin-left:auto;min-width:38px;min-height:30px;font:14px var(--mono);color:var(--muted)}
-.collapsed>.branch,.collapsed>.comment-row>.comment-content>:not(.meta) {display:none}
-.new-reply>.comment-row>.comment-content>.meta:after {content:"NEW";font:600 11px var(--mono);color:var(--voted)}
-.comment:target>.comment-row {background:var(--tint);box-shadow:inset 4px 0 var(--active)}
+.branch .comment {padding:8px 0 0;border-bottom:0}
+.branch>.comment+.comment {padding-top:14px}
+.fold {flex:none;order:1;min-width:38px;min-height:30px;white-space:nowrap;font:14px var(--mono);color:var(--muted)}
+.collapsed>.comment-row>.score {grid-template-rows:0 30px 0;align-items:center;margin-top:0}
+.collapsed>.branch,.collapsed>.comment-row>.score>:not(b),.collapsed>.comment-row>.comment-controls,
+.collapsed>.comment-row>.comment-content>:not(.comment-heading) {display:none}
+.new-reply>.comment-row>.comment-content>.comment-heading:after {content:"NEW";font:600 11px/30px var(--mono);color:var(--voted)}
+/* Mark the author without drawing a false indentation edge above a sibling. */
+.comment:target>.comment-row .avatar {outline:2px solid var(--active);outline-offset:1px}
 .own-label {display:none}
-.comment:target>.comment-row .own-label {display:inline;color:var(--active);font:600 11px var(--mono);text-transform:uppercase}
+.comment:target>.comment-row .own-label {display:inline;background:var(--sun);color:var(--night);padding:2px 5px;font:700 11px var(--mono);text-transform:uppercase}
 /* Leave room for the native fragment jump even at the end of the thread.
    Use the static position of the spacer so it extends the page scroll range
    without making the comments scroll vertically inside the page. */
@@ -387,13 +405,15 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .thread-compose {padding-top:14px}
   .lead .story {margin:0 -14px}
   .lead .story h2 {font-size:17px}
-  .comment {padding:12px 8px 7px 1px}
-  .branch .comment {padding:12px 0 7px}
-  .branch {margin-left:10px;min-width:15rem}
+  .comment {--comment-inset:36px;padding:12px 8px 7px 3px}
+  .branch {margin-left:16px;min-width:15rem}
   .body {font-size:15.5px}
-  .comment-row {grid-template-columns:35px minmax(0,1fr);gap:5px}
-  .comment .meta {gap:8px}
-  .source {margin-left:40px}
+  .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
+  .comment .meta {column-gap:7px}
+  .branch-label {display:none}
+  .comment-controls {column-gap:9px}
+  .actions .bookmark {width:32px;margin-inline:-8px}
+  .comment-controls button,.reaction-picker summary,.comment-controls .composer summary,.comment-controls .reply {min-height:44px}
   .fresh {align-items:start;gap:6px;flex-direction:column;padding:10px 15px}
   .just-posted {padding-right:48px}
   .just-posted button {top:0;right:0;transform:none;width:44px;height:44px}
@@ -406,10 +426,11 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   #toast {width:max-content}
 }
 @media(max-width:690px) {
-  .comment-controls {column-gap:11px}
-  .comment-controls button,.reaction-picker summary,.comment-controls .composer summary,.comment-controls .reply {min-height:44px}
   .mast {background-image:linear-gradient(90deg,#372f81 15%,#372f81de 42%,transparent 73%),url(/static/sky.svg);background-size:100% 100%,740px 74px}
   .fresh a {white-space:normal}
+}
+@media(max-width:350px) {
+  .branch {margin-left:11px}
 }
 .switcher {display:flex;align-items:center;gap:20px;overflow-x:auto;background:var(--tint);border-bottom:1px solid var(--line);padding:11px 22px;font:13px var(--mono);white-space:nowrap;scrollbar-width:thin}
 .switcher [aria-current] {font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px}

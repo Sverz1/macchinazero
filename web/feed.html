@@ -188,6 +188,6 @@
 {{define "vote-result"}}
 <div data-result="{{.Message}}" data-balance="{{.User.Balance}}" data-paid="{{.Item.VoteCost}}">
   {{template "score" .}}
-  {{if .Item.Story}}{{template "bookmark" .}}{{else}}{{template "actions" .}}{{end}}
+  {{if .Item.Story}}{{template "bookmark" .}}{{else}}{{template "reaction-counts" .}}{{template "actions" .}}{{end}}
 </div>
 {{end}}

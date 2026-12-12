@@ -56,20 +56,24 @@
   <div class="comment-row">
     {{template "score" .}}
     <div class="comment-content">
-      <div class="meta">
-        {{template "author" .Item}}
-        {{if $own}}<span class="own-label">Your comment</span>{{end}}
-        {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
-        <a href="{{.Item.Link}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
-        {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
-        {{if eq .View "feed"}}
-          <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
-        {{else if ne .Item.Parent .Item.Root}}
-          <a href="/item/{{.Item.Root}}?focus={{.Item.Parent}}#c{{.Item.Parent}}">parent</a>
-        {{end}}
-        {{if .Item.Next}}<a href="#c{{.Item.Next}}">next branch ↓</a>{{end}}
-        {{template "author-actions" .}}
-        {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Hide</a>{{end}}
+      <div class="comment-heading">
+        <div class="meta">
+          {{template "author" .Item}}
+          {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
+          {{if $own}}<span class="own-label">Your comment</span>{{end}}
+          {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
+          <span class="comment-links">
+            <a href="{{.Item.Link}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
+            {{if eq .View "feed"}}
+              <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
+            {{else if ne .Item.Parent .Item.Root}}
+              <a href="/item/{{.Item.Root}}?focus={{.Item.Parent}}#c{{.Item.Parent}}">parent</a>
+            {{end}}
+            {{if .Item.Next}}<a href="#c{{.Item.Next}}" aria-label="Next branch">next<span class="branch-label"> branch</span> ↓</a>{{end}}
+            {{template "author-actions" .}}
+            {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Hide</a>{{end}}
+          </span>
+        </div>
         {{if .Story}}<button type="button" class="fold link" hidden aria-expanded="true" aria-label="Collapse branch">[−]</button>{{end}}
       </div>
       <div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
@@ -81,7 +85,10 @@
         <a href="/review?id={{.Item.ID}}">Hide comment…</a>
       </form>
       {{end}}
-      <div class="comment-controls">
+    </div>
+    <div class="comment-controls">
+      {{template "reaction-counts" .}}
+      <div class="comment-actions">
         {{template "actions" .}}
         {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
           {{if .User}}<details class="composer"><summary><span>Reply for 1</span> {{template "coin"}}</summary>{{template "compose" .}}</details>
@@ -107,8 +114,7 @@
 </form>
 {{end}}
 
-{{define "actions"}}
-<div class="actions">
+{{define "reaction-counts"}}
 {{if .Item.ReactionCount}}
   <span class="reaction-counts" role="group" aria-label="Reactions">
     {{range .Item.Reactions}}{{if .Count}}
@@ -118,6 +124,10 @@
     {{end}}{{end}}
   </span>
 {{end}}
+{{end}}
+
+{{define "actions"}}
+<div class="actions">
 {{if and .User (ne .User.Name .Item.Author)}}
   <form method="post" action="/vote" data-inline>
     {{template "vote-fields" .}}
@@ -138,7 +148,7 @@
 <details class="reaction-picker" name="reactions">
   <summary data-tip="{{if $selected.Name}}Change or remove{{else}}React for free{{end}}"
     aria-label="React{{if $selected.Name}} · You chose {{$selected.Label}}{{end}}">
-    {{icon "react"}} React
+    {{icon "react"}} <span>React</span>
   </summary>
   <div class="reaction-options" role="group" aria-label="Comment reactions">
     {{range .Item.Reactions}}

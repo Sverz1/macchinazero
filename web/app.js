@@ -390,6 +390,9 @@ document.addEventListener('submit',async e => {
     const actions = $('.actions',row);
     if (actions) {
       const refocus = button.closest('.reaction-picker') && actions.contains(document.activeElement);
+      const counts = $('.reaction-counts',doc);
+      $('.reaction-counts',row)?.remove();
+      if (counts) $('.comment-controls',row).prepend(counts);
       actions.replaceWith($('.actions',doc));
       if (refocus) $('.reaction-picker summary',row)?.focus({preventScroll:true});
     }
