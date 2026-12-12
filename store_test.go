@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -117,7 +118,11 @@ func TestCommentReactions(t *testing.T) {
 		_, err := s.run(votes, "love", now, user, comment.ID)
 		refused(t, err)
 	}
-	for _, op := range []string{"love", "fun", "insightful", "wtf", "sad"} {
+	for _, step := range []struct {
+		op     string
+		weight float64
+	}{{"love", 0.25}, {"fun", 0.25}, {"insightful", 0.25}, {"wtf", 0}, {"sad", 0}} {
+		op := step.op
 		_, err = s.run(votes, op, now, "reader", story.ID)
 		refused(t, err)
 		_, err = s.run(votes, op, now, "reader", comment.ID)
@@ -127,6 +132,9 @@ func TestCommentReactions(t *testing.T) {
 		if got.ReactionCount() != 1 || got.Reaction != op || got.SelectedReaction().Count != 1 ||
 			got.Score != 0 || got.Vote != "" || got.Reports != 0 {
 			t.Fatalf("unexpected result for %q: %+v", op, got)
+		}
+		if got.commentRank(now) != (1+step.weight)/math.Pow(24, 1.2) {
+			t.Fatalf("wrong ranking weight after switching to %q", op)
 		}
 		balance(t, s, "reader", 0)
 		balance(t, s, "writer", 4091)

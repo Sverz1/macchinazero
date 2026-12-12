@@ -233,7 +233,8 @@ func TestCommentRanking(t *testing.T) {
 		_, err = s.do("HSET", s.prefix+"i:"+num(it.ID), "score", c.score)
 		must(t, err)
 	}
-	_, err = s.do("HSET", s.prefix+"i:9", "love", 100)
+	// Neutral reactions must preserve the tie between 6 and 9.
+	_, err = s.do("HSET", s.prefix+"i:9", "wtf", 100, "sad", 100)
 	must(t, err)
 	index := func() []int64 {
 		t.Helper()
@@ -266,6 +267,17 @@ func TestCommentRanking(t *testing.T) {
 	must(t, p.thread(root, nil))
 	check(p.Items, 3, 2, 6, 9, 8, 5)
 	check(p.Items[1].Children, 4, 7)
+	// Four reactions on reply 7 are worth one vote. It now ties 4 on
+	// points and wins on age, without promoting its parent.
+	_, err = s.do("HSET", s.prefix+"i:7", "love", 2, "fun", 1, "insightful", 1)
+	must(t, err)
+	p = page{request: q}
+	must(t, p.thread(root, nil))
+	check(p.Items, 3, 2, 6, 9, 8, 5)
+	check(p.Items[1].Children, 7, 4)
+	if p.Items[1].Children[0].Score != 0 {
+		t.Fatal("reactions changed the displayed vote score")
+	}
 	p = page{request: q}
 	must(t, p.thread(root, url.Values{"show": {"new"}}))
 	check(p.Items, 9, 8, 7, 6, 5, 4, 3, 2)

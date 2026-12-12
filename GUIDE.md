@@ -449,8 +449,9 @@ Members can react to other people's comments even at zero streetcred.
 Choose Love, Fun, Insightful, WTF or Sad. Repeat the same choice to clear it.
 Everyone can see the icon and count for each reaction a comment received.
 An underline marks your own choice. Open React to change it.
-Redis updates the reader's choice and totals together. Reactions have no
-effect on balances, votes, ranking or moderation.
+Redis updates the reader's choice and totals together. For thread ranking,
+Love, Fun and Insightful each add 0.25 points. WTF and Sad are neutral.
+Reactions leave the displayed score, balances and moderation unchanged.
 
 Upvotes and comment downvotes cost 2 streetcred. A story downvote costs 3.
 The downvote confirmation shows the fee before submitting. Redis checks it
@@ -583,10 +584,11 @@ become holds once. Older binaries cannot settle holds or safely process
 cancellations. Keep all writers on this version or newer.
 
 Thread ranks top-level comments and each group of replies independently.
-Go computes `(score + 1) / (age in hours + 24)^1.2` when rendering the page,
-using settled votes. Negative scores sort last by net score. Exact ties
-preserve publication order. Reactions and votes on descendants have no
-effect on a parent's rank. Redis keeps the original publication sequence.
+Go adds the reaction weights to the vote score when rendering the page.
+It computes `(score + 1) / (age in hours + 24)^1.2` for nonnegative scores.
+Negative totals sort last by score alone. Exact ties keep
+publication order. Reactions and votes on replies affect only those replies.
+Redis keeps the original publication sequence.
 
 Outside the discussion, each comment has a **context** link that opens
 the full thread at that comment. Inside the discussion, nested replies

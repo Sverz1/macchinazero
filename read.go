@@ -545,15 +545,16 @@ func (p *page) thread(root *item, args url.Values) error {
 	return nil
 }
 
-// Give late replies a chance to be seen even before their first vote.
-// Decaying a negative score would reward it for getting older, so keep
-// downvoted comments below the others in net score order.
-func commentRank(score int, ageSeconds int64) float64 {
+// Reactions count only when ordering siblings. Keep the displayed vote
+// score intact and give new comments a one-point head start.
+func (it *item) commentRank(now int64) float64 {
+	score := float64(it.Score) + float64(it.Love+it.Fun+it.Insightful)/4
+	// Decaying a negative score would reward it for getting older.
 	if score < 0 {
-		return float64(score)
+		return score
 	}
-	hours := float64(max(0, ageSeconds)) / 3600
-	return (float64(score) + 1) / math.Pow(hours+24, 1.2)
+	hours := float64(max(0, now-it.Time)) / 3600
+	return (score + 1) / math.Pow(hours+24, 1.2)
 }
 
 func (it *item) deletedLeaf() bool {
@@ -584,7 +585,7 @@ func branches(items []*item, now, focus int64) (roots []*item, deletedTarget *it
 		// Use a single clock for the whole discussion and evaluate the
 		// power once per comment. Exact ties keep publication order.
 		for _, it := range group {
-			it.rank = commentRank(it.Score, now-it.Time)
+			it.rank = it.commentRank(now)
 		}
 		slices.SortStableFunc(group, func(a, b *item) int {
 			return cmp.Compare(b.rank, a.rank)
