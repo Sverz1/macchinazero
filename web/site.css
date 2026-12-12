@@ -388,11 +388,11 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .mast>span {filter:drop-shadow(1px 1px 0 #231f52)}
   .cursor {height:8px;width:5px;margin-left:4px}
   nav {flex-direction:column-reverse;align-items:stretch;padding:0;gap:0}
-  .tools,.tabs {padding:0 13px;gap:15px}
-  .tools {border-bottom:1px solid #494570}
+  .tools,.tabs {padding:0 13px}
+  .tools {gap:15px;border-bottom:1px solid #494570}
   .tools .login {margin-left:auto}
   .tools .login>span {max-width:110px}
-  .tabs {justify-content:space-between;gap:5px}
+  .tabs {gap:26px}
   nav a {min-height:39px}
   .tools .submit {min-height:25px;padding:0 8px 0 5px}
   .story {grid-template-columns:37px minmax(0,1fr) 43px 28px;padding:10px 7px 10px 3px;gap:5px}
