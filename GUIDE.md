@@ -693,6 +693,9 @@ including cancellations. The creator and each backer reserve 8 streetcred.
 The creator can cancel and refund everyone. Backers can withdraw their own
 vote. If the threshold is reached within seven days, the community opens,
 the payments become final and the ordered list of founders stays public.
+The proposer and all remaining backers automatically subscribe at opening.
+Founders already following 32 communities keep their existing subscriptions.
+Unsubscribing later leaves the public founder list intact.
 
 Pending funds count toward earning and transfer limits. The seven days run
 from the original proposal time, including for pending proposals at upgrade.

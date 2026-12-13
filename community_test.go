@@ -270,6 +270,7 @@ func TestTenFoundingVotes(t *testing.T) {
 	q := authorRequest(t, s, "alice", now)
 	q.CSRF = token()
 	must(t, q.post("/propose", url.Values{"sub": {"music"}, "nonce": {q.issue("propose", q.CSRF, now)}}))
+	founders := []string{"alice"}
 	for i := 1; i <= 9; i++ {
 		body := getPage(t, q.app, "/s/music", 200, nil).Body.String()
 		if !strings.Contains(body, num(int64(i))+"/10 votes") {
@@ -277,6 +278,7 @@ func TestTenFoundingVotes(t *testing.T) {
 		}
 		name := "member" + num(int64(i))
 		founder(t, s, name)
+		founders = append(founders, name)
 		state, err := s.run(communities, "back", now, name, "music", q.Required)
 		must(t, err)
 		if (state == "open") != (i == 9) {
@@ -285,6 +287,13 @@ func TestTenFoundingVotes(t *testing.T) {
 	}
 	checkFunds(t, s, "alice", 4088, 0)
 	checkFunds(t, s, "member9", 4088, 0)
+	for _, name := range founders {
+		follows, err := redis.Bool(s.do("SISMEMBER", s.prefix+"following:"+name, "music"))
+		must(t, err)
+		if !follows {
+			t.Fatalf("founder %s was not subscribed at opening", name)
+		}
+	}
 	body := getPage(t, q.app, "/communities", 200, nil).Body.String()
 	intro, _, _ := strings.Cut(body, "</p>")
 	if !strings.Contains(intro, "keep the discussion going") || strings.Count(intro, "<strong>") != 1 {
@@ -299,6 +308,62 @@ func TestTenFoundingVotes(t *testing.T) {
 		t.Fatal("empty community listed before its first story")
 	}
 	getPage(t, q.app, "/s/music", 200, nil)
+}
+
+func TestFoundingSubscriptions(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	for _, name := range []string{"alice", "bob", "carlo", "dana"} {
+		founder(t, s, name)
+	}
+	act := func(op, name, sub string) {
+		t.Helper()
+		_, err := s.run(communities, op, now, name, sub, 2)
+		must(t, err)
+	}
+	check := func(name string, want ...string) {
+		t.Helper()
+		got, err := redis.Strings(s.do("SMEMBERS", s.prefix+"following:"+name))
+		must(t, err)
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			t.Fatalf("%s follows %v, want %v", name, got, want)
+		}
+	}
+	act("propose", "alice", "retro")
+	act("back", "bob", "retro")
+	act("withdraw", "alice", "retro")
+	act("propose", "alice", "games")
+	act("back", "bob", "games")
+	now += proposalLifetime
+	_, err := s.run(communities, "expire", now)
+	must(t, err)
+
+	act("propose", "alice", "music")
+	act("back", "bob", "music")
+	check("alice")
+	check("bob")
+	act("withdraw", "bob", "music")
+	act("back", "carlo", "music")
+	// A backer can fill their last slot while the proposal is pending.
+	var full []string
+	for i := range 32 {
+		sub := fmt.Sprintf("sub%02d", i)
+		full = append(full, sub)
+		_, err := s.do("SADD", s.prefix+"following:carlo", sub)
+		must(t, err)
+	}
+	act("back", "dana", "music")
+	check("alice", "music")
+	check("bob")
+	check("carlo", full...)
+	check("dana", "music")
+	_, err = s.run(communities, "subscribe", now, "carlo", "music")
+	refused(t, err)
+	act("unsubscribe", "alice", "music")
+	_, err = s.run(communities, "adopt", now)
+	must(t, err)
+	check("alice")
 }
 
 func TestDirectoryUpgrade(t *testing.T) {
@@ -435,8 +500,6 @@ func TestDirectoryActivity(t *testing.T) {
 	_, err := s.run(communities, "propose", opened, "alice", "music", 1)
 	must(t, err)
 	_, err = s.run(communities, "back", opened, "bob", "music", 1)
-	must(t, err)
-	_, err = s.run(communities, "subscribe", opened, "alice", "music")
 	must(t, err)
 	q := authorRequest(t, s, "alice", now)
 	listed := func(at int64) bool {
