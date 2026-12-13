@@ -8,14 +8,14 @@
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
 <link rel="icon" href="/static/computer.svg">
-<link rel="stylesheet" href="/static/site.css?v=54">
+<link rel="stylesheet" href="/static/site.css?v=55">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=25" defer></script>
+<script src="/static/app.js?v=26" defer></script>
 {{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
 <script type="module" src="/static/preview.js?v=3"></script>
@@ -33,6 +33,7 @@
 <div class="shell">
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
 {{$community := and $base (eq .Path $base)}}
+{{if or .Directory .Followed}}{{template "folder-art" .}}{{end}}
 <header{{if $community}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
     <img class="computer" src="/static/computer.svg" width="52" height="46" alt="">
@@ -44,10 +45,10 @@
   {{if $community}}{{template "community-banner" .}}{{end}}
   <nav aria-label="Main">
     <div class="tabs">
-      <a href="{{if $base}}{{$base}}{{else}}/{{end}}" {{if or (eq .Path "/") (eq .Path "/following") (and $community (not .Mode))}}aria-current="page"{{end}}>Top</a>
+      <a href="{{if $base}}{{$base}}{{else}}/{{end}}" {{if or (eq .Path "/") (and $community (not .Mode))}}aria-current="page"{{end}}>Top</a>
       <a href="{{if $base}}{{$base}}?show=new{{else}}/new{{end}}" {{if or (eq .Path "/new") (and $community (eq .Mode "new"))}}aria-current="page"{{end}}>New</a>
       <a href="{{if $base}}{{$base}}?show=comments{{else}}/comments{{end}}" {{if or (eq .Path "/comments") (and $community (eq .Mode "comments"))}}aria-current="page"{{end}}>Comments</a>
-      <a href="/communities" {{if or (eq .Path "/communities") .Proposal}}aria-current="page"{{end}}>Communities</a>
+      {{template "community-menu" .}}
     </div>
     <div class="tools">
       <a class="search" href="/search" aria-label="Search recent titles" title="Search recent titles">{{icon "search"}}</a>

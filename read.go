@@ -62,11 +62,6 @@ func (q *request) read(path string) error {
 	if pageNo > 10000 && !strings.HasPrefix(path, "/item/") {
 		return missing()
 	}
-	if q.User != nil && (path == "/" || path == "/following" || path == "/communities" || strings.HasPrefix(path, "/s/")) {
-		if err := p.subscriptions(); err != nil {
-			return err
-		}
-	}
 	key := ""
 	switch path {
 	case "/":
@@ -76,6 +71,9 @@ func (q *request) read(path string) error {
 			return q.loginRedirect()
 		}
 		p.Title = "Following"
+		if err := p.subscriptions(); err != nil {
+			return err
+		}
 		if err := p.following(); err != nil {
 			return err
 		}

@@ -347,12 +347,10 @@ func (q *request) handle() error {
 }
 
 func (q *request) render(code int, p *page) error {
-	if q.User != nil && code == http.StatusOK {
-		n, err := q.unreadReplies()
-		if err != nil {
+	if q.User != nil && code == http.StatusOK && p.Offer == nil {
+		if err := p.navigation(); err != nil {
 			return err
 		}
-		p.UnreadReplies = n
 	}
 	out := pageOutput{q: q, code: code}
 	if err := q.pages.ExecuteTemplate(&out, "layout", p); err != nil {

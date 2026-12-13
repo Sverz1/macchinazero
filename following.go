@@ -6,6 +6,33 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
+// Fetch the two header controls together. Following has already read its
+// subscriptions to build the feed, so keep that same snapshot for its menu.
+func (p *page) navigation() error {
+	if p.Followed != nil {
+		n, err := p.unreadReplies()
+		p.UnreadReplies = n
+		return err
+	}
+	c := p.primary.Get()
+	defer c.Close()
+	if err := c.Send("ZCARD", p.prefix+"alerts:"+p.viewer()); err != nil {
+		return err
+	}
+	if err := c.Send("SMEMBERS", p.prefix+"following:"+p.viewer()); err != nil {
+		return err
+	}
+	values, err := redis.Values(c.Do(""))
+	if err != nil {
+		return err
+	}
+	if _, err := redis.Scan(values, &p.UnreadReplies, &p.Followed); err != nil {
+		return err
+	}
+	sort.Strings(p.Followed)
+	return nil
+}
+
 func (p *page) subscriptions() error {
 	names, err := redis.Strings(p.do("SMEMBERS", p.prefix+"following:"+p.viewer()))
 	if err != nil {

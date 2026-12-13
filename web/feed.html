@@ -1,9 +1,4 @@
 {{define "feed"}}
-{{if .Followed}}<div class="switcher" aria-label="Subscribed communities">
-  <a href="/" {{if eq .Path "/"}}aria-current="page"{{end}}>Home</a>
-  <a href="/following" {{if eq .Path "/following"}}aria-current="page"{{end}}>Following</a>
-  {{range .Followed}}<a href="/s/{{.}}" {{if eq $.Sub .}}aria-current="page"{{end}}>{{scope .}}</a>{{end}}
-</div>{{end}}
 {{if eq .Path "/search"}}
   <form class="bar title-search" role="search" method="get" action="/search">
     <input aria-label="One keyword from a title" name="q" value="{{.Query}}" placeholder="One keyword" maxlength="48" required>

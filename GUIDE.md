@@ -637,7 +637,10 @@ own. Only stories submitted to Home appear in its Top, New, Just posted
 and story RSS feeds. On upgrade, the server removes legacy duplicates from
 those indexes before serving requests. Each community keeps its own stories,
 pins and rankings. Following combines the latest stories from up to 32
-subscriptions. Search and the main Comments page span all communities.
+subscriptions. After the first subscription, Communities opens a menu with
+Macchina Zero, Following, the member’s subscriptions and a link to the
+public directory. Unlisted communities stay in the menu. Search and the
+main Comments page span all communities.
 
 On a community page or in one of its discussions, Top, New, Comments and
 Submit stay in that community. The masthead returns to Home. The submission

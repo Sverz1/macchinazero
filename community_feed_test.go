@@ -9,6 +9,66 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
+func TestCommunityNavigation(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	story := &item{Sub: "music", content: content{Title: "Jazz"}}
+	_, err := s.insert(story, "alice", "", "", now)
+	must(t, err)
+	q := authorRequest(t, s, "david", now)
+	must(t, q.login("david", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	header := func(path string) string {
+		t.Helper()
+		head, _, ok := strings.Cut(getPage(t, q.app, path, 200, session).Body.String(), "</header>")
+		if !ok {
+			t.Fatalf("missing header on %s", path)
+		}
+		return head
+	}
+	const menu = `class="community-menu"`
+	const directory = `href="/communities"`
+	plain := func() {
+		t.Helper()
+		head := header("/")
+		if strings.Contains(head, menu) || !strings.Contains(head, directory) {
+			t.Fatal("members without subscriptions need a direct link to the directory")
+		}
+	}
+	plain()
+	change := func(op, sub string) {
+		t.Helper()
+		_, err := s.run(communities, op, now, "david", sub)
+		must(t, err)
+	}
+	change("subscribe", "music")
+	if !strings.Contains(header("/"), menu) {
+		t.Fatal("missing menu after first subscription")
+	}
+	change("subscribe", "home")
+	for _, path := range []string{"/", "/new", "/comments", "/following", "/s/music", "/s/music?show=new", story.Permalink(), "/submit?sub=music", "/account", "/communities"} {
+		head := header(path)
+		_, links, ok := strings.Cut(head, menu)
+		links, _, _ = strings.Cut(links, "</details>")
+		if !ok || !strings.Contains(links, directory) || !strings.Contains(links, `href="/following"`) ||
+			!strings.Contains(links, `href="/"`) || !strings.Contains(links, `href="/s/home"`) ||
+			strings.Index(links, `href="/s/music"`) <= strings.Index(links, `href="/s/home"`) {
+			t.Fatalf("wrong menu or order on %s", path)
+		}
+		if path == "/following" && (strings.Contains(head, `aria-current="page">Top`) || !strings.Contains(links, `href="/following" aria-current="page"`)) {
+			t.Fatal("Following and Top have different ordering")
+		}
+		if path == story.Permalink() && (!strings.Contains(links, `href="/s/music" aria-current="true"`) || !strings.Contains(head, `href="/submit?sub=music"`)) {
+			t.Fatal("thread lost its community")
+		}
+	}
+	if strings.Contains(getPage(t, q.app, "/", 200, nil).Body.String(), menu) {
+		t.Fatal("subscriptions exposed to a guest")
+	}
+	change("unsubscribe", "home")
+	change("unsubscribe", "music")
+	plain()
+}
+
 func TestCommunityDescription(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	_, err := s.do("HSET", s.prefix+"u:david", "mod:music", 1)

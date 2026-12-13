@@ -444,7 +444,11 @@ func TestDirectoryActivity(t *testing.T) {
 		w := httptest.NewRecorder()
 		q.Now, q.w, q.r = at, w, httptest.NewRequest("GET", "/communities", nil)
 		must(t, q.read("/communities"))
-		return strings.Contains(w.Body.String(), `href="/s/music"`)
+		header, body, ok := strings.Cut(w.Body.String(), "</header>")
+		if !ok || !strings.Contains(header, `href="/s/music"`) {
+			t.Fatal("an unlisted community must stay in the subscriber's menu")
+		}
+		return strings.Contains(body, `href="/s/music"`)
 	}
 	if listed(opened + 1) {
 		t.Fatal("opening a community is not a story")

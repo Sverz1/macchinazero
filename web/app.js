@@ -15,6 +15,29 @@ if (theme) {
     try { localStorage.setItem('theme',root.dataset.theme); } catch {}
   };
 }
+// A native disclosure keeps all destinations usable without JavaScript.
+const communities = $('.community-menu');
+if (communities) {
+  // Reveal the current community without scrolling the page underneath.
+  communities.addEventListener('toggle', () => {
+    if (!communities.open) return;
+    const list = $('.subscriptions', communities);
+    const current = $('[aria-current]', list);
+    if (current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+  });
+  function closeOutside(event) {
+    if (communities.open && !communities.contains(event.target)) communities.open = false;
+  }
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  communities.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && communities.open) {
+      communities.open = false;
+      $('summary', communities).focus();
+    }
+  });
+}
+
 const keyForm = $('#confirm-key');
 if (keyForm) {
   const saved = keyForm.elements.saved;
