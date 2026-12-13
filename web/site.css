@@ -64,7 +64,12 @@ nav a:hover {color:white;text-decoration:none}
 .search {justify-content:center;min-width:28px}
 .search .icon {width:18px;height:18px}
 
-.story {display:grid;grid-template-columns:52px minmax(0,1fr) 70px auto;gap:10px;align-items:center;padding:11px 18px 11px 11px;border-bottom:1px solid var(--line);min-height:69px}
+main {
+  --vote-inset:21px;--vote-width:32px;
+  --vote-column:calc(var(--vote-width) + 4px);
+  --content-inset:calc(var(--vote-inset) + var(--vote-column))
+}
+.story {--action-gap:10px;display:grid;grid-template-columns:var(--vote-column) minmax(0,1fr) 70px auto;align-items:center;padding:9px 18px 11px var(--vote-inset);border-bottom:1px solid var(--line);min-height:69px}
 main>.story:hover,main>.story.pinned {background:var(--tint)}
 main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .pin-badge {display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;vertical-align:middle;margin:0 3px 1px 0;background:var(--sun);color:var(--night);font:700 12px/1.2 var(--mono);letter-spacing:0}
@@ -78,7 +83,7 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .story h2 {font-size:16px;font-weight:600;letter-spacing:-.012em}
 .headline {color:var(--ink)}
 .headline:visited {color:var(--muted)}
-.story-main {min-width:0}
+.story-main {align-self:start;min-width:0;margin-right:var(--action-gap)}
 .story-source {display:flex;align-items:center;gap:10px;width:fit-content;max-width:100%;margin:7px 0;font-size:13px}
 .story-source span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:64ch}
 .story-source b {flex:none;background:var(--active);color:var(--paper);font:600 13px var(--mono);padding:5px 9px;box-shadow:2px 2px var(--ink)}
@@ -102,18 +107,18 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .discussion .icon {width:18px;height:18px}
 .bookmark,.share {justify-content:center;height:36px;width:24px;color:var(--muted);opacity:.78}
 .save-share {display:flex}
-.story .save-share {margin-left:6px}
+.story .save-share {margin-left:calc(var(--action-gap) + 6px)}
 .bookmark .icon,.share .icon {width:17px;height:17px}
 .discussion:hover,.bookmark:hover,.share:hover,.share[aria-expanded=true],.marked {color:var(--active);opacity:1;text-decoration:none}
-.score {display:grid;grid-template-rows:24px 16px 24px;justify-items:center;color:var(--muted);font:600 13px/1.2 var(--mono)}
+.score {display:grid;width:var(--vote-width);grid-template-rows:24px 16px 24px;justify-items:center;color:var(--muted);font:600 13px/1.2 var(--mono)}
 .score form {display:contents}
-.score :is(a,button,span) {display:grid;place-items:center;grid-area:1/1;width:40px;height:100%;color:inherit}
+.score :is(a,button,span) {display:grid;place-items:center;grid-area:1/1;width:100%;height:100%;color:inherit}
 .score b {grid-area:2/1;font-weight:600}
 .score .down-arrow,.score.down :is(button,span) {grid-row:3}
 .score a:hover,.score button:hover,.up {color:var(--voted)}
 .score .icon {width:18px;height:18px}
 .score.down {color:var(--active)}
-.story .score {margin-block:-9px}
+.story .score {align-self:start;margin-bottom:-6px}
 .score .down-arrow:hover {color:var(--active)}
 .score button:disabled {pointer-events:none;opacity:.5}
 .fresh {display:flex;align-items:center;gap:16px;background:var(--highlight);font-size:13px;padding:9px 24px;border-bottom:1px solid var(--line)}
@@ -270,10 +275,10 @@ dialog.panel button {min-height:42px}
 dialog.panel button:disabled {cursor:not-allowed}
 dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--ink)}
 
-.lead,.thread-compose {padding:0 25px 16px 73px;font-size:14px}
-.thread-tabs {padding-left:73px}
+.lead,.thread-compose {padding:0 25px 16px var(--content-inset);font-size:14px}
+.thread-tabs {padding-left:var(--content-inset)}
 .thread-compose {padding-top:16px;border-bottom:1px solid var(--line)}
-.lead .story {margin:0 -25px 0 -73px;padding-top:20px;border:0}
+.lead .story {margin:0 -25px 0 calc(-1 * var(--content-inset));padding-top:20px;border:0}
 .lead .story h2 {font-size:20px}
 .lead .body {margin-top:7px}
 .meta .mod-link {color:var(--active)}
@@ -285,12 +290,11 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   background:var(--night);color:white;padding:5px 9px;box-shadow:2px 2px var(--active);font:13px/1.35 var(--mono);
 }
 .score [data-tip]::after {left:100%;bottom:50%;transform:translateY(50%)}
-.comment {--comment-inset:32px;padding:15px 22px 10px 21px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
-.comment-row {display:grid;grid-template-columns:var(--comment-inset) minmax(0,1fr)}
+.comment {padding:15px 22px 10px var(--vote-inset);border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.comment-row {display:grid;grid-template-columns:var(--vote-column) minmax(0,1fr)}
 .comment .author.deleted,.body.deleted {color:var(--muted)}
 /* Raise the arrow tips toward the avatar and the first line of text. */
 .comment-row .score {align-self:start;grid-row:1/3;grid-template-rows:26px 14px 26px;margin-top:-3px}
-.comment-row .score :is(a,button,span) {width:100%}
 /* Only the byline wraps. Keep the branch control on the first line. */
 .comment-heading {display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
 .comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px}
@@ -300,7 +304,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .comment .author {font-weight:650;color:var(--ink);overflow-wrap:anywhere}
 .comment .mod-badge {white-space:nowrap}
 .comment .meta a:not(.author) {font-size:12px}
-.source {display:block;font-size:13px;margin:0 0 8px var(--comment-inset);overflow-wrap:anywhere}
+.source {display:block;font-size:13px;margin:0 0 8px var(--vote-column);overflow-wrap:anywhere}
 .body {max-width:76ch;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 system-ui,sans-serif}
 .reply-parent {border-left:3px solid var(--border);padding-left:12px;margin-bottom:12px;color:var(--muted)}
 .reply-parent>a {font-size:12px;font-weight:600}
@@ -378,7 +382,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
    A rule marks the return from a deeper branch. */
 .branch>.comment:first-child>.comment-row {position:relative}
 .branch>.comment:first-child>.comment-row::before {
-  content:"";position:absolute;left:calc(var(--comment-inset)/2 - var(--indent) - 1px);top:-4px;
+  content:"";position:absolute;left:calc(var(--vote-width)/2 - var(--indent) - 1px);top:-4px;
   width:calc(var(--indent)/2 - 2px);height:13px;border:solid var(--border);border-width:0 0 2px 2px
 }
 .branch>.comment:has(>.branch)+.comment {margin-top:7px;border-top:1px solid var(--line)}
@@ -424,7 +428,8 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .tabs {gap:26px}
   nav a {min-height:39px}
   .tools .submit {min-height:25px;padding:0 8px 0 5px}
-  .story {grid-template-columns:37px minmax(0,1fr) 43px auto;padding:10px 7px 10px 3px;gap:5px}
+  main {--vote-inset:3px;--vote-width:36px}
+  .story {--action-gap:5px;grid-template-columns:var(--vote-column) minmax(0,1fr) 43px auto;padding:10px 7px 10px var(--vote-inset)}
   .story h2 {font-size:15px}
   .meta {gap:5px;font-size:12px}
   .meta .tag {font-size:11px}
@@ -434,9 +439,8 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .discussion .icon,.bookmark .icon,.share .icon {width:16px;height:16px}
   .bookmark,.share {min-height:44px}
   .score {grid-template-rows:32px 16px 32px}
-  .score :is(a,button,span) {width:36px}
   .score b {font-size:12px}
-  .story .score {margin-block:-6px}
+  .story .score {margin-top:-4px}
   .panel,.bar {padding:17px 14px;gap:12px}
   .bar h1 {width:100%}
   .bar.thread-tabs {font-size:13px}
@@ -444,7 +448,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .thread-compose {padding-top:14px}
   .lead .story {margin:0 -14px}
   .lead .story h2 {font-size:17px}
-  .comment {--comment-inset:36px;padding:12px 8px 7px 3px}
+  .comment {padding:12px 8px 7px var(--vote-inset)}
   .branch {--indent:20px;min-width:15rem}
   .body {font-size:15.5px}
   .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
