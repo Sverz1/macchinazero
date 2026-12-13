@@ -202,6 +202,7 @@ type item struct {
 	Score, Count                int
 	Vote, Reaction              string
 	VoteCost                    int64
+	pendingVote                 bool
 	Saved, Undo                 bool
 	Reported, Mod               bool
 	Unread                      bool
@@ -313,7 +314,17 @@ func (s *store) items(ids []int64, viewer string) ([]*item, error) {
 	groups := make(map[*shard][]*item)
 	for _, it := range out {
 		if it.Status != "live" {
+			// A placeholder shows everyone the settled score, even if the
+			// author deleted their account while a vote was pending.
+			it.Vote, it.VoteCost, it.Undo = "", 0, false
 			continue
+		}
+		if it.pendingVote {
+			if it.Vote == "up" {
+				it.Score++
+			} else {
+				it.Score--
+			}
 		}
 		d, _, _ := s.location(it)
 		groups[d] = append(groups[d], it)
@@ -507,22 +518,10 @@ func (s *store) metadata(ids []int64, viewer string) ([]*item, error) {
 					return nil, err
 				}
 			}
-			// A deleted comment shows everyone the same settled score.
-			// Pending votes will be refunded rather than counted.
-			if it.Status == "deleted" {
-				fields[0] = ""
-			}
 			v, details, _ := strings.Cut(fields[0], ":")
 			stamp, price, priced := strings.Cut(details, ":")
 			paid, state, _ := strings.Cut(price, ":")
-			if state == "pending" {
-				// Only the voter sees their provisional score.
-				if v == "up" {
-					it.Score++
-				} else {
-					it.Score--
-				}
-			}
+			it.pendingVote = state == "pending"
 			it.Vote, it.Saved = v, fields[2] != ""
 			it.VoteCost = number(paid)
 			if v != "" && !priced {

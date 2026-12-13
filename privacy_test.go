@@ -146,6 +146,12 @@ func TestAccountErasure(t *testing.T) {
 	}
 	_, err = s.createFounder("alice")
 	refused(t, err)
+	// Account revocation hides the comment before the worker erases its body.
+	placeholder, err := s.get(comment.ID, "bob")
+	must(t, err)
+	if placeholder.Status != "deleted" || placeholder.Score != 0 || placeholder.Vote != "" || placeholder.Undo {
+		t.Fatal("account deletion left a provisional vote on the placeholder")
+	}
 	run(votes, "settle", now+61)
 	// Perform one batch, then resume without any client or request state.
 	_, err = s.eraseStep(now)

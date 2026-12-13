@@ -103,7 +103,7 @@
 
 {{define "score"}}
 <div class="score {{.Item.Vote}}">
-  {{if eq .Item.Status "deleted"}}
+  {{if ne .Item.Status "live"}}
     <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
     <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
   {{else if and .VotingClosed (not .Item.Undo)}}
