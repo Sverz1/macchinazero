@@ -203,6 +203,29 @@ func TestMergeAcrossShards(t *testing.T) {
 		}
 	}
 	unread(130)
+	checkCounts := func(name string, stories, comments int64) {
+		t.Helper()
+		u, err := s.lookup(name)
+		must(t, err)
+		if u.Stories != stories || u.Comments() != comments {
+			t.Fatalf("%s has %d stories and %d comments, want %d and %d", name, u.Stories, u.Comments(), stories, comments)
+		}
+	}
+	checkCounts("editor", 1, 1)
+	checkCounts("reader", 0, 130) // Merging removed the duplicate story only.
+	// Rebuild the same counts from pre-upgrade data, resuming in the
+	// middle of a member's history and repeating on the next startup.
+	_, err = s.do("HDEL", s.prefix+"u:editor", "stories")
+	must(t, err)
+	cursor, err := s.run(profileCounts)
+	must(t, err)
+	if cursor == "done" {
+		t.Fatal("expected a bounded profile count batch")
+	}
+	must(t, s.upgrade(profileCounts))
+	must(t, s.upgrade(profileCounts))
+	checkCounts("editor", 1, 1)
+	checkCounts("reader", 0, 130)
 	// A deleted parent keeps its position and its children's inbox links.
 	// Simulate a crash after the commit and before the remote body purge.
 	_, err = s.run(moderate, "delete", now, "editor", first.ID, "", 0)
@@ -210,12 +233,21 @@ func TestMergeAcrossShards(t *testing.T) {
 	must(t, s.finishModeration())
 	checkBodyGone(t, s, first)
 	unread(130)
+	checkCounts("editor", 1, 0)
 	_, err = s.run(moderate, "remove", now, "editor", target.ID, "")
 	must(t, err)
 	must(t, s.finishModeration())
 	unread(3) // The first batch includes the parent and 127 direct replies.
 	must(t, s.finishModeration())
 	unread(0)
+	checkCounts("editor", 0, 0)
+	checkCounts("reader", 0, 0)
+	// A rebuild must ignore the replies to the removed story even when
+	// their IDs still belong to the author's history.
+	_, err = s.do("DEL", s.prefix+"upgrade:profile-counts")
+	must(t, err)
+	must(t, s.upgrade(profileCounts))
+	checkCounts("reader", 0, 0)
 }
 
 func TestComposerAndModeratorControls(t *testing.T) {

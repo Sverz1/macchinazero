@@ -186,6 +186,7 @@ call('DEL',onVersion)
 if not string.match(author,'^ghost%-') and call('HGET',p..'u:'..author,'created') then
     if call('ZREM',p..'by:'..author,id) == 1 then
         call('HINCRBY',p..'u:'..author,'accepted',-1)
+        if root == id then call('HINCRBY',p..'u:'..author,'stories',-1) end
     end
 end
 if root == id then

@@ -79,7 +79,8 @@ func TestStreetcredHistory(t *testing.T) {
 		t.Fatal("account boundary or voter privacy broken")
 	}
 	profile := getPage(t, writer.app, "/u/writer", 200, nil).Body.String()
-	if !strings.Contains(profile, "<strong>5</strong> streetcred spent") || strings.Contains(profile, "4092") ||
+	if !strings.Contains(profile, `<strong>5</strong> <img class="coin"`) || !strings.Contains(profile, `title="Streetcred"> spent`) ||
+		!strings.Contains(profile, "<strong>1</strong> story") || !strings.Contains(profile, "<strong>1</strong> comment") || strings.Contains(profile, "4092") ||
 		strings.Contains(profile, "Upvote received") || strings.Contains(profile, "ledger") {
 		t.Fatal("public profile should show only total spending")
 	}

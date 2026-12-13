@@ -36,6 +36,7 @@ type account struct {
 	keyHash                          string
 	Name                             string
 	Balance, Held, Created, Accepted int64
+	Stories                          int64
 	Spent                            int64
 	SpentPartial                     bool
 	Founder, Mod, Linked             bool
@@ -59,7 +60,8 @@ func (s *store) lookup(name string) (*account, error) {
 	return &account{Name: name, Serial: number(m["serial"]), Bio: m["bio"], Website: m["website"], ProfileLocked: m["profile_locked"] == "1", ProfileVersion: number(m["profile_version"]),
 		Avatar: m["avatar"], AvatarLocked: m["avatar_locked"] == "1", keyHash: m["key"], Created: number(m["created"]),
 		Balance: number(m["balance"]), Held: number(m["held"]), Accepted: number(m["accepted"]),
-		Spent: number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
+		Stories: number(m["stories"]),
+		Spent:   number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
 		Welcome: m["welcome"] == "42", WelcomePending: m["welcome_pending"] == "1",
 		Headline: m["headline"], NewTab: m["tab"] == "new",
 		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderatedCommunities(m),

@@ -46,6 +46,7 @@ local function publish(root, parent, sub, author)
     if not string.match(author, '^ghost%-') then
         index('by:'..author, seq)
         call('HINCRBY', p..'u:'..author, 'accepted', 1)
+        if id == root then call('HINCRBY',p..'u:'..author,'stories',1) end
     end
     call('INCR', p..'revision')
     return 'live'

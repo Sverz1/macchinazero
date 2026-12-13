@@ -9,7 +9,13 @@ import (
 	"unicode/utf8"
 )
 
-var profileChange = script("profile", "authority")
+var (
+	profileChange = script("profile", "authority")
+	profileCounts = script("profile_counts")
+)
+
+// The published total includes both stories and comments, including replies.
+func (u *account) Comments() int64 { return u.Accepted - u.Stories }
 
 // Keep the visible host unambiguous. Use ASCII DNS names (including
 // punycode) or canonical IP literals. Never resolve or fetch the address.

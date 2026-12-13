@@ -13,6 +13,14 @@ for _,cid in ipairs(batch) do
         call('ZREM',p..'check:'..sub,cid)
         call('ZREM',p..'screen',cid)
     end
+    -- A removed discussion hides its surviving replies. Comments already
+    -- hidden or deleted were subtracted when they left the Comments feed.
+    if call('ZSCORE',p..'comments',cid) then
+        local author = call('HGET',p..'i:'..cid,'author')
+        if author and call('HGET',p..'u:'..author,'created') then
+            call('HINCRBY',p..'u:'..author,'accepted',-1)
+        end
+    end
     removeReply(p,sub,parent,cid)
 end
 if #batch == 128 then

@@ -33,8 +33,9 @@
         <h1><span>{{.Title}}</span> {{if .Profile.Mod}}{{template "mod-badge" "Site founder"}}{{end}}</h1>
         <span>Joined <time title="{{date .Profile.Created}}">{{day .Profile.Created}}</time></span>
         <span class="profile-stats">
-          <span><strong>{{.Profile.Accepted}}</strong> published</span>
-          <span{{if .Profile.SpentPartial}} title="Some earlier transactions are missing. This is the minimum spent."{{end}}><strong>{{.Profile.Spent}}{{if .Profile.SpentPartial}}+{{end}}</strong> streetcred spent</span>
+          <span><strong>{{.Profile.Stories}}</strong> {{if eq .Profile.Stories 1}}story{{else}}stories{{end}}</span>
+          <span><strong>{{.Profile.Comments}}</strong> {{if eq .Profile.Comments 1}}comment{{else}}comments{{end}}</span>
+          <span{{if .Profile.SpentPartial}} title="Some earlier transactions are missing. This is the minimum spent."{{end}}><strong>{{.Profile.Spent}}{{if .Profile.SpentPartial}}+{{end}}</strong> {{template "coin"}} spent</span>
         </span>
         {{if and .User (eq .User.Name .Profile.Name)}}<a href="/account#public-profile">Edit profile</a>
           <a href="/account#story-links">Story links</a>
