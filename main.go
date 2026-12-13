@@ -37,6 +37,7 @@ type app struct {
 	cards    requestGate
 	limit    admission
 	cache    pageCache
+	started  time.Time
 	model    *moderator
 	bot      *telegram
 	Required int
@@ -62,7 +63,7 @@ func newApp(db *store, origin string) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &app{store: db, origin: origin, host: u.Host, secure: u.Scheme == "https",
+	return &app{store: db, started: time.Now(), origin: origin, host: u.Host, secure: u.Scheme == "https",
 		pages: pages, Required: defaultBackers, Reports: defaultReports,
 		slots:   make(chan struct{}, requestLimit),
 		threads: newRequestGate(12, 24), cards: newRequestGate(4, 8)}, nil

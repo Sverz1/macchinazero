@@ -139,6 +139,18 @@ five seconds. Moderator grants and removals, avatar locks and account
 retirements invalidate all pages. Update all workers together when moving
 from the old single revision. Missing counters start at zero.
 
+Home moderators and site administrators can open **Server info** in the
+footer at `/server`. The user and community counts come from the site
+indexes. Redis memory covers the entire primary. To enable it on a
+restricted Redis account, grant `+memory|stats` on the primary. Without
+this grant the other figures remain available.
+
+Cache counts cover the responding worker since startup. The hit rate
+divides hits by all hits and misses for cacheable responses. Redirects,
+errors and oversized pages are excluded. A cold miss means the page was
+absent, including after eviction. Expiry takes precedence over a revision
+change. The counters contain no reader identities or paths.
+
 Each IPv4 address (or IPv6 /48) gets 300 ordinary requests per minute, including up
 to 45 POSTs and four signup proofs. Background reading, mining and inbox
 updates use a separate budget of 600 per address and 60 per signed-in

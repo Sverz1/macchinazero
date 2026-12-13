@@ -155,6 +155,29 @@ footer a:hover,footer .link:hover {color:var(--active)}
 .guide th,.guide td {padding:7px 10px;text-align:left;border-bottom:1px solid var(--line)}
 .guide th {background:var(--tint)}
 .guide :is(th,td):last-child {text-align:right;font-variant-numeric:tabular-nums}
+.server {font-size:14px}
+.server dl {margin:6px 0}
+.server dd,.server td {margin:0;text-align:right;font:14px var(--mono);white-space:pre-wrap}
+.server .vitals {display:grid;grid-template-columns:repeat(3,1fr);background:var(--tint);border-left:3px solid var(--active);padding:12px 0}
+.vitals div {padding:0 12px}
+.vitals div+div {border-left:1px solid var(--border)}
+.vitals dt {color:var(--muted);font-size:13px}
+.vitals dd {margin-top:3px;text-align:left;color:var(--active);font-size:19px;font-weight:700}
+.server table {border-collapse:collapse;width:100%;margin:10px 0}
+.server th,.server td,.server-groups dl>div {padding:6px 0;border-bottom:1px solid var(--line)}
+.server th {text-align:left;font-weight:500}
+.server thead th {font-size:13px;color:var(--muted)}
+.server thead th:not(:first-child) {text-align:right}
+.server tfoot :is(th,td) {font-weight:700}
+.server summary {color:var(--active)}
+.server-groups {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 32px}
+.server-groups dl>div {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+@media(max-width:520px) {
+  .vitals div {padding:0 6px}
+  .vitals dd {font-size:15px}
+  .vitals dt,.server thead th {font-size:12px}
+  .server table,.server td {font-size:13px}
+}
 .panel.communities {max-width:none}
 .communities>p {max-width:84ch}
 .folder-art {position:absolute}

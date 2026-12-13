@@ -19,6 +19,7 @@ const (
 
 type page struct {
 	Board           *moderatorList
+	Server          *serverInfo
 	Decisions       []moderationEntry
 	NominationCount int
 	ScopedReview    bool
@@ -122,6 +123,10 @@ func (q *request) read(path string) error {
 		p.Title, p.View = "Delete your account?", "delete-account"
 		p.Secret = q.issue("delete-account", q.deletionOwner(), q.Now)
 		if err := p.accountCounts(); err != nil {
+			return err
+		}
+	case "/server":
+		if err := p.serverInfo(); err != nil {
 			return err
 		}
 	case "/about":

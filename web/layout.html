@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=76">
+<link rel="stylesheet" href="/static/site.css?v=77">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -107,6 +107,7 @@
     <a href="{{if $base}}{{$base}}{{else}}/{{end}}">Back to Top</a>
   {{else if eq .View "privacy"}}{{template "privacy" .}}
   {{else if eq .View "privacy-requests"}}{{template "privacy-requests" .}}
+  {{else if eq .View "server"}}{{template "server" .Server}}
   {{else if eq .View "about"}}{{template "about" .}}
   {{else if eq .View "report"}}
     {{if .Target.Story}}<p><strong>{{.Target.Title}}</strong>{{with .Target.URL}} ({{domain .}}){{end}}</p>{{end}}
@@ -157,6 +158,7 @@
     <a href="/about">Site guide</a>
     <a href="/privacy">Privacy</a>
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
+    {{if .User.CanModerate ""}}<a href="/server">Server info</a>{{end}}
   </div>
   <div class="rss-links">
     <span class="rss">{{template "rss-icon"}} RSS</span>
