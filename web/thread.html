@@ -21,11 +21,9 @@
     <div class="inline"><a href="/login?next={{.Return}}">Log in to comment</a></div></div>{{end}}
 </div>
 <section class="comments"{{if not .Mode}} data-discussion{{end}}>
-{{range .Items}}{{template "comment" (row $ .)}}{{else}}
+{{if not .Items}}
   <p class="empty">{{if .Since}}No new replies since your last visit. <a href="{{.Path}}?show=new">See the latest</a>{{else}}No comments yet.{{end}}</p>
-{{end}}
-</section>
-{{end}}
+{{end}}{{end}}
 
 {{define "placeholder-label"}}{{if eq .Status "removed"}}moderated comment{{else if eq .Status "deleted"}}deleted comment{{else}}unavailable comment{{end}}{{end}}
 {{define "placeholder-author"}}<span class="author deleted"><img class="avatar" src="/static/deleted.svg" alt="">{{template "placeholder-label" .}}</span>{{end}}
@@ -33,134 +31,21 @@
 <div class="body deleted"><em>{{if eq .Status "removed"}}this comment was hidden by a moderator{{else if eq .Status "deleted"}}this comment was deleted{{else}}this comment is unavailable{{end}}</em></div>
 {{end}}
 
-{{define "comment"}}
-{{$live := eq .Item.Status "live"}}
-{{$own := and .User $live (eq .User.Name .Item.Author)}}
-<article class="comment" id="c{{.Item.ID}}"{{if $own}} data-own{{else if $live}} data-seq="{{.Item.Seq}}"{{end}}>
-  {{if .Item.Source}}
-    {{if eq .Item.Source.Status "discussion"}}<a class="source" href="{{.Item.Source.Link}}">{{.Item.Source.Title}}</a>
-    {{else if ne .Item.Source.Status "live"}}<a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{template "placeholder-label" .Item.Source}}</a>
-    {{else if .Story}}
-      <a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{.Item.Source.Byline}} · {{if .Item.Source.Title}}{{.Item.Source.Title}}{{else}}{{preview .Item.Source.Text}}{{end}}</a>
-    {{else}}<a class="source" href="{{.Item.Source.Permalink}}">{{.Item.Source.Title}}</a>{{end}}
-  {{end}}
-  <div class="comment-row">
-    {{template "score" .}}
-    <div class="comment-content">
-      <div class="comment-heading">
-        <div class="meta">
-          {{if $live}}
-            {{template "author" .Item}}
-            {{if and .Story (eq .Item.Author .Story.Author)}}<span class="tag">OP</span>{{end}}
-          {{else}}{{template "placeholder-author" .Item}}{{end}}
-          {{if .Item.ParentAuthor}}
-            <a class="parent-link" href="{{.CommentLink .Item.Parent}}" aria-label="In reply to {{.Item.ParentAuthor}}" title="Go to the parent comment by {{.Item.ParentAuthor}}">
-              <svg class="icon" aria-hidden="true" viewBox="0 0 64 64" fill="currentColor">
-                <path d="M38 11h6a15 15 0 0 1 0 30H20v13L4 38l16-16v13h24a9 9 0 0 0 0-18h-6z"/>
-              </svg> {{.Item.ParentAuthor}}</a>
-          {{end}}
-          {{if $own}}<span class="own-label">Your comment</span>{{end}}
-          {{if and .Item.Unread (eq .Path "/replies")}}<span class="unread-label">NEW</span>{{end}}
-          <span class="comment-links">
-            <a class="comment-time" href="{{.DiscussionLink .Item}}" title="{{if $live}}{{date .Item.Time}}{{else}}Original posting time{{end}}">{{age .Now .Item.Time}}</a>
-            {{if eq .View "feed"}}
-              <a title="View this comment in the full thread" href="{{.Item.Link}}">context</a>
-            {{else if and (ne .Item.Parent .Item.Root) (not .Item.ParentAuthor)}}
-              <a href="{{.CommentLink .Item.Parent}}">parent</a>
-            {{end}}
-            {{if .Item.Next}}<a href="#c{{.Item.Next}}" aria-label="Next branch">next<span class="branch-label"> branch</span> ↓</a>{{end}}
-            {{if $live}}
-              {{template "author-actions" .}}
-              {{if .User.CanModerate .Item.Sub}}<a class="mod-link" href="/review?id={{.Item.ID}}">Hide</a>{{end}}
-            {{end}}
-          </span>
-        </div>
-        {{if .Story}}<button type="button" class="fold link" hidden aria-expanded="true" aria-label="Collapse branch">[−]</button>{{end}}
-      </div>
-      {{if $live}}<div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
-      {{else}}{{template "placeholder-body" .Item}}{{end}}
-      {{if and $live (eq .Path "/review")}}{{template "review-actions" .}}{{end}}
-    </div>
-    {{if $live}}
-    <div class="comment-controls">
-      {{template "reaction-counts" .}}
-      {{template "actions" .}}
-      {{if .CanReply}}
-        <details class="composer">
-          <summary><span>Reply for 1</span> {{template "coin"}}<span class="close-reply">{{if .User}}Close editor{{else}}Hide prompt{{end}}</span></summary>
-          {{if .User}}{{template "compose" .}}
-          {{else}}<div class="inline"><a href="/login?next={{.Item.Link}}">Log in to reply</a></div>{{end}}
-        </details>
-      {{end}}
-      {{template "save-share" .}}
-    </div>
-    {{end}}
-  </div>
-  {{if .Item.Children}}<div class="branch">
-    {{range .Item.Children}}{{template "comment" (row $.Page .)}}{{end}}
-    {{if gt .Item.DirectReplies (len .Item.Children)}}
-      <a class="more-replies" href="{{.Item.Link}}">View all {{.Item.DirectReplies}} replies in context →</a>
-    {{end}}
-  </div>{{end}}
-</article>
-{{end}}
+{{define "reply-summary"}}<summary><span>Reply for 1</span> {{template "coin"}}<span class="close-reply">{{if .User}}Close editor{{else}}Hide prompt{{end}}</span></summary>{{end}}
 
 {{define "compose"}}
 <form method="post" action="/comment" class="stack composer" data-composer>
   {{template "csrf" .}}<input type="hidden" name="root" value="{{.Item.Root}}"><input type="hidden" name="parent" value="{{.Item.ID}}">
-  <textarea name="text" aria-label="Comment" rows="3" maxlength="4000" required {{if lt .User.Balance 1}}disabled{{end}} placeholder="Add to the discussion…"></textarea>
+  {{template "composer-fields" .}}</form>
+{{end}}
+
+{{define "composer-fields"}}<textarea name="text" aria-label="Comment" rows="3" maxlength="4000" required {{if lt .User.Balance 1}}disabled{{end}} placeholder="Add to the discussion…"></textarea>
   <small data-locked {{if ge .User.Balance 1}}hidden{{end}}>You need 1 streetcred to comment. {{if .DailyLimitReached}}You can earn more after midnight UTC.{{else}}Keep reading to earn it.{{end}}</small>
   <small data-hint {{if lt .User.Balance 1}}hidden{{end}}>{{template "comment-help"}}</small>
   <div class="inline post-options">
     <button name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Comment for 1</span> {{template "coin"}}</button>
     {{template "post-anonymously" .}}
   </div>
-</form>
 {{end}}
 
 {{define "comment-help"}}{{template "inline-help"}} · <code>* item</code>, <code>- item</code> or <code>+ item</code> for bullets · <code>[label](https://example.com)</code> · <code>&gt;</code> quote · <code>```</code> code block · <code>```python</code> highlighting{{end}}
-
-{{define "reaction-counts"}}
-{{if .Item.ReactionCount}}
-  <span class="reaction-counts" role="group" aria-label="Reactions">
-    {{range .Item.Reactions}}{{if .Count}}
-      {{$mine := eq $.Item.Reaction .Name}}
-      <span role="img" {{if $mine}}class="mine"{{end}} data-tip="{{.Label}}{{if $mine}} · yours{{end}}"
-        aria-label="{{.Label}}, {{.Count}}{{if $mine}}, including yours{{end}}">{{template "reaction-icon" .}}{{.Count}}</span>
-    {{end}}{{end}}
-  </span>
-{{end}}
-{{end}}
-
-{{define "actions"}}
-<div class="actions">
-{{if and .User (ne .User.Name .Item.Author)}}
-  <form method="post" action="/vote" data-inline>
-    {{template "vote-fields" .}}
-    {{if .CanReact}}{{template "reaction-picker" .}}{{end}}
-    {{template "report-button" .}}
-  </form>
-{{end}}
-</div>
-{{end}}
-
-{{define "reaction-icon"}}
-<svg class="reaction-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="/static/reactions.svg?v=2#{{.Name}}"></use></svg>
-{{end}}
-
-{{define "reaction-picker"}}
-{{$selected := .Item.SelectedReaction}}
-<details class="reaction-picker" name="reactions">
-  <summary data-tip="{{if $selected.Name}}Change or remove{{else}}React for free{{end}}"
-    aria-label="React{{if $selected.Name}} · You chose {{$selected.Label}}{{end}}">
-    {{icon "react"}} <span>React</span>
-  </summary>
-  <div class="reaction-options" role="group" aria-label="Comment reactions">
-    {{range .Item.Reactions}}
-      <button name="action" value="{{.Name}}" aria-pressed="{{eq $selected.Name .Name}}" title="{{if eq $selected.Name .Name}}Remove {{end}}{{.Label}}">
-        {{template "reaction-icon" .}}<span>{{.Label}}</span>{{if .Count}}<b>{{.Count}}</b>{{end}}
-      </button>
-    {{end}}
-  </div>
-</details>
-{{end}}

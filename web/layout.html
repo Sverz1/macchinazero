@@ -147,7 +147,10 @@
     {{template "pager" .}}
     <p><a href="/about#streetcred">How streetcred works</a></p>
   {{else}}{{template "access" .}}{{end}}
-</section>{{end}}
+</section>{{end}}{{end}}{{end}}
+
+{{define "footer"}}{{if not .Offer}}
+{{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end -}}
 </main>
 <footer id="footer">
   <div>

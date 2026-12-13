@@ -22,7 +22,7 @@ import (
 
 // Start an isolated server on a private socket. Tests never connect to the
 // operator's configured Redis instance or use FLUSHDB.
-func testRedis(t *testing.T) string {
+func testRedis(t testing.TB) string {
 	t.Helper()
 	bin := os.Getenv("REDIS_SERVER")
 	if bin == "" {
@@ -54,7 +54,7 @@ func testRedis(t *testing.T) string {
 	return ""
 }
 
-func testStore(t *testing.T) *store {
+func testStore(t testing.TB) *store {
 	t.Helper()
 	db, err := openStore("test:", testRedis(t), "")
 	if err != nil {
@@ -64,7 +64,7 @@ func testStore(t *testing.T) *store {
 	return db
 }
 
-func must(t *testing.T, err error) {
+func must(t testing.TB, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
@@ -79,7 +79,7 @@ func refused(t *testing.T, err error) {
 	}
 }
 
-func founder(t *testing.T, s *store, name string) string {
+func founder(t testing.TB, s *store, name string) string {
 	t.Helper()
 	key, err := s.createFounder(name)
 	must(t, err)

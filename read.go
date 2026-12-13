@@ -14,6 +14,7 @@ import (
 const (
 	feedSize     = 25
 	commentBatch = 100
+	threadBatch  = 256
 )
 
 type page struct {
@@ -583,7 +584,7 @@ func (p *page) thread(root *item, args url.Values) error {
 		if err := p.r.Context().Err(); err != nil {
 			return err
 		}
-		ids, err := redis.Int64s(p.do("ZRANGEBYSCORE", key, "("+num(after), p.Latest, "LIMIT", 0, commentBatch))
+		ids, err := redis.Int64s(p.do("ZRANGEBYSCORE", key, "("+num(after), p.Latest, "LIMIT", 0, threadBatch))
 		if err != nil {
 			return err
 		}
@@ -595,7 +596,7 @@ func (p *page) thread(root *item, args url.Values) error {
 			return err
 		}
 		p.Items = append(p.Items, batch...)
-		if len(ids) < commentBatch {
+		if len(ids) < threadBatch {
 			break
 		}
 		after = batch[len(batch)-1].Seq

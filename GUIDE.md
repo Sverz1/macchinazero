@@ -107,6 +107,11 @@ Never expose Redis publicly. Keep clocks synchronized. Set a connection limit,
 timeouts and traffic filtering at the proxy. The in-process limiter, short
 guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
+For a restricted Redis user, allow `HMGET` and `ZMSCORE` on the primary
+before upgrading. Hash-backed body shards also need `HMGET`. The app uses
+these read commands to fetch profiles, reader state and comment bodies in
+batches of up to 256 replies. The stored data format is unchanged.
+
 ### Traffic limits and diagnostics
 
 Each process admits 96 simultaneous requests. Each Redis pool allows one
@@ -114,6 +119,11 @@ connection per request plus eight for background work. Discussions and RSS
 share 12 slots and a queue of 24. Social preview images have four separate
 slots and a queue of eight. Each slot covers the response write. Requests
 can wait up to 250 ms before entering the general pool.
+
+Each process can reuse up to four discussion buffers of at most 4 MiB each.
+To measure HTML generation separately from the full read on a private
+local Redis instance, run `make bench`.
+The benchmark starts its own Redis server and bypasses the guest page cache.
 
 The guest cache keeps up to 64 pages
 for five seconds, with a 4 MiB limit per entry and a 16 MiB total budget.

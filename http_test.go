@@ -618,15 +618,16 @@ func TestLargeDiscussion(t *testing.T) {
 	must(t, err)
 	// Each comment expands to nearly 20 KB when escaped. Cross the
 	// cache boundary mid-comment and finish at an exact batch boundary.
-	for i := 1; i <= 300; i++ {
+	const replies = 2 * threadBatch
+	for i := 1; i <= replies; i++ {
 		body := strings.Repeat("&", 3950) + " end of reply " + num(int64(i))
 		_, err = s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: body}}, "writer", "", "", now)
 		must(t, err)
 	}
 	w := getPage(t, a, story.Permalink(), 200, nil)
 	html := w.Body.String()
-	if len(html) <= maxCachedPage || strings.Count(html, "end of reply ") != 300 ||
-		!strings.Contains(html, "end of reply 300") || !strings.Contains(html, "</html>") ||
+	if len(html) <= maxCachedPage || strings.Count(html, "end of reply ") != replies ||
+		!strings.Contains(html, "end of reply "+num(replies)) || !strings.Contains(html, "</html>") ||
 		strings.Contains(html, `class="pager"`) || a.cache.size != 0 {
 		t.Fatal("oversized discussion was incomplete or cached", len(html), a.cache.size)
 	}

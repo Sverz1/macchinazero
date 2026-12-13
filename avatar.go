@@ -1,10 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
-	"fmt"
 	"html/template"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -20,6 +21,18 @@ var (
 	avatarChange   = script("avatar", "authority")
 )
 
+// A value outside both palettes marks an invalid or non-hex digit.
+var paletteIndex = func() [256]byte {
+	var table [256]byte
+	for i := range table {
+		table[i] = 255
+	}
+	for i, c := range "0123456789abcdef" {
+		table[c] = byte(i)
+	}
+	return table
+}()
+
 // A palette byte and one hex digit per pixel. No image decoder, user
 // markup, file metadata or arbitrary colors cross the server boundary.
 func validAvatar(art string) bool {
@@ -30,9 +43,9 @@ func validAvatar(art string) bool {
 	if colors == nil {
 		return false
 	}
-	valid := "0123456789abcdef"[:len(colors)]
+	limit := byte(len(colors))
 	for i := 1; i < len(art); i++ {
-		if strings.IndexByte(valid, art[i]) < 0 {
+		if paletteIndex[art[i]] >= limit {
 			return false
 		}
 	}
@@ -44,7 +57,11 @@ func validAvatar(art string) bool {
 func defaultAvatar(name string) string {
 	hash := sha256.Sum256([]byte(name))
 	theme := []string{"673", "417", "b3d", "27a", "81a", "6d3", "971", "4da"}[hash[0]%8]
-	art := []byte("c" + strings.Repeat(theme[:1], 256))
+	var art [257]byte
+	art[0] = 'c'
+	for i := 1; i < len(art); i++ {
+		art[i] = theme[0]
+	}
 	for y := 0; y < 10; y++ {
 		for x := 0; x < 6; x++ {
 			ink := theme[0]
@@ -61,34 +78,65 @@ func defaultAvatar(name string) string {
 			art[start+x+2], art[start+13-x] = ink, ink
 		}
 	}
-	return string(art)
+	return string(art[:])
 }
+
+// All possible starts of a horizontal run in a 16 by 16 drawing.
+var avatarMoves = func() [256]string {
+	var m [256]string
+	for i := range m {
+		m[i] = "M" + strconv.Itoa(i%16) + " " + strconv.Itoa(i/16) + "h"
+	}
+	return m
+}()
 
 // One path per color, coalescing horizontal runs. The only SVG inputs
 // are integer coordinates and colors looked up in the fixed tables.
 func avatar(name, art string) template.HTML {
+	var out bytes.Buffer
+	writeAvatar(&out, name, art)
+	return template.HTML(out.String())
+}
+
+func writeAvatar(b *bytes.Buffer, name, art string) {
 	if !validAvatar(art) {
 		art = defaultAvatar(name)
 	}
-	var paths [16]strings.Builder
+	// Most colors fit in the local scratch space. A dithered image can
+	// have many short runs of one color, so let append grow as needed.
+	var scratch [16][128]byte
+	var paths [16][]byte
+	for i := range paths {
+		paths[i] = scratch[i][:0]
+	}
 	for i := 0; i < 256; {
-		color := strings.IndexByte("0123456789abcdef", art[i+1])
+		color := paletteIndex[art[i+1]]
 		end := i + 1
 		for end%16 != 0 && art[end+1] == art[i+1] {
 			end++
 		}
-		fmt.Fprintf(&paths[color], "M%d %dh%d", i%16, i/16, end-i)
+		path := append(paths[color], avatarMoves[i]...)
+		paths[color] = append(path, strconv.Itoa(end-i)...)
 		i = end
 	}
-	var b strings.Builder
+	total := 130
+	for i := range paths {
+		if len(paths[i]) != 0 {
+			total += len(paths[i]) + 35
+		}
+	}
+	b.Grow(total)
 	b.WriteString(`<svg class="avatar" aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges"><g transform="translate(0 .5)">`)
 	for i, hex := range avatarPalettes[art[0]] {
-		if paths[i].Len() != 0 {
-			fmt.Fprintf(&b, `<path stroke="#%s" d="%s"/>`, hex, paths[i].String())
+		if len(paths[i]) != 0 {
+			b.WriteString(`<path stroke="#`)
+			b.WriteString(hex)
+			b.WriteString(`" d="`)
+			b.Write(paths[i])
+			b.WriteString(`"/>`)
 		}
 	}
 	b.WriteString(`</g></svg>`)
-	return template.HTML(b.String())
 }
 
 func (q *request) changeAvatar(f url.Values) error {

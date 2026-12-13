@@ -381,7 +381,14 @@ func (q *request) render(code int, p *page) error {
 		}
 	}
 	out := pageOutput{q: q, code: code}
-	if err := q.pages.ExecuteTemplate(&out, "layout", p); err != nil {
+	if p.View == "thread" {
+		select {
+		case out.buf = <-discussionBuffers:
+		default:
+		}
+		defer out.recycle()
+	}
+	if err := p.writeHTML(&out); err != nil {
 		if out.started {
 			// Headers are already on the wire. Never append an error page.
 			panic(http.ErrAbortHandler)
@@ -404,6 +411,23 @@ func (q *request) render(code int, p *page) error {
 	}
 	q.w.Write(out.buf.Bytes())
 	return nil
+}
+
+// A long thread can grow a megabyte buffer several times per request.
+// Reuse a bounded number across discussions. Cache insertion copies the
+// bytes, and ResponseWriter.Write consumes its argument before returning.
+var discussionBuffers = make(chan bytes.Buffer, 4)
+
+func (out *pageOutput) recycle() {
+	if out.buf.Cap() == 0 || out.buf.Cap() > maxCachedPage {
+		return
+	}
+	clear(out.buf.Bytes()) // Do not retain private form tokens between requests.
+	out.buf.Reset()
+	select {
+	case discussionBuffers <- out.buf:
+	default:
+	}
 }
 
 // Buffer normal pages for the guest cache and clean template errors.

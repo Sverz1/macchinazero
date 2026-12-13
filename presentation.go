@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 // Render these same fixed bytes before the stylesheet and hash them for
@@ -17,7 +16,7 @@ var helpers = template.FuncMap{
 	"themeInit":         func() template.JS { return themeInit },
 	"age":               age,
 	"day":               func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006") },
-	"date":              func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006, 15:04 UTC") },
+	"date":              dateTime,
 	"avatar":            avatar,
 	"defaultAvatar":     defaultAvatar,
 	"c64":               func() string { return c64 },
@@ -27,14 +26,9 @@ var helpers = template.FuncMap{
 	"body":              body,
 	"codeLanguages":     func() []*codeLanguage { return codeLanguages },
 	"domain":            domain,
-	"preview": func(text string) string {
-		if utf8.RuneCountInString(text) > 110 {
-			return string([]rune(text)[:110]) + "…"
-		}
-		return text
-	},
-	"row":  func(p *page, it *item) row { return row{p, it} },
-	"plus": func(a, b int) int { return a + b },
+	"preview":           commentExcerpt,
+	"row":               func(p *page, it *item) row { return row{p, it} },
+	"plus":              func(a, b int) int { return a + b },
 }
 
 type row struct {
@@ -67,6 +61,10 @@ func (p *page) ScopedURL(path string) string {
 		return path
 	}
 	return path + "?sub=" + url.QueryEscape(sub)
+}
+
+func dateTime(t int64) string {
+	return time.Unix(t, 0).UTC().Format("2 Jan 2006, 15:04 UTC")
 }
 
 func age(now, t int64) string {
@@ -105,11 +103,18 @@ var icons = map[string]string{
 	"user":     "M6 1h4v1h1v5h-1v1H6V7H5V2h1zM4 9h8v1h2v5H2v-5h2z",
 }
 
-func icon(name string) template.HTML {
+var iconHTML = func() map[string]template.HTML {
+	m := make(map[string]template.HTML)
+	for name := range icons {
+		m[name] = makeIcon(name)
+	}
+	return m
+}()
+
+func icon(name string) template.HTML { return iconHTML[name] }
+func makeIcon(name string) template.HTML {
 	return template.HTML(`<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" fill-rule="evenodd"><path d="` + icons[name] + `"/></svg>`)
 }
-
-func (r row) Page() *page { return r.page }
 
 // Buttons and read-only counts use the same names and accessible labels.
 type reaction struct {

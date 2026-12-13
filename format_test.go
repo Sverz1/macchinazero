@@ -89,6 +89,10 @@ func TestCommentLinks(t *testing.T) {
 	if strings.Count(got, anchor) != 16 || !strings.HasSuffix(got, last) {
 		t.Fatal("link limit or literal fallback failed")
 	}
+	got = string(body(strings.Repeat("https://a.org ", 17) + "<b>\nhttps://c.org **after**"))
+	if strings.Count(got, anchor) != 16 || !strings.HasSuffix(got, "https://a.org &lt;b&gt;\nhttps://c.org <strong>after</strong>") {
+		t.Fatal("link budget changed escaping or swallowed later markup")
+	}
 }
 
 func TestCommentCode(t *testing.T) {

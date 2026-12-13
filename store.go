@@ -246,7 +246,9 @@ func (it *item) Link() string {
 func num(n int64) string    { return strconv.FormatInt(n, 10) }
 func number(s string) int64 { n, _ := strconv.ParseInt(s, 10, 64); return n }
 
-func (s *store) location(it *item) (*shard, string, int64) {
+const bodyBucketSize = 4096
+
+func (s *store) bodyShard(it *item) *shard {
 	root := it.BodyRoot
 	if root == 0 {
 		root = it.Root
@@ -258,7 +260,11 @@ func (s *store) location(it *item) (*shard, string, int64) {
 		}
 		d = candidate
 	}
-	return d, s.prefix + "body:" + num(it.ID/4096), it.ID % 4096
+	return d
+}
+
+func (s *store) location(it *item) (*shard, string, int64) {
+	return s.bodyShard(it), s.prefix + "body:" + num(it.ID/bodyBucketSize), it.ID % bodyBucketSize
 }
 
 // Allocate before storing content. Only the publish script makes a body
@@ -327,7 +333,7 @@ func (s *store) items(ids []int64, viewer string) ([]*item, error) {
 				it.Score--
 			}
 		}
-		d, _, _ := s.location(it)
+		d := s.bodyShard(it)
 		groups[d] = append(groups[d], it)
 	}
 	for d, group := range groups {
@@ -342,25 +348,21 @@ func (s *store) items(ids []int64, viewer string) ([]*item, error) {
 // Check each distinct thread once before fetching any reply bodies.
 // Read current badges and drawings once per visible author in this pipeline.
 func (s *store) checkContext(items []*item) error {
-	var authors []string
-	mods := make(map[string]bool)
 	type byline struct{ name, sub string }
-	var bylines []byline
-	local := make(map[byline]bool)
-	avatars := make(map[string]string)
-	absent := make(map[string]bool)
+	type profile struct {
+		avatar      string
+		mod, absent bool
+	}
+	var authors []byline
+	profiles := make(map[byline]profile)
 	var ids []int64
 	live := make(map[int64]bool)
 	for _, it := range items {
 		if it.Status == "live" && !it.Anonymous() {
-			if _, seen := mods[it.Author]; !seen {
-				mods[it.Author] = false
-				authors = append(authors, it.Author)
-			}
 			b := byline{it.Author, it.Sub}
-			if _, seen := local[b]; !seen {
-				local[b] = false
-				bylines = append(bylines, b)
+			if _, seen := profiles[b]; !seen {
+				profiles[b] = profile{}
+				authors = append(authors, b)
 			}
 		}
 		if _, seen := live[it.Root]; !it.Story() && !seen {
@@ -378,15 +380,8 @@ func (s *store) checkContext(items []*item) error {
 			return err
 		}
 	}
-	for _, name := range authors {
-		for _, field := range []string{"mod", "founder", "avatar", "created"} {
-			if err := c.Send("HGET", s.prefix+"u:"+name, field); err != nil {
-				return err
-			}
-		}
-	}
-	for _, b := range bylines {
-		if err := c.Send("HEXISTS", s.prefix+"u:"+b.name, "mod:"+b.sub); err != nil {
+	for _, b := range authors {
+		if err := c.Send("HMGET", s.prefix+"u:"+b.name, "mod", "founder", "avatar", "created", "mod:"+b.sub); err != nil {
 			return err
 		}
 	}
@@ -400,39 +395,24 @@ func (s *store) checkContext(items []*item) error {
 		}
 		live[id] = status == "live" || status == "discussion"
 	}
-	for _, name := range authors {
-		role, err := redis.String(c.Receive())
-		if err != nil && err != redis.ErrNil {
-			return err
-		}
-		founder, err := redis.String(c.Receive())
-		if err != nil && err != redis.ErrNil {
-			return err
-		}
-		mods[name] = role == "1" && founder == "1"
-		avatars[name], err = redis.String(c.Receive())
-		if err != nil && err != redis.ErrNil {
-			return err
-		}
-		_, err = redis.String(c.Receive())
-		absent[name] = err == redis.ErrNil
-		if err != nil && err != redis.ErrNil {
-			return err
-		}
-	}
-	for _, b := range bylines {
-		hasRole, err := redis.Bool(c.Receive())
+	for _, b := range authors {
+		fields, err := redis.Values(c.Receive())
 		if err != nil {
 			return err
 		}
-		local[b] = hasRole
+		var role, founder, art string
+		if _, err := redis.Scan(fields, &role, &founder, &art); err != nil {
+			return err
+		}
+		profiles[b] = profile{avatar: art, absent: fields[3] == nil,
+			mod: role == "1" && founder == "1" || fields[4] != nil}
 	}
 	for _, it := range items {
-		it.Mod = mods[it.Author] || local[byline{it.Author, it.Sub}]
-		it.Avatar = avatars[it.Author]
+		author := profiles[byline{it.Author, it.Sub}]
+		it.Mod, it.Avatar = author.mod, author.avatar
 		// Hide personal content as soon as the account is revoked, even while
 		// a cleanup worker is waiting for a body shard to return.
-		if absent[it.Author] && it.Status == "live" {
+		if author.absent && it.Status == "live" {
 			it.Author, it.Status = "", "deleted"
 			if it.Story() && it.HasComments {
 				it.Status, it.Title = "discussion", "Discussion of a deleted story"
@@ -446,10 +426,28 @@ func (s *store) checkContext(items []*item) error {
 }
 
 func (s *store) metadata(ids []int64, viewer string) ([]*item, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
 	c := s.primary.Get()
 	defer c.Close()
+	// Bookmarks and unread replies each live in a single sorted set per
+	// reader. Fetch membership for the whole batch alongside the item hashes.
+	if viewer != "" {
+		args := make([]any, len(ids)+1)
+		for i, id := range ids {
+			args[i+1] = id
+		}
+		for _, set := range []string{"saved:", "alerts:"} {
+			args[0] = s.prefix + set + viewer
+			if err := c.Send("ZMSCORE", args...); err != nil {
+				return nil, err
+			}
+		}
+	}
 	for _, id := range ids {
-		key := s.prefix + "i:" + num(id)
+		n := num(id)
+		key := s.prefix + "i:" + n
 		if err := c.Send("HGETALL", key); err != nil {
 			return nil, err
 		}
@@ -460,112 +458,189 @@ func (s *store) metadata(ids []int64, viewer string) ([]*item, error) {
 			if err := c.Send("HGET", key+":reactions", viewer); err != nil {
 				return nil, err
 			}
-			if err := c.Send("ZSCORE", s.prefix+"saved:"+viewer, id); err != nil {
-				return nil, err
-			}
 			for _, prefix := range []string{"reports:", "reported-version:"} {
-				if err := c.Send("SISMEMBER", s.prefix+prefix+num(id), viewer); err != nil {
+				if err := c.Send("SISMEMBER", s.prefix+prefix+n, viewer); err != nil {
 					return nil, err
 				}
 			}
-			if err := c.Send("ZSCORE", s.prefix+"alerts:"+viewer, id); err != nil {
-				return nil, err
-			}
 		}
 	}
-	if err := c.Flush(); err != nil {
+	// One deadline covers this bounded pipeline. Do("") returns command
+	// errors as elements, so check them before treating nil as absence.
+	replies, err := redis.Values(c.Do(""))
+	if err != nil {
 		return nil, err
 	}
-	out := make([]*item, 0, len(ids))
-	for _, id := range ids {
-		m, err := redis.StringMap(c.Receive())
-		if err != nil {
-			return nil, err
+	for _, v := range replies {
+		if e, ok := v.(redis.Error); ok {
+			return nil, e
 		}
-		if len(m) == 0 {
+	}
+	var saved, unread []any
+	if viewer != "" {
+		saved, unread = replies[0].([]any), replies[1].([]any)
+		replies = replies[2:]
+	}
+	out := make([]*item, len(ids))
+	for i, id := range ids {
+		fields := replies[0].([]any)
+		replies = replies[1:]
+		if len(fields) == 0 {
 			return nil, missing()
 		}
-		it := &item{ID: id, Root: number(m["root"]), Parent: number(m["parent"]),
-			BodyRoot: number(m["bodyroot"]), Into: number(m["into"]),
-			Author: m["author"], Sub: m["sub"], Status: m["status"], Seq: number(m["seq"]), Time: number(m["time"]),
-			Review: m["review"], Reports: int(number(m["reports"])), Score: int(number(m["score"])), Count: int(number(m["count"]))}
-		// The first reply creates count. Hiding or deleting the last
-		// visible comment leaves it at zero and the thread intact.
-		it.HasComments = m["count"] != ""
-		it.Version, it.replacement = number(m["version"]), m["replacement"]
-		if text, ok := m["story_text"]; ok {
-			it.editedText = &text // An empty string explicitly clears the original.
-		}
-		if it.Status == "discussion" {
-			it.Title = "Discussion of a deleted story"
-		}
-		if it.Status == "deleted" {
-			// Only Redis needs the former author to clean up reply alerts.
-			it.Author = ""
-		}
-		if it.Story() {
-			it.TopAt = number(m["rss:"+it.topFeed()])
-			it.OffTop = m["off_top"] != ""
-		} else {
-			it.Love, it.Fun = int(number(m["love"])), int(number(m["fun"]))
-			it.Insightful, it.WTF = int(number(m["insightful"])), int(number(m["wtf"]))
-			it.Sad = int(number(m["sad"]))
-		}
+		it := &item{ID: id}
+		it.readFields(fields)
 		if viewer != "" {
-			var fields [3]string
-			for i := range fields {
-				fields[i], err = redis.String(c.Receive())
-				if err != nil && err != redis.ErrNil {
-					return nil, err
-				}
-			}
-			v, details, _ := strings.Cut(fields[0], ":")
-			stamp, price, priced := strings.Cut(details, ":")
-			paid, state, _ := strings.Cut(price, ":")
-			it.pendingVote = state == "pending"
-			it.Vote, it.Saved = v, fields[2] != ""
-			it.VoteCost = number(paid)
-			if v != "" && !priced {
-				it.VoteCost = 2 // Votes recorded before story downvotes cost 3.
-			}
-			if !it.Story() {
-				it.Reaction = fields[1]
-			}
-			it.Undo = v != "" && state != "settled" && time.Now().Unix() < number(stamp)+60
-			pending, err := redis.Bool(c.Receive())
-			if err != nil {
-				return nil, err
-			}
-			reported, err := redis.Bool(c.Receive())
+			it.Saved, it.Unread = saved[i] != nil, unread[i] != nil
+			var vote, reaction string
+			var pending, reported bool
+			replies, err = redis.Scan(replies, &vote, &reaction, &pending, &reported)
 			if err != nil {
 				return nil, err
 			}
 			it.Reported = pending || reported
-			alert, err := c.Receive()
-			it.Unread = alert != nil
-			if err != nil {
-				return nil, err
+			if !it.Story() {
+				it.Reaction = reaction
+			}
+			if vote != "" {
+				it.readVote(vote)
 			}
 		}
-		out = append(out, it)
+		out[i] = it
 	}
 	return out, nil
+}
+
+func (it *item) readVote(vote string) {
+	v, details, _ := strings.Cut(vote, ":")
+	stamp, price, priced := strings.Cut(details, ":")
+	paid, state, _ := strings.Cut(price, ":")
+	it.pendingVote = state == "pending"
+	it.Vote, it.VoteCost = v, number(paid)
+	if v != "" && !priced {
+		it.VoteCost = 2 // Votes recorded before story downvotes cost 3.
+	}
+	it.Undo = v != "" && state != "settled" && time.Now().Unix() < number(stamp)+60
+}
+
+// HGETALL returns alternating bulk strings. Dispatch on the field bytes
+// directly instead of constructing and looking up a map per comment.
+func (it *item) readFields(fields []any) {
+	for i := 0; i < len(fields); i += 2 {
+		value := fields[i+1].([]byte)
+		switch string(fields[i].([]byte)) {
+		case "root":
+			it.Root = number(string(value))
+		case "parent":
+			it.Parent = number(string(value))
+		case "bodyroot":
+			it.BodyRoot = number(string(value))
+		case "into":
+			it.Into = number(string(value))
+		case "author":
+			it.Author = string(value)
+		case "sub":
+			it.Sub = string(value)
+		case "status":
+			it.Status = string(value)
+		case "seq":
+			it.Seq = number(string(value))
+		case "time":
+			it.Time = number(string(value))
+		case "review":
+			it.Review = string(value)
+		case "reports":
+			it.Reports = int(number(string(value)))
+		case "score":
+			it.Score = int(number(string(value)))
+		case "love":
+			it.Love = int(number(string(value)))
+		case "fun":
+			it.Fun = int(number(string(value)))
+		case "insightful":
+			it.Insightful = int(number(string(value)))
+		case "wtf":
+			it.WTF = int(number(string(value)))
+		case "sad":
+			it.Sad = int(number(string(value)))
+		case "version":
+			it.Version = number(string(value))
+		case "replacement":
+			it.replacement = string(value)
+		case "count":
+			// A count of zero still records that a discussion existed.
+			it.HasComments = len(value) != 0
+			it.Count = int(number(string(value)))
+		case "story_text":
+			text := string(value)
+			it.editedText = &text // Even an empty string overrides the original.
+		case "off_top":
+			it.OffTop = len(value) != 0
+		}
+	}
+	if it.Status == "discussion" {
+		it.Title = "Discussion of a deleted story"
+	}
+	if it.Status == "deleted" {
+		it.Author = ""
+	}
+	if it.Story() {
+		// Redis hashes have no field order. The feed depends on sub.
+		key := "rss:" + it.topFeed()
+		for i := 0; i < len(fields); i += 2 {
+			if string(fields[i].([]byte)) == key {
+				it.TopAt = number(string(fields[i+1].([]byte)))
+				break
+			}
+		}
+	}
 }
 
 func (s *store) loadBodies(d *shard, items []*item) error {
 	c := d.pool.Get()
 	defer c.Close()
-	for _, it := range items {
-		_, key, slot := s.location(it)
-		if err := c.Send(d.get, key, slot); err != nil {
+	// Consecutive IDs usually share a hash. Keep runs in request order
+	// so replies can be consumed without another index or a sort.
+	args := make([]any, 1, len(items)+1)
+	for rest := items; len(rest) > 0; {
+		bucket := rest[0].ID / bodyBucketSize
+		_, key, slot := s.location(rest[0])
+		rest = rest[1:]
+		if d.get != "HGET" {
+			if err := c.Send(d.get, key, slot); err != nil {
+				return err
+			}
+			continue
+		}
+		args[0] = key
+		args = append(args[:1], slot)
+		for len(rest) > 0 && rest[0].ID/bodyBucketSize == bucket {
+			args = append(args, rest[0].ID%bodyBucketSize)
+			rest = rest[1:]
+		}
+		if err := c.Send("HMGET", args...); err != nil {
 			return err
 		}
 	}
 	if err := c.Flush(); err != nil {
 		return err
 	}
+	var run []any
 	for _, it := range items {
-		data, err := redis.Bytes(c.Receive())
+		var data []byte
+		var err error
+		if d.get == "HGET" {
+			if len(run) == 0 {
+				run, err = redis.Values(c.Receive())
+				if err != nil {
+					return err
+				}
+			}
+			data, err = redis.Bytes(run[0], nil)
+			run = run[1:]
+		} else {
+			data, err = redis.Bytes(c.Receive())
+		}
 		if err != nil {
 			return err
 		}

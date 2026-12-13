@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"html/template"
 	"regexp"
 	"strings"
@@ -12,12 +13,16 @@ import (
 // rules in web/preview.js. Text always goes through literal(), including code
 // and link labels. Only the renderer supplies tags, class names and attributes.
 type formatter struct {
-	out               strings.Builder
+	out               *bytes.Buffer
 	links, highlights int
 }
 
 func (f *formatter) literal(s string) {
-	f.out.WriteString(template.HTMLEscapeString(s))
+	if strings.ContainsAny(s, "'\"&<>\x00") {
+		template.HTMLEscape(f.out, []byte(s))
+	} else {
+		f.out.WriteString(s)
+	}
 }
 
 const fence = "```"
@@ -50,13 +55,19 @@ func (f *formatter) list(lines []string, parent int) []string {
 }
 
 func body(text string) template.HTML {
+	var out bytes.Buffer
+	writeBody(&out, text)
+	return template.HTML(out.String())
+}
+
+func writeBody(out *bytes.Buffer, text string) {
 	// Bound validation work and extra markup across the entire body.
-	f := formatter{links: 16, highlights: 128}
+	f := formatter{out: out, links: 16, highlights: 128}
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
 	plain := false
 	for len(lines) > 0 {
 		line := lines[0]
-		if bullet.MatchString(line) {
+		if len(line) > 0 && strings.IndexByte(" -*+", line[0]) >= 0 && bullet.MatchString(line) {
 			lines = f.list(lines, -1)
 			plain = false
 			continue
@@ -96,7 +107,6 @@ func body(text string) template.HTML {
 		}
 		plain = false
 	}
-	return template.HTML(f.out.String())
 }
 
 // Consume a labelled link as one token, before looking for bare URLs or
@@ -175,7 +185,27 @@ func bareURL(token string) string {
 }
 
 func (f *formatter) inline(line string) {
-	tokens := inlineToken.FindAllStringIndex(line, -1)
+	// Plain prose is common. Skip it before asking the regexp engine
+	// for tokens, preserving the prefix for word-boundary checks.
+	start := strings.IndexAny(line, "\\`[*_")
+	// Without other markup the only possible tokens are bare URLs.
+	// Once the link budget is exhausted the rest is escaped prose.
+	limit := -1
+	if start < 0 {
+		limit = f.links
+	}
+	if h := strings.Index(line, "http"); h >= 0 && (start < 0 || h < start) {
+		start = h
+	}
+	if start < 0 || limit == 0 {
+		f.literal(line)
+		return
+	}
+	tokens := inlineToken.FindAllStringIndex(line[start:], limit)
+	for _, span := range tokens {
+		span[0] += start
+		span[1] += start
+	}
 	tags := emphasis(line, tokens)
 	last := 0
 	for i, span := range tokens {

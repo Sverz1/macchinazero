@@ -63,7 +63,7 @@
 {{range .Items}}
   {{if .Story}}{{template "story" (row $ .)}}
     {{if eq $.PinID .ID}}{{template "fresh" $}}{{end}}
-  {{else}}{{template "comment" (row $ .)}}{{end}}
+  {{else}}{{(row $ .).CommentHTML}}{{end}}
 {{else}}
   <div class="empty">
     {{if eq .Path "/search"}}{{if .Query}}No recent titles match “{{.Query}}”.{{else}}Enter one word to find up to 500 matching stories, newest first.{{end}}
@@ -95,75 +95,15 @@
 
 {{define "mod-badge"}}<span class="mod-badge" title="{{.}}">MOD</span>{{end}}
 
-{{define "author"}}{{if .Anonymous}}<span class="author">{{avatar .Author .Avatar}} <span>{{.Byline}}</span></span>{{else}}<a class="author" href="/u/{{.Author}}">{{avatar .Author .Avatar}} <span>{{.Author}}</span>{{if .Mod}}{{template "mod-badge" "Moderator in this community"}}{{end}}</a>{{end}}{{end}}
+{{define "author"}}{{.AuthorHTML}}{{end}}
 
-{{define "vote-fields"}}
-{{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}"><input type="hidden" name="next" value="{{.Return}}">
-{{end}}
-
-{{define "score"}}
-<div class="score {{.Item.Vote}}">
-  {{if or (ne .Item.Status "live") (and .User (eq .User.Name .Item.Author))}}
-    <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
-    <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
-  {{else if and .VotingClosed (not .Item.Undo)}}
-    <span title="Voting is closed">{{if eq .Item.Vote "down"}}{{icon "down"}}{{else}}{{icon "up"}}{{end}}</span>
-  {{else if not .User}}
-    <a href="/login?next={{.Return}}" title="Log in to upvote" aria-label="Log in to upvote">{{icon "up"}}</a>
-    <a class="down-arrow" href="/login?next={{.Return}}" title="Log in to downvote" aria-label="Log in to downvote">{{icon "down"}}</a>
-  {{else if and .Item.Vote (not .Item.Undo)}}
-    <span>{{if eq .Item.Vote "down"}}{{icon "down"}}{{else}}{{icon "up"}}{{end}}</span>
-  {{else}}
-    <form method="post" action="/vote" data-inline>{{template "vote-fields" .}}
-      {{if .Item.Undo}}
-        <button name="action" value="undo" aria-label="Undo vote for a refund of {{.Item.VoteCost}} streetcred" data-tip="Undo · refund {{.Item.VoteCost}}">{{icon .Item.Vote}}</button>
-      {{else}}
-        <button name="action" value="up" aria-label="Upvote for 2 streetcred" data-tip="Upvote · 2 streetcred">{{icon "up"}}</button>
-        <button name="action" class="down-arrow" value="down" data-cost="{{.Item.DownvoteCost}}" aria-label="Downvote for {{.Item.DownvoteCost}} streetcred" data-tip="Downvote · {{.Item.DownvoteCost}} streetcred">{{icon "down"}}</button>
-      {{end}}
-    </form>
-  {{end}}
-  {{if eq .Item.Vote "up"}}
-    <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
-  {{else if eq .Item.Vote "down"}}
-    <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
-  {{end}}
-  <b>{{.Item.Score}}</b>
-</div>
-{{end}}
-
-{{define "bookmark"}}
-{{if .User}}
-<form method="post" action="/vote" data-inline>{{template "vote-fields" .}}
-  <button class="bookmark {{if .Item.Saved}}marked{{end}}" name="action" value="save" aria-label="{{if .Item.Saved}}Remove bookmark{{else}}Save{{end}}" title="{{if .Item.Saved}}Remove bookmark{{else}}Save{{end}}">{{if .Item.Saved}}{{icon "saved"}}{{else}}{{icon "save"}}{{end}}</button>
-</form>
-{{else}}<a class="bookmark" href="/login?next={{.Return}}" title="Log in to save" aria-label="Log in to save">{{icon "save"}}</a>{{end}}
-{{end}}
-
-{{define "save-share"}}
-<div class="save-share">
-  {{template "bookmark" .}}
-  {{if eq .View "thread"}}
-    {{$label := "Share comment"}}{{if .Item.Story}}{{$label = "Share story"}}{{end}}
-    <button type="button" class="share" data-share="{{.DiscussionLink .Item}}" aria-label="{{$label}}" title="{{$label}}" aria-controls="share-menu" aria-expanded="false" disabled>{{icon "share"}}</button>
-  {{end}}
-</div>
-{{end}}
-
-{{define "author-actions"}}
-  {{if .Item.Version}}<span>edited</span>{{end}}
-  {{if .CanEdit}}<a href="/edit?id={{.Item.ID}}">{{if .Item.Story}}Edit story{{else}}Edit{{end}}</a>{{end}}
-  {{if .CanDelete}}<a href="/delete?id={{.Item.ID}}">Delete</a>{{end}}
-{{end}}
-
-{{define "report-button"}}
-  {{if .Item.Reported}}<span>Reported</span>{{else}}<button name="action" value="report" data-version="{{.Item.Version}}" aria-haspopup="dialog" title="Choose a reason to report this {{if .Item.Story}}story{{else}}comment{{end}}">Report</button>{{end}}
-{{end}}
+{{define "vote-fields"}}{{.VoteFields}}{{end}}
+{{define "score"}}{{.ScoreHTML}}{{end}}
 
 {{define "story-report"}}
   {{if and .User (ne .User.Name .Item.Author)}}
     <form method="post" action="/vote" data-inline class="story-report">
-      {{template "vote-fields" .}}{{template "report-button" .}}
+      {{.VoteFields}}{{.ReportButton}}
     </form>
   {{end}}
 {{end}}
@@ -205,7 +145,7 @@
       {{template "author" .Item}}<span class="dot">·</span>
       <a href="{{$discussion}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
       {{if .Item.Sub}}<span class="dot">·</span><a class="tag" href="/s/{{.Item.Sub}}">{{scope .Item.Sub}}</a>{{end}}
-      {{template "author-actions" .}}
+      {{.AuthorActions}}
       {{if not $review}}{{template "story-report" .}}{{end}}
       {{if .User.CanModerate .Item.Sub}}
         {{if .Item.OffTop}}<span>Off Top</span>{{end}}
@@ -215,7 +155,7 @@
     {{if and $review .Item.Text}}<p class="body">{{preview .Item.Text}}</p>{{end}}
   </div>
   <a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
-  {{template "save-share" .}}
+  {{.SaveShareHTML}}
   {{if $review}}{{template "review-actions" .}}{{end}}
 </article>
 {{end}}
@@ -223,8 +163,8 @@
 {{define "vote-result"}}
 <div data-result="{{.Message}}" data-balance="{{.User.Balance}}" data-paid="{{.Item.VoteCost}}">
   {{template "score" .}}
-  {{if not .Item.Story}}{{template "reaction-counts" .}}{{template "actions" .}}{{end}}
-  {{template "bookmark" .}}
+  {{if not .Item.Story}}{{.ReactionHTML}}{{end}}
+  {{.BookmarkHTML}}
   {{if and .Item.Story (eq .Message "reported")}}{{template "story-report" .}}{{end}}
 </div>
 {{end}}

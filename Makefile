@@ -1,4 +1,4 @@
-.PHONY: build demo test release check-go
+.PHONY: build demo test bench release check-go
 
 GO_VERSION := $(shell awk '/^go / {print "go" $$2}' go.mod)
 OUT ?= dist
@@ -9,6 +9,9 @@ build: check-go
 test: check-go
 	go vet ./...
 	go test -race -count=1 ./...
+
+bench: check-go
+	go test -run '^$$' -bench '^Benchmark(Discussion|CommentRanking)$$' -benchmem
 
 demo: check-go
 	@sh scripts/demo.sh
