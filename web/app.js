@@ -11,6 +11,7 @@ if (theme) {
   theme.onclick = () => {
     root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     $('meta[name=color-scheme]').content = root.dataset.theme;
+    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--outer').trim();
     updateLabel();
     try { localStorage.setItem('theme',root.dataset.theme); } catch {}
   };

@@ -13,6 +13,7 @@
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body {margin:0;background:var(--outer);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+body {padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 .shell {max-width:1060px;width:calc(100% - 48px);margin:22px auto 36px;background:var(--paper);box-shadow:0 0 0 1px var(--border),0 4px 0 #29254d18}
 a,button,summary {color:var(--active);text-decoration:none;cursor:pointer;touch-action:manipulation}
 a:hover,summary:hover,.link:hover {text-decoration:underline;text-underline-offset:3px}

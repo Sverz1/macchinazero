@@ -10,7 +10,7 @@ import (
 
 // Render these same fixed bytes before the stylesheet and hash them for
 // the CSP. No request data enters the script, including on cached pages.
-const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark'}}catch{}`
+const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark';document.querySelector('meta[name=theme-color]').content='#14142a'}}catch{}`
 
 var helpers = template.FuncMap{
 	"dailyEarningLimit": func() int { return dailyEarningLimit },

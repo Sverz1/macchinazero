@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Macchina Zero",
+  "short_name": "Macchina Zero",
+  "description": "News and discussion from Italy’s hacker community.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1f1b48",
+  "theme_color": "#1f1b48",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/static/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/monochrome.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome"}
+  ],
+  "shortcuts": [
+    {"name": "New", "url": "/new"},
+    {"name": "Replies", "url": "/replies"},
+    {"name": "Following", "url": "/following"},
+    {"name": "Submit", "url": "/submit"}
+  ]
+}
