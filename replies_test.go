@@ -306,8 +306,8 @@ func TestReplyParentContext(t *testing.T) {
 			strings.Contains(html, "Direct reply to story") != strings.HasSuffix(path, "all") {
 			t.Fatal("parent context changed inbox rows or read receipts", path)
 		}
-		if strings.Count(html, "deleted comment</span>") != 2 {
-			t.Errorf("%s should use the same label for both removed parents", path)
+		if strings.Count(html, "deleted comment</span>") != 1 || strings.Count(html, "moderated comment</span>") != 1 {
+			t.Errorf("%s should distinguish author deletion from moderation", path)
 		}
 		for _, want := range []string{"The story", parent.Link(), "<strong>complete</strong> &lt;script&gt;",
 			"Answer to parent", "this comment was hidden by a moderator", "Answer to hidden",

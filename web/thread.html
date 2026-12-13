@@ -27,7 +27,7 @@
 </section>
 {{end}}
 
-{{define "placeholder-label"}}{{if eq .Status "removed" "deleted"}}deleted comment{{else}}unavailable comment{{end}}{{end}}
+{{define "placeholder-label"}}{{if eq .Status "removed"}}moderated comment{{else if eq .Status "deleted"}}deleted comment{{else}}unavailable comment{{end}}{{end}}
 {{define "placeholder-author"}}<span class="author deleted"><img class="avatar" src="/static/deleted.svg" alt="">{{template "placeholder-label" .}}</span>{{end}}
 {{define "placeholder-body"}}
 <div class="body deleted"><em>{{if eq .Status "removed"}}this comment was hidden by a moderator{{else if eq .Status "deleted"}}this comment was deleted{{else}}this comment is unavailable{{end}}</em></div>

@@ -113,18 +113,18 @@ func TestReportsAndRemoval(t *testing.T) {
 	if !found || !replies || strings.Count(row, " disabled") != 2 {
 		t.Fatal("expected a moderated parent with disabled voting")
 	}
-	for _, want := range []string{`src="/static/deleted.svg"`, "deleted comment", "<b>0</b>",
+	for _, want := range []string{`src="/static/deleted.svg"`, "moderated comment", "<b>0</b>",
 		`<em>this comment was hidden by a moderator</em>`, `href="#c2"`, `class="fold link"`} {
 		if !strings.Contains(row, want) {
 			t.Errorf("moderated parent missing %q", want)
 		}
 	}
-	for _, gone := range []string{"writer", "mod-badge", "comment-controls", "<form", "moderated comment"} {
+	for _, gone := range []string{"writer", "mod-badge", "comment-controls", "<form", "deleted comment"} {
 		if strings.Contains(row, gone) {
 			t.Errorf("unexpected %q in moderated parent", gone)
 		}
 	}
-	if !strings.Contains(view(post.Permalink()+"?show=new", 200), `href="/item/1/needle#c2">↳ deleted comment</a>`) {
+	if !strings.Contains(view(post.Permalink()+"?show=new", 200), `href="/item/1/needle#c2">↳ moderated comment</a>`) {
 		t.Error("missing link to moderated parent in Newest")
 	}
 	for _, path := range []string{post.Permalink(), post.Permalink() + "?show=new", "/comments", "/u/writer"} {

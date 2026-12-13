@@ -568,9 +568,9 @@ version after an edit. Editing never clears a pending report or lets one
 person count twice.
 
 Moderators can also act directly from any discussion. Hiding a comment
-preserves the branch. The placeholder keeps the `deleted comment` label,
-ghost avatar, posting time and settled score. Only the body explains
-that a moderator hid the comment.
+preserves the branch. A `moderated comment` placeholder shows the ghost
+avatar, posting time and settled score. Its body explains that a moderator
+hid the comment.
 The original author and text stay hidden, including in parent previews. Removing
 a story unlists the thread and permanently deletes its story body from live
 storage. Hidden comments, administrative metadata and historical backups
