@@ -41,6 +41,38 @@ func FuzzStoryPermalink(f *testing.F) {
 	})
 }
 
+func TestShareLinks(t *testing.T) {
+	s := testStore(t)
+	founder(t, s, "writer")
+	now := time.Now().Unix()
+	story := &item{content: content{Title: "News", URL: "https://example.org/article"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	comment := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Hello"}}
+	_, err = s.insert(comment, "writer", "", "", now)
+	must(t, err)
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+
+	// A headline can point off-site. Sharing always opens the discussion.
+	for path, links := range map[string][]string{
+		"/":                     {"/item/1/news"},
+		"/comments":             {"/item/1#c2"},
+		"/item/1/news":          {"/item/1/news", "#c2"},
+		"/item/1/news?show=new": {"/item/1/news", "/item/1/news#c2"},
+	} {
+		html := getPage(t, a, path, 200, nil).Body.String()
+		if strings.Count(html, `id="share-menu"`) != 1 || strings.Count(html, `data-share="`) != len(links) {
+			t.Errorf("%s: expected one menu and %d share buttons", path, len(links))
+		}
+		for _, link := range links {
+			if !strings.Contains(html, `data-share="`+link+`"`) {
+				t.Errorf("%s: missing share link %s", path, link)
+			}
+		}
+	}
+}
+
 func TestStoryPermalinks(t *testing.T) {
 	s := testStore(t)
 	founder(t, s, "writer")

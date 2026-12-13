@@ -96,6 +96,8 @@ var icons = map[string]string{
 	"bubble":   "M1 2h14v10H8v1H6v1H4v1H3v-3H1zM3 4v6h2v2h1v-1h1v-1h6V4z",
 	"save":     "M3 1h10v14h-2v-2H9v-1H7v1H5v2H3zM5 3v8h1v-1h4v1h1V3z",
 	"saved":    "M3 1h10v14h-2v-2H9v-1H7v1H5v2H3z",
+	"share":    "M8 1h1v1h1v1h1v1h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H8v-5H5v1H4v1H3v1H2v2H1v-5h1V8h1V7h1V6h2V5h2z",
+	"copy":     "M1 1h10v3H9V3H3v6h1v2H1zM5 5h10v10H5zM7 7v6h6V7z",
 	"plus":     "M7 2h2v5h5v2H9v5H7V9H2V7h5z",
 	"search":   "M3 1h7v2h2v7h-1v1h2v2h2v2h-3v-2h-2v-2H3V9H1V3h2zM4 3v1H3v4h1v1h5V8h1V4H9V3z",
 	"react":    "M5 1h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H5v-1H3v-1H2v-2H1V5h1V3h1V2h2zM5 2v1H3v2H2v6h1v2h2v1h6v-1h2v-2h1V5h-1V3h-2V2zM5 5h2v2H5zM9 5h2v2H9zM4 9h2v1h4V9h2v1h-1v1h-1v1H6v-1H5v-1H4z",

@@ -110,6 +110,7 @@
           {{else}}<div class="inline"><a href="/login?next={{.Item.Link}}">Log in to reply</a></div>{{end}}
         </details>
       {{end}}
+      {{template "save-share" .}}
     </div>
     {{end}}
   </div>
@@ -156,7 +157,6 @@
     {{if .Item.Reported}}<span>Reported</span>{{else}}<button name="action" value="report" data-version="{{.Item.Version}}" aria-haspopup="dialog" title="Choose a reason to report this comment">Report</button>{{end}}
   </form>
 {{end}}
-{{template "bookmark" .}}
 </div>
 {{end}}
 

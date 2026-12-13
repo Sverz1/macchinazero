@@ -307,6 +307,13 @@ func TestComposerAndModeratorControls(t *testing.T) {
 		!strings.Contains(page, `Send report for 1 <img class="coin"`) {
 		t.Fatal("balance or reply price missing its streetcred icon")
 	}
+	controls := page[first:]
+	reply := strings.Index(controls, `Reply for 1`)
+	save := strings.Index(controls, `class="bookmark`)
+	share := strings.Index(controls, `class="share"`)
+	if reply < 0 || save <= reply || share <= save {
+		t.Fatal("expected Reply, Save and Share in that order")
+	}
 	if !strings.Contains(page, `<span class="close-reply">Close editor</span></summary>`) {
 		t.Fatal("reply toggle missing its close label")
 	}

@@ -135,6 +135,14 @@
 {{else}}<a class="bookmark" href="/login?next={{.Return}}" title="Log in to save" aria-label="Log in to save">{{icon "save"}}</a>{{end}}
 {{end}}
 
+{{define "save-share"}}
+{{$label := "Share comment"}}{{if .Item.Story}}{{$label = "Share story"}}{{end}}
+<div class="save-share">
+  {{template "bookmark" .}}
+  <button type="button" class="share" data-share="{{.DiscussionLink .Item}}" aria-label="{{$label}}" title="{{$label}}" aria-controls="share-menu" aria-expanded="false" hidden>{{icon "share"}}</button>
+</div>
+{{end}}
+
 {{define "author-actions"}}
   {{if .Item.Version}}<span>edited</span>{{end}}
   {{if .CanEdit}}<a href="/edit?id={{.Item.ID}}">{{if .Item.Story}}Edit story{{else}}Edit{{end}}</a>{{end}}
@@ -170,13 +178,14 @@
     </div>
   </div>
   <a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
-  {{template "bookmark" .}}
+  {{template "save-share" .}}
 </article>
 {{end}}
 
 {{define "vote-result"}}
 <div data-result="{{.Message}}" data-balance="{{.User.Balance}}" data-paid="{{.Item.VoteCost}}">
   {{template "score" .}}
-  {{if .Item.Story}}{{template "bookmark" .}}{{else}}{{template "reaction-counts" .}}{{template "actions" .}}{{end}}
+  {{if not .Item.Story}}{{template "reaction-counts" .}}{{template "actions" .}}{{end}}
+  {{template "bookmark" .}}
 </div>
 {{end}}

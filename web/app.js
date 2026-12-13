@@ -290,6 +290,80 @@ function toast(message, undo) {
   hideToast = setTimeout(() => {box.hidden = true;},7000);
 }
 
+// Share the discussion, even when the headline opens an external article.
+// Keep one menu outside the scrollable threads so it can't be clipped.
+const shareMenu = $('#share-menu');
+if (shareMenu) {
+  const copyLink = $('[data-copy-link]',shareMenu);
+  const more = $('[data-native-share]',shareMenu);
+  let trigger, url;
+  function closeShare(restoreFocus = false) {
+    if (!trigger) return;
+    shareMenu.hidden = true;
+    trigger.setAttribute('aria-expanded','false');
+    if (restoreFocus) trigger.focus({preventScroll:true});
+    trigger = null;
+  }
+  function positionShare() {
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) return closeShare();
+    const {offsetWidth:w, offsetHeight:h} = shareMenu;
+    const above = rect.bottom + h + 8 > window.innerHeight;
+    shareMenu.style.top = (above ? rect.top - h : rect.bottom) + 'px';
+    shareMenu.style.left = Math.max(8,Math.min(rect.right - w,document.documentElement.clientWidth - w - 8)) + 'px';
+  }
+  for (const button of document.querySelectorAll('[data-share]')) button.hidden = false;
+  document.addEventListener('click',e => {
+    if (shareMenu.contains(e.target)) return;
+    const button = e.target.closest('[data-share]');
+    const opening = button && button !== trigger;
+    closeShare();
+    if (!opening) return;
+    trigger = button;
+    // In a full thread the comment link is just #cID. Drop any view filters.
+    const link = new URL(button.dataset.share,location.href);
+    link.search = '';
+    url = link.href;
+    more.hidden = !navigator.share || navigator.canShare?.({url}) === false;
+    button.setAttribute('aria-expanded','true');
+    shareMenu.hidden = false;
+    positionShare();
+    copyLink.focus({preventScroll:true});
+  });
+  document.addEventListener('focusin',e => {
+    if (trigger && e.target !== trigger && !shareMenu.contains(e.target)) closeShare();
+  });
+  shareMenu.addEventListener('keydown',e => {
+    if (e.key === 'Escape') closeShare(true);
+    // Continue tabbing from this item, not the end of the document.
+    if (e.key === 'Tab' && (e.shiftKey ? e.target === copyLink : more.hidden || e.target === more)) {
+      if (e.shiftKey) e.preventDefault();
+      closeShare(true);
+    }
+  });
+  window.addEventListener('resize',positionShare);
+  document.addEventListener('scroll',positionShare,true);
+  copyLink.onclick = async () => {
+    const link = url;
+    closeShare(true);
+    try {
+      await navigator.clipboard.writeText(link);
+      toast('Link copied');
+    } catch {
+      window.prompt('Copy link',link);
+    }
+  };
+  more.onclick = async () => {
+    closeShare(true);
+    try {
+      await navigator.share({url});
+    } catch (err) {
+      if (err.name !== 'AbortError') toast('Sharing unavailable. Try Copy link.');
+    }
+  };
+}
+
 // Leave drafts intact if a vote spends the last credit. The next mining
 // reward or vote refund makes the same fields editable again.
 function showBalance(balance) {
@@ -405,9 +479,7 @@ document.addEventListener('submit',async e => {
       actions.replaceWith($('.actions',doc));
       if (refocus) $('.reaction-picker summary',row)?.focus({preventScroll:true});
     }
-    if (item.classList.contains('story')) {
-      $('.bookmark',item).closest('form').replaceWith($('.bookmark',doc).closest('form'));
-    }
+    $('.bookmark',row).closest('form').replaceWith($('.bookmark',doc).closest('form'));
     const undo = $('.score [value=undo]',row);
     if (button.value === 'up' || button.value === 'down') toast('Vote counts in 60s · −'+data.dataset.paid+' streetcred',undo);
     if (button.value === 'report') toast('Comment reported. Its score is unchanged.');

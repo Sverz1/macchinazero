@@ -721,6 +721,11 @@ read-history table. Story and comment permalinks show the entire discussion
 in one page. Redis reads use batches of 100 comments. Large responses
 stream once they exceed the 4 MiB guest cache limit.
 
+The share button beside the bookmark opens **Copy link** and, when the
+browser supports it, **More options** for the device’s share sheet.
+Story links open the discussion. Comment links point to the exact reply
+in the full thread, even when shared from a filtered view.
+
 Comment permalinks end in `#cID`. The browser jumps to the comment and
 guests can share the cached story page. If a comment is missing, JavaScript
 retries once with `?focus=ID` so the server can check that it belonged to

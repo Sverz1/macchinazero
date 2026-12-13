@@ -64,7 +64,7 @@ nav a:hover {color:white;text-decoration:none}
 .search {justify-content:center;min-width:28px}
 .search .icon {width:18px;height:18px}
 
-.story {display:grid;grid-template-columns:52px minmax(0,1fr) 70px 36px;gap:10px;align-items:center;padding:11px 18px 11px 11px;border-bottom:1px solid var(--line);min-height:69px}
+.story {display:grid;grid-template-columns:52px minmax(0,1fr) 70px auto;gap:10px;align-items:center;padding:11px 18px 11px 11px;border-bottom:1px solid var(--line);min-height:69px}
 .story:hover {background:var(--tint)}
 .story.pinned {box-shadow:inset 3px 0 var(--active);background:var(--tint)}
 .pin-badge {display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;vertical-align:middle;margin:0 3px 1px 0;background:var(--sun);color:var(--night);font:700 12px/1.2 var(--mono);letter-spacing:0}
@@ -92,7 +92,7 @@ nav a:hover {color:white;text-decoration:none}
 :root[data-theme=dark] .ledger .gain {color:#8ce4bb}
 .ledger .spent {color:var(--voted)}
 .domain {font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:5px;white-space:normal;overflow-wrap:anywhere}
-.meta,.author,.discussion,.bookmark,.inline,.bar,.pager,footer>div {display:flex;align-items:center}
+.meta,.author,.discussion,.bookmark,.share,.inline,.bar,.pager,footer>div {display:flex;align-items:center}
 .meta {gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:5px}
 .meta a {color:inherit}
 .author {display:inline-flex;gap:6px;color:var(--muted);font-weight:500}
@@ -100,9 +100,11 @@ nav a:hover {color:white;text-decoration:none}
 .meta .tag,.tag {color:var(--active);font:12px var(--mono)}
 .discussion {gap:7px;font:600 14px var(--mono);color:var(--muted);min-height:38px}
 .discussion .icon {width:18px;height:18px}
-.bookmark {justify-content:center;height:36px;width:36px;color:var(--muted);opacity:.78}
-.bookmark .icon {width:17px;height:17px}
-.discussion:hover,.bookmark:hover,.marked {color:var(--active);opacity:1;text-decoration:none}
+.bookmark,.share {justify-content:center;height:36px;width:24px;color:var(--muted);opacity:.78}
+.save-share {display:flex}
+.story .save-share {margin-left:6px}
+.bookmark .icon,.share .icon {width:17px;height:17px}
+.discussion:hover,.bookmark:hover,.share:hover,.share[aria-expanded=true],.marked {color:var(--active);opacity:1;text-decoration:none}
 .score {display:grid;grid-template-rows:24px 16px 24px;justify-items:center;color:var(--muted);font:600 13px/1.2 var(--mono)}
 .score form {display:contents}
 .score :is(a,button,span) {display:grid;place-items:center;grid-area:1/1;width:40px;height:100%;color:inherit}
@@ -234,6 +236,9 @@ label input,label select,label textarea {margin-top:5px}
 button:disabled {opacity:.65;cursor:progress}
 .panel summary {font-weight:500}
 .notice {border-left:4px solid var(--voted);padding:12px;background:var(--tint)}
+#share-menu {position:fixed;z-index:5;padding:4px;background:var(--paper);border:1px solid var(--border);box-shadow:3px 3px var(--active);font-size:14px}
+#share-menu button {display:flex;align-items:center;gap:10px;width:100%;padding:0 12px;min-height:40px;white-space:nowrap}
+#share-menu button:hover,#share-menu button:focus-visible {background:var(--tint);color:var(--active)}
 #toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--night);color:white;box-shadow:3px 3px 0 var(--active);padding:12px 20px;max-width:90vw;font-size:14px}
 #toast button {color:var(--sun);margin-left:18px}
 /* A reader may be far below the balance when the proof finishes. */
@@ -310,18 +315,17 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .c-number {color:var(--voted)}
 .c-string {color:#11694d}
 :root[data-theme=dark] .c-string {color:#82d7b2}
-.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;color:var(--muted);font-size:13px}
+.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;color:var(--muted);font-size:13px}
 .actions,.actions form,details.composer {display:contents}
 /* Let the counts take their own line before splitting the action buttons. */
 @container (max-width:400px) {
   .reaction-counts:has(+ .actions .reaction-picker) {flex-basis:100%}
 }
-/* Count the bookmark's clickable padding toward the gap between icons. */
-.actions .bookmark {width:40px;margin-inline:-12px}
+.comment-controls .save-share {margin-left:-7px}
 /* Keep the summary with the controls. Only the editor gets a new row. */
 details.composer:not([open])::details-content {display:none}
-details.composer::details-content {flex-basis:100%;min-width:0}
-details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
+details.composer::details-content {order:1;flex-basis:100%;min-width:0}
+details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-width:0}
 .composer {font-size:13px}
 .actions button {padding:6px 0;min-height:34px}
 .actions button:hover,.actions button[aria-pressed=true] {color:var(--active);background:var(--tint)}
@@ -334,7 +338,7 @@ details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
 .reaction-picker summary:hover,.reaction-picker[open] summary {color:var(--active)}
 .reaction-picker[open] summary::after {display:none}
 .reaction-picker b {font:600 12px var(--mono)}
-.reaction-icon,.actions .icon {width:16px;height:16px;shape-rendering:crispEdges}
+.reaction-icon,.comment-controls .icon {width:16px;height:16px;shape-rendering:crispEdges}
 .reaction-options {
   position:absolute;z-index:3;left:0;bottom:100%;width:330px;max-width:100%;display:grid;
   grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;background:var(--paper);color:var(--ink);
@@ -345,7 +349,7 @@ details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
 .reaction-options .reaction-icon {width:32px;height:32px}
 .reaction-options [aria-pressed=true] {box-shadow:inset 0 -3px var(--active);font-weight:600}
 .reaction-options b {position:absolute;right:2px;top:2px;padding:1px 3px;background:var(--night);color:white}
-@container (max-width:235px) {
+@container (max-width:265px) {
   .reaction-picker summary span {display:none}
   .reaction-picker summary {justify-content:center;min-width:28px}
   .reaction-options {font-size:10px}
@@ -421,15 +425,15 @@ details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
   .tabs {gap:26px}
   nav a {min-height:39px}
   .tools .submit {min-height:25px;padding:0 8px 0 5px}
-  .story {grid-template-columns:37px minmax(0,1fr) 43px 28px;padding:10px 7px 10px 3px;gap:5px}
+  .story {grid-template-columns:37px minmax(0,1fr) 43px auto;padding:10px 7px 10px 3px;gap:5px}
   .story h2 {font-size:15px}
   .meta {gap:5px;font-size:12px}
   .meta .tag {font-size:11px}
   .domain {font-size:11.5px;margin-left:2px}
-  /* Reserve the count row under both icons so the bookmark lines up with the bubble. */
-  .discussion,.story .bookmark {display:grid;grid-template-rows:16px 1em;row-gap:2px;align-content:center;justify-items:center;font-size:12px;min-height:44px}
-  .discussion .icon,.bookmark .icon {width:16px;height:16px}
-  .bookmark {width:28px;min-height:44px}
+  /* Reserve the count row under all three story icons. */
+  .discussion,.story .bookmark,.story .share {display:grid;grid-template-rows:16px 1em;row-gap:2px;align-content:center;justify-items:center;font-size:12px;min-height:44px}
+  .discussion .icon,.bookmark .icon,.share .icon {width:16px;height:16px}
+  .bookmark,.share {min-height:44px}
   .score {grid-template-rows:32px 16px 32px}
   .score :is(a,button,span) {width:36px}
   .score b {font-size:12px}
@@ -447,8 +451,6 @@ details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
   .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
   .comment .meta {column-gap:7px}
   .branch-label {display:none}
-  .comment-controls {column-gap:9px}
-  .actions .bookmark {width:32px;margin-inline:-8px}
   .comment-controls button,.reaction-picker summary,.comment-controls .composer summary,.composer .inline a {min-height:44px}
   .fresh {align-items:start;gap:6px;flex-direction:column;padding:10px 15px}
   .just-posted {padding-right:48px}
@@ -459,6 +461,7 @@ details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
   .footer-account {justify-content:flex-start}
   footer a,footer .link {padding:10px 0}
   .footer-controls {justify-content:space-between;border-top:1px solid var(--line);margin-top:5px;padding-top:4px}
+  #share-menu button {min-height:44px}
   #toast {width:max-content}
 }
 @media(max-width:690px) {
