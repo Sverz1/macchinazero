@@ -75,9 +75,6 @@ func TestSocialPreviews(t *testing.T) {
 	if !strings.Contains(head("/s/retro?show=new"), `property="og:title" content="New · /retro · Macchina Zero"`) {
 		t.Error("incorrect title for the community feed")
 	}
-	if !strings.Contains(head("/s/retro?show=new&page=2&extra=1"), `rel="canonical" href="https://example.test/s/retro?page=2&amp;show=new"`) {
-		t.Fatal("community pagination lost")
-	}
 	for _, path := range []string{"/login", "/search?q=inside", "/s/nonexistent", "/submit"} {
 		h := head(path)
 		if strings.Contains(h, "og:") || strings.Contains(h, "ld+json") || !strings.Contains(h, `name="robots" content="noindex"`) {
@@ -90,6 +87,33 @@ func TestSocialPreviews(t *testing.T) {
 	_, err = s.run(moderate, "remove", now, "editor", it.ID, "")
 	must(t, err)
 	getPage(t, a, "/card/item/1.png", 404, nil)
+}
+
+func TestPaginatedMetadata(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	for i := range feedSize + 1 {
+		story := &item{Sub: "music", content: content{Title: "News " + num(int64(i))}}
+		_, err := s.insert(story, "operator", "", "", now)
+		must(t, err)
+	}
+	for path, canonical := range map[string]string{
+		"/s/music?show=new&page=2&extra=1": "/s/music?page=2&amp;show=new",
+		"/u/operator?page=2":               "/u/operator?page=2",
+		"/s/home":                          "/s/home", // Empty first page.
+	} {
+		page := getPage(t, a, path, 200, nil).Body.String()
+		if !strings.Contains(page, `rel="canonical" href="`+a.origin+canonical+`"`) {
+			t.Errorf("missing canonical for %s", path)
+		}
+	}
+	for _, path := range []string{"/?page=5000", "/s/music?show=new&page=3", "/u/operator?page=3", "/modlog?sub=music&page=2"} {
+		page := getPage(t, a, path, 200, nil).Body.String()
+		if !strings.Contains(page, `name="robots" content="noindex"`) || strings.Contains(page, `rel="canonical"`) || strings.Contains(page, "og:url") {
+			t.Errorf("empty page is still advertised at %s", path)
+		}
+	}
 }
 
 func TestFeedImage(t *testing.T) {

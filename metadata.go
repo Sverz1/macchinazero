@@ -57,6 +57,11 @@ func (p *page) Metadata() *metadata {
 	if p.Offer != nil {
 		return nil
 	}
+	// Keep the first page of an empty community or profile discoverable.
+	// Older pages can become empty as stories disappear or decisions expire.
+	if p.Prev != "" && len(p.Items) == 0 && len(p.Decisions) == 0 {
+		return nil
+	}
 	m := &metadata{Title: p.Title + " · Macchina Zero", Type: "website", Image: p.origin + "/static/social.png", Alt: "Macchina Zero above the Rome skyline at sunset"}
 	switch p.View {
 	case "thread":

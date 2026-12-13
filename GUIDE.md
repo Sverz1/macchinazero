@@ -28,8 +28,9 @@ screen. The site registers no service worker and requires a connection.
 
 Public pages include a canonical URL, description, Open Graph and X Card
 tags. The home page describes the site in JSON-LD. Non-anonymous stories
-with text also include discussion markup. Forms, personal feeds, errors
-and removed stories have no social tags and carry a noindex directive.
+with text also include discussion markup. Forms, personal feeds, errors,
+removed stories and empty pages after page one have no social tags and
+carry a noindex directive.
 Comment links retain their fragments and share the story preview.
 
 The 1200 × 630 PNG endpoints `/card/item/ID.png`, `/card/s/NAME.png` and

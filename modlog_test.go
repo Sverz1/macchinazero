@@ -88,6 +88,9 @@ func TestStoryDecisionLog(t *testing.T) {
 		}
 	}
 	page := getPage(t, a, "/modlog?page=2", 200, nil).Body.String()
+	if !strings.Contains(page, `rel="canonical" href="https://example.test/modlog?page=2"`) {
+		t.Fatal("missing canonical for older decisions")
+	}
 	if !strings.Contains(page, "unpinned") || !strings.Contains(page, "Previous") {
 		t.Fatal("missing older decisions")
 	}
