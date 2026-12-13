@@ -220,47 +220,50 @@ func TestReviewAlert(t *testing.T) {
 		}
 		return body
 	}
-	report := func(sub string) int64 {
+	report := func(sub string, comment bool) int64 {
 		t.Helper()
 		story := &item{Sub: sub, content: content{Title: "Story"}}
 		_, err := s.insert(story, "operator", "", "", now)
 		must(t, err)
-		reply := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
-		_, err = s.insert(reply, "operator", "", "", now)
-		must(t, err)
+		target := story
+		if comment {
+			target = &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
+			_, err = s.insert(target, "operator", "", "", now)
+			must(t, err)
+		}
 		for i, who := range []string{"alice", "bruno", "carol"} {
-			_, err = s.run(moderate, "report", now, who, reply.ID, 3, false, "spam")
+			_, err = s.run(moderate, "report", now, who, target.ID, 3, false, "spam")
 			must(t, err)
 			if sub == "music" && i < 2 {
 				page(local, "/", "", "")
 			}
 		}
-		return reply.ID
+		return target.ID
 	}
-	music := report("music")
+	music := report("music", true)
 	page(nil, "/", "", "")
 	page(reader, "/", "", "")
-	page(local, "/following", "/review?sub=music", "1 comment")
-	account := page(local, "/account", "/review?sub=music", "1 comment")
+	page(local, "/following", "/review?sub=music", "1 item")
+	account := page(local, "/account", "/review?sub=music", "1 item")
 	for _, link := range []string{"/saved", "/replies", "/review?sub=music"} {
 		if !strings.Contains(account, `href="`+link+`"`) {
 			t.Fatalf("missing account link %s", link)
 		}
 	}
-	report("home") // /home is outside David's jurisdiction.
-	main := report("")
-	page(admin, "/", "/review", "3 comments")
-	queue := page(local, "/review?sub=", "/review?sub=", "2 comments")
+	report("home", false) // /home is outside David's jurisdiction.
+	main := report("", false)
+	page(admin, "/", "/review", "3 items")
+	queue := page(local, "/review?sub=", "/review?sub=", "2 items")
 	if !strings.Contains(queue, "Home (1)") || !strings.Contains(queue, "/music (1)") {
 		t.Fatal("missing per-community counts in the review queue")
 	}
 	_, err = s.run(moderate, "keep", now, "david", main, "")
 	must(t, err)
-	page(local, "/s/music", "/review?sub=music", "1 comment")
+	page(local, "/s/music", "/review?sub=music", "1 item")
 	_, err = s.run(moderate, "remove", now, "david", music, "")
 	must(t, err)
 	page(local, "/review", "", "")
-	page(admin, "/", "/review", "1 comment")
+	page(admin, "/", "/review", "1 item")
 }
 
 func TestModeratorBadgesAndRetirement(t *testing.T) {

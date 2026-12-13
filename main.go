@@ -97,7 +97,7 @@ func main() {
 	founder := flag.String("founder", "", "create a founder and moderator, print their key, then exit")
 	demo := flag.Bool("demo", false, "serve example content in a separate Redis namespace on loopback")
 	required := flag.Int("backers", defaultBackers, "additional paid votes needed to open a proposed community")
-	reports := flag.Int("reports", defaultReports, "distinct reports needed to queue a comment for moderators")
+	reports := flag.Int("reports", defaultReports, "distinct reports needed to queue a story or comment for moderators")
 	index := flag.Bool("index-members", false, "index legacy account keys supplied on stdin and exit")
 	replay := flag.Bool("replay-retirements", false, "offline restore only, apply a verified retirement journal on stdin and exit")
 	flag.Parse()

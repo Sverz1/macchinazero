@@ -213,7 +213,7 @@
     <table>
       <thead><tr><th>Action</th><th>Streetcred</th></tr></thead>
       <tbody>
-        <tr><td>Comment, reply or report a comment</td><td>1</td></tr>
+        <tr><td>Comment, reply or report a story or comment</td><td>1</td></tr>
         <tr><td>Submit a story</td><td>4</td></tr>
         <tr><td>Upvote a story or comment</td><td>2</td></tr>
         <tr><td>Downvote a comment</td><td>2</td></tr>
@@ -261,7 +261,9 @@
     <p>Popular communities have at least one story in New from the past 7 days. The counts and ranking include all their posts. Unlisted communities keep their links and subscriptions.</p>
     {{template "founding-rules" .Required}}
     <p>Streetcred held for a proposal counts toward your balance limits. Your balance shows what you can spend.</p>
-    <p>Choose a reason and select Send report to flag a comment. Cancel sends nothing. Reports cost 1 streetcred each, up to 10 per UTC day. They don’t change the score. Reports from {{.Reports}} different members put a comment on the moderators’ list. A moderator can hide it while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
+    <h3>Reporting stories and comments</h3>
+    <p>Choose Report under a story or comment, pick a reason, then select Send report. Cancel sends nothing. Each report costs 1 streetcred. You can send up to 10 per UTC day across stories and comments. Reports leave the score and visibility unchanged.</p>
+    <p>After {{.Reports}} distinct reports, the community’s moderators get an alert. They see the reasons and counts without reporters’ names. They can keep the post, hide a comment while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
     <h3>Community moderators</h3>
     <p>Choose [info], then Moderators to see the team. Moderators can edit the community’s short description in the same panel.</p>
     <p>Original founders and current moderators can nominate a member. Two different original founders must approve within seven days. A founder’s nomination counts as the first vote. You can withdraw a pending vote. You can’t nominate or vote for yourself.</p>
@@ -371,6 +373,7 @@
   {{if .Story.Story}}
     <h2>{{.Story.Title}}</h2>
     {{if .Story.URL}}<p>{{.Story.URL}}</p>{{end}}
+    {{if .Story.Text}}<div class="body">{{body .Story.Text}}</div>{{end}}
     <p>{{.Story.Count}} comments</p>
     {{if .Target}}
       <h2>Move comments to <a href="{{.Target.Permalink}}">{{.Target.Title}}</a></h2>
@@ -383,6 +386,9 @@
         <button name="decision" value="merge">Confirm merge</button><a href="/review?id={{.Story.ID}}">Cancel</a>
       </form>
     {{else}}
+      {{if .Story.Reports}}
+        <div class="inline check">{{template "report-summary" .Story}}</div>
+      {{end}}
       <h2>{{scope .Story.Sub}} · Top</h2>
       {{with .Pin}}
         <form method="post" action="/review" class="pin-options">
@@ -420,7 +426,7 @@
     {{end}}
   {{else}}
     <div class="body">{{body .Story.Text}}</div>
-    {{range .Story.ReportCounts}}<p>{{.}}</p>{{end}}
+    {{if .Story.Reports}}<div class="inline check">{{template "report-summary" .Story}}</div>{{end}}
     <p>The comment will be hidden. Its replies will remain visible.</p>
     <form method="post" action="/review" class="inline">
       {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">

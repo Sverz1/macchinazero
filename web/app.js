@@ -377,6 +377,11 @@ document.addEventListener('submit',async e => {
       body.set('cost',button.dataset.cost);
     }
     if (report) {
+      const story = item.classList.contains('story');
+      $('#report-title',dialog).textContent = story ? 'Report story' : 'Report comment';
+      const title = $('[data-story-title]',dialog);
+      title.hidden = !story;
+      title.textContent = story ? $('.headline',item).textContent : '';
       const reason = $('select',dialog), send = $('button[value=report]',dialog);
       reason.value = '';
       send.disabled = true;
@@ -407,10 +412,11 @@ document.addEventListener('submit',async e => {
     }
     if (item.classList.contains('story')) {
       $('.bookmark',item).closest('form').replaceWith($('.bookmark',doc).closest('form'));
+      if (report) form.replaceWith($('.story-report',doc));
     }
     const undo = $('.score [value=undo]',row);
     if (button.value === 'up' || button.value === 'down') toast('Vote counts in 60s · −'+data.dataset.paid+' streetcred',undo);
-    if (button.value === 'report') toast('Comment reported. Its score is unchanged.');
+    if (report) toast('Report sent. The score is unchanged.');
     if (button.value === 'undo') toast('Vote undone');
     if (button.value === 'save') toast(data.dataset.result === 'saved' ? 'Saved' : 'Bookmark removed');
   } catch { toast('Connection interrupted. Reload to check your vote.'); }

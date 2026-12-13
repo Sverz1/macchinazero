@@ -90,14 +90,7 @@
       </div>
       {{if $live}}<div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
       {{else}}{{template "deleted-body"}}{{end}}
-      {{if eq .Path "/review"}}
-      <form method="post" action="/review" class="inline check">
-        {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}">
-        <strong>{{.Item.Reports}} reports</strong>{{range .Item.ReportCounts}}<span>{{.}}</span>{{end}}{{if .Item.Review}}<span>Model · {{.Item.Review}}</span>{{end}}
-        <button name="decision" value="keep">Keep</button>
-        <a href="/review?id={{.Item.ID}}">Hide comment…</a>
-      </form>
-      {{end}}
+      {{if eq .Path "/review"}}{{template "review-actions" .}}{{end}}
     </div>
     {{if $live}}
     <div class="comment-controls">
@@ -155,7 +148,7 @@
   <form method="post" action="/vote" data-inline>
     {{template "vote-fields" .}}
     {{if .CanReact}}{{template "reaction-picker" .}}{{end}}
-    {{if .Item.Reported}}<span>Reported</span>{{else}}<button name="action" value="report" data-version="{{.Item.Version}}" aria-haspopup="dialog" title="Choose a reason to report this comment">Report</button>{{end}}
+    {{template "report-button" .}}
   </form>
 {{end}}
 {{template "bookmark" .}}

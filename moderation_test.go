@@ -40,7 +40,7 @@ func TestReportsAndRemoval(t *testing.T) {
 	must(t, err)
 	_, err = s.run(votes, "up", now, "reader", parent.ID)
 	must(t, err)
-	_, err = s.run(moderate, "report", now, "user1", post.ID, 3, false)
+	_, err = s.run(moderate, "report", now, "writer", post.ID, 3, false)
 	refused(t, err)
 	_, err = s.run(moderate, "remove", now, "user1", parent.ID, "")
 	refused(t, err)
@@ -115,7 +115,13 @@ func TestReportsAndRemoval(t *testing.T) {
 	if writer.Accepted != 1 {
 		t.Fatal("removal should decrement the published count once")
 	}
+	_, err = s.run(moderate, "report", now, "user1", post.ID, 1, false, "spam", 0)
+	must(t, err)
+	queue(1)
 	must(t, remove(post.ID))
+	queue(0)
+	_, err = s.run(moderate, "report", now, "user2", post.ID, 1, false, "spam", 0)
+	refused(t, err)
 	view("/item/1", 404)
 	for _, path := range []string{"/", "/new", "/comments", "/search?q=needle", "/u/reader", "/u/writer"} {
 		page := view(path, 200)
@@ -388,6 +394,75 @@ func TestReportConfirmation(t *testing.T) {
 	must(t, err)
 	if exists {
 		t.Fatal("decision retained stale reasons")
+	}
+}
+
+func TestStoryReports(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	story := &item{Sub: "music", content: content{Title: "Live session", URL: "https://example.org/song"}}
+	_, err := s.insert(story, "operator", "", "", now)
+	must(t, err)
+	id := num(story.ID)
+	reader := authorRequest(t, s, "elena", now)
+	f := url.Values{"id": {id}, "action": {"report"}, "next": {"/s/music"}}
+	must(t, reader.vote(f))
+	html := reader.w.(*httptest.ResponseRecorder).Body.String()
+	for _, want := range []string{"Report story", story.Title, "example.org", "Cancel", "Choose a reason"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("story confirmation missing %q", want)
+		}
+	}
+	f.Set("confirm", "report")
+	f.Set("reason", "scam")
+	f.Set("cost", "1")
+	f.Set("version", "0")
+	_, err = s.run(moderate, "edit", now, "operator", story.ID, "", 0, "New title", "title")
+	must(t, err)
+	refused(t, reader.vote(f)) // The story changed while the dialog was open.
+	balance(t, s, "elena", 42)
+	f.Set("version", "1")
+	must(t, reader.vote(f))
+	must(t, reader.vote(f))
+	balance(t, s, "elena", 41)
+
+	_, err = s.do("HSET", s.prefix+"u:david", "mod:music", 1)
+	must(t, err)
+	mod := authorRequest(t, s, "david", now)
+	must(t, mod.login("david", key))
+	session := mod.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	view := func(path string) string { return getPage(t, mod.app, path, 200, session).Body.String() }
+	for _, name := range []string{"alice", "bruno"} {
+		if strings.Contains(view("/review?sub=music"), "New title") {
+			t.Fatal("story queued before three distinct reports")
+		}
+		_, err = s.run(moderate, "report", now, name, story.ID, 3, false, "spam", 1)
+		must(t, err)
+	}
+	queue := view("/review?sub=music")
+	for _, want := range []string{"1 item to check", "New title", "3 reports", "Spam or advertising × 2", "Scam or phishing × 1", "Moderate story", `value="keep"`} {
+		if !strings.Contains(queue, want) {
+			t.Fatalf("review queue missing %q", want)
+		}
+	}
+	if strings.Contains(queue, "elena") || !strings.Contains(view("/review?id="+id), "Scam or phishing × 1") {
+		t.Fatal("moderators should see reason counts without reporter identities")
+	}
+	refused(t, reader.decide(url.Values{"decision": {"keep"}, "id": {id}}))
+	must(t, mod.decide(url.Values{"decision": {"keep"}, "id": {id}}))
+	if !strings.Contains(view("/review?sub=music"), "No items to check") {
+		t.Fatal("kept story still queued")
+	}
+	must(t, reader.vote(f)) // Keep must not let an earlier reporter pay again.
+	balance(t, s, "elena", 41)
+	got, err := s.get(story.ID, "elena")
+	must(t, err)
+	if got.Status != "live" || got.Score != 0 || got.Reports != 0 || !got.Reported {
+		t.Fatal("Keep changed visibility, score or report state")
+	}
+	log := getPage(t, mod.app, "/modlog?sub=music", 200, nil).Body.String()
+	if !strings.Contains(log, `kept <a href="/item/`+id+`">story #`+id+`</a> visible`) ||
+		strings.Contains(log, "elena") || strings.Contains(log, "phishing") {
+		t.Fatal("public story decision incorrect or exposed report details")
 	}
 }
 

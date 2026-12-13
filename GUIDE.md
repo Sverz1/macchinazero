@@ -70,7 +70,7 @@ site-wide privileges.
 The founder command creates a new account once. Store its printed access key in
 a password manager. There is no email recovery. The server never prints login
 keys. A signed-in user can replace a key using the current key. This revokes all
-previous sessions. Log in at /login and check reported comments at /review.
+previous sessions. Log in at /login and check reported stories and comments at /review.
 
 Sign-in persists across browser restarts. A successful signed-in HTML page
 view after at least a day renews the browser cookie and Redis record for up
@@ -547,16 +547,19 @@ On first startup the app builds the direct reply history, upgrades old unread
 sets and removes obsolete entries in batches of 128 comments. Stop older writers before upgrading.
 Keep all processes on the same inbox format.
 
-Report opens a reason picker. Only an explicit confirmation for the displayed
-comment version counts. Cancel sends nothing. Moderators see reason totals
-without reporter names. Each accepted report costs 1 streetcred. Three distinct members
-reporting a comment put it in **To check** at /review. A header bar links
-moderators to pending comments in the communities they moderate. Site
-founders see the combined queue. Set `-reports N` to
-choose a different threshold. Authors cannot report their own comments. A
-member can file 10 distinct reports per UTC day. Keeping a comment clears its
-count. The same reporters can report a new version after an edit. Editing
-never clears a pending report or lets one person count twice.
+Report opens a reason picker on stories and comments. Only an explicit
+confirmation for the displayed version counts. Cancel sends nothing.
+Moderators see reason totals without reporter names. Each accepted report
+costs 1 streetcred. The limit of 10 reports per member per UTC day covers
+stories and comments together.
+
+Reports from three different members put a story or comment in **To check**
+at /review. A header bar links moderators to their communities’ pending
+items. Site founders see the combined queue. Set `-reports N` to choose
+a different threshold. Authors cannot report their own signed posts.
+Keeping an item clears its count. The same reporters can report a new
+version after an edit. Editing never clears a pending report or lets one
+person count twice.
 
 Moderators can also act directly from any discussion. Hiding a comment
 preserves the branch and hides its text, including parent previews. Removing
@@ -600,11 +603,12 @@ feed history. Both decisions appear in the same community’s log.
 
 ### Optional moderation model
 
-To label reported comments, set MZ_MOD_URL to the full chat-completions
-endpoint, MZ_MOD_MODEL to the model name and optionally MZ_MOD_KEY to a
-bearer token. Use HTTPS or loopback. The endpoint receives reported comment
-text. Check the provider’s retention policy before enabling it. Model labels
-are advisory. Only a moderator can hide content or dismiss a report.
+To label reported stories and comments, set MZ_MOD_URL to the full
+chat-completions endpoint, MZ_MOD_MODEL to the model name and optionally
+MZ_MOD_KEY to a bearer token. Use HTTPS or loopback. The endpoint receives
+the reported text and any story title and URL. Check the provider’s
+retention policy before enabling it. Model labels are advisory. Only a
+moderator can hide content or dismiss a report.
 
 ### Anonymous posting
 
