@@ -56,7 +56,7 @@
   {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your balance limits.</p>{{end}}
   {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
   <p class="inline"><a href="/saved">Saved</a> <a href="/replies">Replies</a> <a href="/activity">Your posts</a>
-    {{if .User.Reviewer}}<a href="/review">To check</a>
+    {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
     <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Moderators</a>{{end}}</p>
   {{template "profile-settings" .}}
   {{if .PrivacyOperator}}<p><a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a></p>{{end}}

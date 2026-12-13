@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -184,6 +185,82 @@ func TestModeratorScope(t *testing.T) {
 	must(t, err)
 	refused(t, q.decide(url.Values{"decision": {"remove"}, "id": {num(main.ID)}}))
 	getPage(t, q.app, "/review", 404, session)
+}
+
+func TestReviewAlert(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	login := func(name, secret string) *http.Cookie {
+		t.Helper()
+		q := authorRequest(t, s, name, now)
+		must(t, q.login(name, secret))
+		return q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	}
+	_, err := s.do("HSET", s.prefix+"u:david", "mod:", 1, "mod:music", 1)
+	must(t, err)
+	local := login("david", key)
+	reader := login("elena", key)
+	admin := login("reviewer", founder(t, s, "reviewer"))
+	q := authorRequest(t, s, "operator", now)
+	page := func(session *http.Cookie, path, url, count string) string {
+		t.Helper()
+		body := getPage(t, q.app, path, 200, session).Body.String()
+		header, _, _ := strings.Cut(body, "</header>")
+		const alert = `class="review-alert"`
+		if url == "" {
+			if strings.Contains(header, alert) {
+				t.Fatalf("unexpected review alert on %s", path)
+			}
+		} else if !strings.Contains(header, alert+` href="`+url+`"`) || !strings.Contains(header, count+" to check") {
+			t.Fatalf("missing %q alert linking to %s on %s", count, url, path)
+		}
+		_, footer, ok := strings.Cut(body, `<footer id="footer">`)
+		footer, _, _ = strings.Cut(footer, "</footer>")
+		if !ok || strings.Contains(footer, "/review") || strings.Contains(footer, "/replies") || strings.Contains(footer, "/saved") {
+			t.Fatal("footer should contain only public links and controls")
+		}
+		return body
+	}
+	report := func(sub string) int64 {
+		t.Helper()
+		story := &item{Sub: sub, content: content{Title: "Story"}}
+		_, err := s.insert(story, "operator", "", "", now)
+		must(t, err)
+		reply := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
+		_, err = s.insert(reply, "operator", "", "", now)
+		must(t, err)
+		for i, who := range []string{"alice", "bruno", "carol"} {
+			_, err = s.run(moderate, "report", now, who, reply.ID, 3, false, "spam")
+			must(t, err)
+			if sub == "music" && i < 2 {
+				page(local, "/", "", "")
+			}
+		}
+		return reply.ID
+	}
+	music := report("music")
+	page(nil, "/", "", "")
+	page(reader, "/", "", "")
+	page(local, "/following", "/review?sub=music", "1 comment")
+	account := page(local, "/account", "/review?sub=music", "1 comment")
+	for _, link := range []string{"/saved", "/replies", "/review?sub=music"} {
+		if !strings.Contains(account, `href="`+link+`"`) {
+			t.Fatalf("missing account link %s", link)
+		}
+	}
+	report("home") // /home is outside David's jurisdiction.
+	main := report("")
+	page(admin, "/", "/review", "3 comments")
+	queue := page(local, "/review?sub=", "/review?sub=", "2 comments")
+	if !strings.Contains(queue, "Home (1)") || !strings.Contains(queue, "/music (1)") {
+		t.Fatal("missing per-community counts in the review queue")
+	}
+	_, err = s.run(moderate, "keep", now, "david", main, "")
+	must(t, err)
+	page(local, "/s/music", "/review?sub=music", "1 comment")
+	_, err = s.run(moderate, "remove", now, "david", music, "")
+	must(t, err)
+	page(local, "/review", "", "")
+	page(admin, "/", "/review", "1 comment")
 }
 
 func TestModeratorBadgesAndRetirement(t *testing.T) {

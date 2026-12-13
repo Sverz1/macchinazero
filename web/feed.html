@@ -10,7 +10,7 @@
   <div class="bar">
     <h1>To check</h1>
     {{if .User.Mod}}<a href="/review">All communities</a>{{if .ScopedReview}}<strong>{{scope .Sub}}</strong>{{end}}
-    {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}</a>{{end}}{{end}}
+    {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}{{with index $.ReviewCounts .}} ({{.}}){{end}}</a>{{end}}{{end}}
     <span>Comments reported by at least {{.Reports}} members. They stay public until hidden.</span>
   </div>
 {{else if eq .Path "/replies"}}

@@ -21,6 +21,9 @@ type page struct {
 	Decisions       []moderationEntry
 	NominationCount int
 	ScopedReview    bool
+	PendingReviews  int
+	ReviewURL       string
+	ReviewCounts    map[string]int
 	Notes           []privateNote
 	RequestCount    int
 	Counts          accountStats

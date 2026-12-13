@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=56">
+<link rel="stylesheet" href="/static/site.css?v=57">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -89,6 +89,12 @@
       {{end}}
     </div>
   </nav>
+  {{if .PendingReviews}}
+  <a class="review-alert" href="{{.ReviewURL}}">
+    <span>{{.PendingReviews}} comment{{if ne .PendingReviews 1}}s{{end}} to check</span>
+    <strong>Review →</strong>
+  </a>
+  {{end}}
 </header>
 <main id="main">
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
@@ -148,13 +154,6 @@
     <a href="/privacy">Privacy</a>
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
   </div>
-  {{if .User}}
-  <div class="footer-account">
-    <a href="/saved">Saved</a>
-    <a href="/replies">Replies</a>
-    {{if .User.Reviewer}}<a href="/review">To check</a>{{end}}
-  </div>
-  {{end}}
   <div class="rss-links">
     <span class="rss">{{template "rss-icon"}} RSS</span>
     <a href="{{$base}}/rss" aria-label="New stories RSS">New</a>

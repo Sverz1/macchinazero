@@ -550,7 +550,9 @@ Keep all processes on the same inbox format.
 Report opens a reason picker. Only an explicit confirmation for the displayed
 comment version counts. Cancel sends nothing. Moderators see reason totals
 without reporter names. Each accepted report costs 1 streetcred. Three distinct members
-reporting a comment put it in **To check** at /review. Set `-reports N` to
+reporting a comment put it in **To check** at /review. A header bar links
+moderators to pending comments in the communities they moderate. Site
+founders see the combined queue. Set `-reports N` to
 choose a different threshold. Authors cannot report their own comments. A
 member can file 10 distinct reports per UTC day. Keeping a comment clears its
 count. The same reporters can report a new version after an edit. Editing
