@@ -225,6 +225,11 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.Method != "POST" && r.URL.Path == "/robots.txt" {
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte("User-agent: *\nAllow: /\n"))
+		return
+	}
 	if r.Method != "POST" && r.URL.Path == "/favicon.ico" {
 		h.Set("Content-Type", "image/x-icon")
 		h.Set("Cache-Control", "public, max-age=3600")
@@ -238,7 +243,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "app.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"site.webmanifest", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
-			"maskable.png", "monochrome.png", "rss.png":
+			"maskable.png", "monochrome.png", "rss.png", "social.png":
 			b, _ := files.ReadFile("web/" + name)
 			h.Set("Cache-Control", "public, max-age=3600")
 			if name == "site.webmanifest" {
@@ -286,6 +291,9 @@ func (q *request) handle() error {
 	// router and guest cache see the decoded path.
 	if strings.HasPrefix(path, "/item/") && r.URL.EscapedPath() != path {
 		return missing()
+	}
+	if r.Method != "POST" && strings.HasPrefix(path, "/card/") {
+		return q.card()
 	}
 	if r.Method != "POST" && isRSS(path) {
 		return q.rss()

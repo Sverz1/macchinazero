@@ -361,11 +361,52 @@ def icons():
                     continue
                 if mono:
                     # Launchers tint the alpha channel. Cut out the screen and keys.
-                    if color == "242242" or (color == "1d183d" and 3 <= x <= 22 and y >= 14 and y % 2 == 0 and y < 22):
+                    if color == "242242" or (color == "1d183d" and 3 <= x <= 22 and y in (14, 16, 18, 20)):
                         continue
                     color = "ffffff"
                 tile.rect(left + x * scale, top + y * scale, scale, scale, color)
         yield name + ".png", png(tile)
+
+
+def social(sky):
+    # A 400 x 210 scene at 3x gives a 1200 x 630 social image.
+    bg = Canvas(400, 210)
+    rng = random.Random(256)
+    for y, color in [(0, "191638"), (16, NAVY), (51, "262055"), (99, "2b2564"),
+                     (130, "302970"), (148, "342c7a"), (157, "372f81")]:
+        bg.rect(0, y, 400, 210, color)
+        for x in range(y % 2, 400, 2):
+            bg.dot(x, y - 1, color)
+    for y, row in enumerate(sky.rows):
+        bg.rows[y + 158] = row[-400:]
+    for _ in range(150):
+        x, y = rng.randrange(400), rng.randrange(158)
+        bg.dot(x, y, "55498e" if 25 < x < 375 else "afa4e5")
+    background = [row[:] for row in bg.rows]
+    for x, y in [(15, 92), (382, 45), (122, 32), (320, 147), (54, 60), (260, 74),
+                 (364, 112), (89, 143), (177, 19), (312, 22)]:
+        bg.rect(x - 1, y, 3, 1, "9385d5")
+        bg.rect(x, y - 1, 1, 3, "9385d5")
+        bg.dot(x, y, LIGHT)
+
+    def paste(image, x, y, scale):
+        for j, row in enumerate(image.rows):
+            for i, pixel in enumerate(row):
+                if pixel:
+                    bg.rect(x + i * scale, y + j * scale, scale, scale, pixel)
+
+    paste(computer(), 161, 21, 3)
+    paste(logo(), 28, 106, 4)
+    yield "social.png", png(bg, 3)
+    bg.rows = background
+    # Leave the lettering area free of bright stars.
+    for x, y in [(12, 88), (382, 46), (170, 8), (263, 28), (149, 154), (312, 153)]:
+        bg.rect(x - 1, y, 3, 1, "9385d5")
+        bg.rect(x, y - 1, 1, 3, "9385d5")
+        bg.dot(x, y, LIGHT)
+    paste(computer(), 22, 16, 1)
+    paste(logo(), 55, 20, 2)
+    yield "card.png", png(bg)
 
 
 def main():
@@ -375,7 +416,7 @@ def main():
     sky, _ = scene(static=True)
     for name, data in [("sky.svg", sky.svg(stretch=True)), ("landscape.js", landscape()),
                        ("logo.svg", logo().svg()), ("computer.svg", computer().svg()),
-                       *icons()]:
+                       *icons(), *social(sky)]:
         path = WEB / name
         if args.check:
             if not path.exists() or path.read_bytes() != data:
