@@ -28,7 +28,7 @@ if op == 'register' or op == 'founder' then
         -- live for 15 minutes. Cover even the last second of both windows.
         if not call('SET',p..'signup:'..ARGV[6],1,'NX','EX',1801) then return '!This proof was already used.' end
         -- A retired name must never inherit its previous owner's history.
-        call('DEL',p..'ledger:'..name)
+        call('DEL',p..'transactions:'..name)
         call('INCR',net)
         call('EXPIRE',net,3600)
         -- Claim a welcome gift only after all signup checks pass. Redis
@@ -50,7 +50,7 @@ if op == 'register' or op == 'founder' then
             call('HSET',key,'balance',0)
         end
     else
-        call('DEL',p..'ledger:'..name)
+        call('DEL',p..'transactions:'..name)
         change(p,now,name,4096,'founder')
         call('HSET',key,'mod',1,'founder',1)
         call('ZADD',p..'site-founders',now,name)

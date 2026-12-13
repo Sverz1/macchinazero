@@ -7,9 +7,16 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-const ledgerLimit = 100
+const (
+	ledgerLimit    = 1000
+	ledgerPageSize = 50
+)
 
-var spentUpgrade = script("spent_upgrade", "ledger")
+var (
+	ledgerUpgrade = script("ledger_upgrade")
+	ledgerPage    = script("ledger_page")
+	spentUpgrade  = script("spent_upgrade", "ledger")
+)
 
 type transaction struct {
 	Time, Amount, Balance int64
@@ -30,10 +37,40 @@ var transactionNames = map[string]string{
 // Read only the signed-in member's ledger. Resolve item references against
 // current metadata so merged comments move and removed content loses its link.
 func (p *page) loadTransactions(limit int) error {
-	rows, err := redis.Strings(p.do("ZREVRANGE", p.prefix+"ledger:"+p.User.Name, 0, limit-1))
+	rows, err := redis.Strings(p.do("LRANGE", p.prefix+"transactions:"+p.User.Name, 0, limit-1))
 	if err != nil {
 		return err
 	}
+	return p.decodeTransactions(rows)
+}
+
+func (p *page) transactionPage(first int64) error {
+	c := p.primary.Get()
+	values, err := redis.Values(ledgerPage.Do(c, p.prefix, p.User.Name, first, ledgerPageSize))
+	c.Close()
+	if err != nil {
+		return err
+	}
+	var offset int64
+	var rows []string
+	if _, err = redis.Scan(values, &offset, &rows); err != nil {
+		return err
+	}
+	if offset > 0 {
+		p.Prev = p.Path
+		if offset > ledgerPageSize && len(rows) > 0 {
+			p.Prev += "?from=" + num(first+ledgerPageSize)
+		}
+	}
+	if len(rows) > ledgerPageSize {
+		seq, _, _ := strings.Cut(rows[ledgerPageSize], ":")
+		p.Next = p.Path + "?from=" + seq
+		rows = rows[:ledgerPageSize]
+	}
+	return p.decodeTransactions(rows)
+}
+
+func (p *page) decodeTransactions(rows []string) error {
 	var ids []int64
 	var indexes []int
 	for _, raw := range rows {

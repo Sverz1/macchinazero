@@ -203,6 +203,10 @@ func (s *store) replayRetirements(r io.Reader) error {
 			break
 		}
 	}
+	// Retirement can refund holds and redact transfers in other ledgers.
+	if err := s.upgrade(ledgerUpgrade); err != nil {
+		return err
+	}
 	now := time.Now().Unix()
 	for i, id := range ids {
 		if i < len(current) {

@@ -169,7 +169,7 @@ func TestAccountErasure(t *testing.T) {
 	if strings.Contains(getPage(t, q.app, "/s/design", 200, nil).Body.String(), "/u/alice") {
 		t.Fatal("founder still linked")
 	}
-	for _, k := range []string{"u:alice", "sessions:alice", "alerts:alice", "direct:alice", "direct:bob", "ledger:alice", "saved:alice", "backup:chat:alice", "tg:owner:chat", "tg:recover:alice", "pins", "word:obscure", "founders:music", "erasing", "erase:alice", "due", "by:alice", "i:2:votes", "i:4:reactions"} {
+	for _, k := range []string{"u:alice", "sessions:alice", "alerts:alice", "direct:alice", "direct:bob", "transactions:alice", "saved:alice", "backup:chat:alice", "tg:owner:chat", "tg:recover:alice", "pins", "word:obscure", "founders:music", "erasing", "erase:alice", "due", "by:alice", "i:2:votes", "i:4:reactions"} {
 		exists, err := redis.Bool(s.do("EXISTS", s.prefix+k))
 		must(t, err)
 		if exists {
@@ -181,7 +181,7 @@ func TestAccountErasure(t *testing.T) {
 	if bob.Balance != 4096-1-8+1 || bob.Held != 0 {
 		t.Errorf("other member's funds: %+v", bob.Balance)
 	}
-	ledger, err := redis.Strings(s.do("ZRANGE", s.prefix+"ledger:bob", 0, -1))
+	ledger, err := redis.Strings(s.do("LRANGE", s.prefix+"transactions:bob", 0, -1))
 	must(t, err)
 	if strings.Contains(strings.Join(ledger, " "), "alice") || !strings.Contains(strings.Join(ledger, " "), "[deleted]") {
 		t.Fatal("transfer was not redacted")

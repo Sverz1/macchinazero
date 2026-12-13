@@ -13,13 +13,13 @@ end
 -- References are IDs, public names or empty. Never store text, keys or passes.
 local function change(p, now, user, amount, reason, ref)
     local call = redis.call
-    local account, history = p..'u:'..user, p..'ledger:'..user
+    local account, history = p..'u:'..user, p..'transactions:'..user
     local balance = call('HINCRBY',account,'balance',amount)
     local spent = spentAmount(amount,reason)
     if spent > 0 then call('HINCRBY',account,'spent',spent) end
     local seq = call('HINCRBY',account,'tx',1)
     local row = table.concat({seq,now,amount,balance,reason,ref or ''},':')
-    call('ZADD',history,seq,row)
-    call('ZREMRANGEBYRANK',history,0,-ledgerLimit-1)
+    call('LPUSH',history,row)
+    call('LTRIM',history,0,ledgerLimit-1)
     return balance
 end

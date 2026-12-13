@@ -111,8 +111,9 @@
   {{else if eq .View "account"}}{{template "account" .}}
   {{else if eq .View "streetcred"}}
     <p><a href="/account">Account</a> · Available <strong>{{.User.Balance}} {{template "coin"}}</strong>{{if .User.Held}} · {{.User.Held}} held{{end}}</p>
-    <p>Only you can see your last 100 transactions. A hold reduces your available balance immediately. Opening the community spends that hold without charging you again.</p>
+    <p>Only you can see your last 1,000 transactions. A hold reduces your available balance immediately. Opening the community spends that hold without charging you again.</p>
     {{template "transactions" .}}
+    {{template "pager" .}}
     <p><a href="/about#streetcred">How streetcred works</a></p>
   {{else if eq .View "pass"}}{{template "secret" .}}
   {{else}}{{template "access" .}}{{end}}

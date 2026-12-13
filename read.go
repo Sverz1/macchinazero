@@ -215,8 +215,12 @@ func (q *request) read(path string) error {
 			}
 		case "/account/streetcred":
 			p.View, p.Title = "streetcred", "Streetcred history"
-			if err := p.loadTransactions(ledgerLimit); err != nil {
+			if err := p.transactionPage(number(args.Get("from"))); err != nil {
 				return err
+			}
+			if p.Prev != "" && len(p.Transactions) == 0 {
+				// All entries on a bookmarked page have since aged out.
+				return q.redirect(path)
 			}
 		case "/activity":
 			p.Title, key = "Your posts", "by:"+q.viewer()

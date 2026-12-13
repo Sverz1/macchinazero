@@ -18,10 +18,12 @@ local function receipts(name)
     local account = p..'u:'..name
     local created = tonumber(call('HGET',account,'created'))
     if not created or call('HEXISTS',account,'spent') == 1 then return end
-    local rows = call('ZRANGE',p..'ledger:'..name,0,ledgerLimit-1)
+    local rows = call('LRANGE',p..'transactions:'..name,0,ledgerLimit-1)
     local spent, votes = 0, {}
     local complete = since and created > since and #rows == tonumber(call('HGET',account,'tx') or 0)
-    for _,row in ipairs(rows) do
+    -- Process pending votes before their refunds, oldest first.
+    for i=#rows,1,-1 do
+        local row = rows[i]
         local seq, stamp, amount, reason, ref = string.match(row,'^(%d+):(%d+):([%-0-9]+):%d+:([a-z]+):(.*)$')
         since = math.min(since or math.huge,tonumber(stamp))
         if seq == '1' and (reason == 'welcome' or reason == 'founder') then complete = true end
@@ -55,7 +57,7 @@ local function recover(name, stamp, reason, ref, amount)
     local account = p..'u:'..name
     if not call('HGET',account,'spent_partial') then return end
     if stamp < tonumber(call('HGET',account,'created')) then return end
-    for _,row in ipairs(call('ZRANGE',p..'ledger:'..name,0,ledgerLimit-1)) do
+    for _,row in ipairs(call('LRANGE',p..'transactions:'..name,0,ledgerLimit-1)) do
         local kind, id = string.match(row,':([a-z]+):([^:]*)$')
         if reason == kind and ref == id then return end
     end

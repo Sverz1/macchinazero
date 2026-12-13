@@ -44,10 +44,7 @@ for _,sub in ipairs(subs) do
     local key = p..'founders:'..sub
     local pos = call('LPOS',key,name)
     if pos then
-        local members = call('LRANGE',key,0,-1)
-        members[pos+1] = '[deleted]'
-        call('DEL',key)
-        call('RPUSH',key,unpack(members))
+        call('LSET',key,pos,'[deleted]')
     end
 end
 call('HSET',job,'subs',offset+#subs)
@@ -56,14 +53,23 @@ if #subs == 32 then return 'more' end
 -- No new transfer can refer to this account. Walk by member sequence,
 -- so simultaneous departures cannot shift an offset past a ledger.
 local members = call('ZRANGEBYSCORE',p..'members','('..get('member'),'+inf','WITHSCORES','LIMIT',0,8)
+local budget = 1000
 for i=1,#members,2 do
     local other = members[i]
-    local key = p..'ledger:'..other
-    for _,row in ipairs(call('ZRANGE',key,0,-1)) do
-        local seq,kind,ref = string.match(row,'^(%d+):%d+:[%-0-9]+:%d+:([a-z]+):(.+)$')
+    local key = p..'transactions:'..other
+    -- Finish each list in a single batch so new payments cannot
+    -- shift a transfer past a saved position between calls.
+    local count = call('LLEN',key)
+    if count > budget and i > 1 then
+        call('HSET',job,'member',members[i-1])
+        return 'more'
+    end
+    budget = budget - count
+    local rows = call('LRANGE',key,0,-1)
+    for j,row in ipairs(rows) do
+        local kind,ref = string.match(row,'^%d+:%d+:[%-0-9]+:%d+:([a-z]+):(.+)$')
         if (kind == 'sent' or kind == 'received') and ref == name then
-            call('ZREM',key,row)
-            call('ZADD',key,seq,(string.gsub(row,':[^:]+$',':[deleted]')))
+            call('LSET',key,j-1,(string.gsub(row,':[^:]+$',':[deleted]')))
         end
     end
     for day=math.floor(now/86400)-1,math.floor(now/86400) do

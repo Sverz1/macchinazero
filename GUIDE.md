@@ -201,14 +201,14 @@ hosting elsewhere.
 ### Export and permanent deletion
 
 The JSON export uses a dedicated POST and requires the current key. It
-contains profile and settings, account and reading counters, the last 100
+contains profile and settings, account and reading counters, the last 1,000
 streetcred entries, subscriptions, bookmark and unread IDs and the member's
 published contributions. It excludes credentials and recovery identifiers.
 
 Before upgrading an existing deployment, index all legacy account keys with
 `macchinazero -index-members`. Supply one Redis key per line from a privileged
 SCAN of `mz:u:*` on stdin. The operation is safe to repeat. Stop older
-writers or repeat after the upgrade. The app itself needs no SCAN privilege.
+writers before indexing and keep them stopped until upgrades finish. The app itself needs no SCAN privilege.
 New accounts receive a sequence number at registration.
 
 Deletion requires the current key and a ten-minute confirmation bound to
@@ -270,17 +270,26 @@ instances, since the multi-key scripts are not Redis Cluster scripts.
 ### Private streetcred history
 
 The account page shows the three most recent changes. Open
-`/account/streetcred` for the latest 100. The balance column tracks available
-streetcred after each change. A proposal hold reduces it immediately.
+`/account/streetcred` for the latest 1,000, in pages of 50. The balance column
+tracks available streetcred after each change. A proposal hold reduces it immediately.
 Opening the community consumes that hold with zero further debit. Cancelling,
 withdrawing or expiring a proposal returns the held amount.
 
-The Lua script changing a balance appends the actual signed amount, resulting
-balance, time, reason and a short reference to a per-account sorted set.
+The Lua script changing a balance prepends the actual signed amount, resulting
+balance, time, reason and a short reference to a capped Redis list per account.
 A sequence orders changes within one second. Upvote rewards omit the voter.
 The purchase of an anonymous pass has no reference to its redemption.
 History starts at rollout. Direct administrative edits outside the app
 bypass this log. Keep it private when handling backups or retiring accounts.
+
+When upgrading from sorted sets, verify a fresh backup and the member
+index first. Grant the app LPUSH, LTRIM and LSET on its own keys. With old
+writers stopped, startup copies up to 100 existing receipts per member in
+batches of eight, checks each sequence and compares each row byte for byte.
+Only then does a second pass remove the old sets. Both passes resume from
+`upgrade:ledger`. Earlier discarded receipts cannot be recovered. The list
+grows to 1,000 as new transactions arrive. After conversion, never start a
+sorted-set writer on the new database. Fix forward once writes resume.
 
 ### Public spending total
 
@@ -293,7 +302,7 @@ doesn't undo its cost. Loading a profile never reads transaction history.
 On the first upgrade, stop all old writers before starting the new binary.
 The startup migration processes members, opened communities and item metadata
 in batches and resumes from a Redis cursor. It matches surviving charges to
-the latest 100 receipts by action and reference, including records from
+retained receipts by action and reference, including records from
 before the ledger existed. For sites with at most 4,096 accounts issued, it
 also checks surviving vote hashes on live items. This bounds the size of
 each hash read. Expired votes and some older charges can be impossible to

@@ -141,6 +141,9 @@ func main() {
 		}
 		return
 	}
+	if err := db.upgrade(ledgerUpgrade); err != nil {
+		log.Fatal(err)
+	}
 	if *founder != "" {
 		key, err := db.createFounder(strings.ToLower(*founder))
 		if err != nil {

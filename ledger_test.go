@@ -1,7 +1,9 @@
 package main
 
 import (
+	"maps"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -99,7 +101,7 @@ func TestStreetcredTransfersAndHolds(t *testing.T) {
 	now := time.Now().Unix()
 	founder(t, s, "sender")
 	// The operator retired a previous account with this name.
-	_, err := s.do("ZADD", s.prefix+"ledger:member", 1, "1:123:42:42:welcome:")
+	_, err := s.do("LPUSH", s.prefix+"transactions:member", "1:123:42:42:welcome:")
 	must(t, err)
 	_, err = s.run(accounts, "register", now, "member", digest(token()), token(), "network", "network", 192)
 	must(t, err)
@@ -160,7 +162,7 @@ func TestHistoryRetentionAndAnonymousPass(t *testing.T) {
 	must(t, err)
 	_, err = s.insert(&item{Author: "ghost-123", content: content{Title: "Anonymous"}}, "", "", token(), now)
 	must(t, err)
-	n, err := redis.Int(s.do("ZCARD", s.prefix+"ledger:writer"))
+	n, err := redis.Int(s.do("LLEN", s.prefix+"transactions:writer"))
 	must(t, err)
 	got := history(t, q)
 	checkSpent(t, s, "writer", 4+ledgerLimit+1+12, false)
@@ -174,7 +176,7 @@ func TestHistoryRetentionAndAnonymousPass(t *testing.T) {
 	}
 	must(t, q.login("writer", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
-	for path, want := range map[string]int{"/account": 3, "/account/streetcred": ledgerLimit} {
+	for path, want := range map[string]int{"/account": 3, "/account/streetcred": ledgerPageSize} {
 		body := getPage(t, q.app, path, 200, session).Body.String()
 		if strings.Count(body, "<tr>") != want+1 {
 			t.Fatalf("incorrect row count on %s", path)
@@ -207,7 +209,7 @@ func TestSpentUpgrade(t *testing.T) {
 	run(communities, "propose", now, "voter", "cats", 1)
 	run(communities, "back", now, "reader", "cats")
 	// The voter and author predate the ledger. The reader has all receipts.
-	_, err = s.do("DEL", s.prefix+"ledger:voter", s.prefix+"ledger:writer")
+	_, err = s.do("DEL", s.prefix+"transactions:voter", s.prefix+"transactions:writer")
 	must(t, err)
 	next := func() int64 {
 		t.Helper()
@@ -246,4 +248,102 @@ func TestSpentUpgrade(t *testing.T) {
 	must(t, s.upgrade(spentUpgrade))
 	checkSpent(t, s, "voter", 3+8+2+2, true)
 	checkSpent(t, s, "writer", 4+3, true)
+}
+
+func TestLedgerUpgrade(t *testing.T) {
+	s := testStore(t)
+	run := func(cmd string, args ...any) {
+		t.Helper()
+		_, err := s.do(cmd, args...)
+		must(t, err)
+	}
+	// A full old ledger whose first receipts were already trimmed. The
+	// other members include one with no history and span two batches.
+	for i := 1; i <= 9; i++ {
+		name := "member" + num(int64(i))
+		run("ZADD", s.prefix+"members", i, name)
+		run("HSET", s.prefix+"u:"+name, "tx", 0, "balance", 42, "held", 8, "spent", 11)
+	}
+	u, old, list := s.prefix+"u:member1", s.prefix+"ledger:member1", s.prefix+"transactions:member1"
+	run("HSET", u, "tx", 311)
+	for i := int64(212); i <= 311; i++ {
+		run("ZADD", old, i, num(i)+":123:1:42:received:alice")
+	}
+	want, err := redis.Strings(s.do("ZREVRANGE", old, 0, -1))
+	must(t, err)
+	before, err := redis.StringMap(s.do("HGETALL", u))
+	must(t, err)
+	run("HSET", s.prefix+"u:member9", "tx", 1)
+	run("ZADD", s.prefix+"ledger:member9", 1, "1:123:42:42:welcome:")
+	cursor, err := s.run(ledgerUpgrade)
+	must(t, err)
+	if cursor != "copy:8" {
+		t.Fatal(cursor)
+	}
+	// A conflict during verification must leave all sources untouched.
+	conflict := s.prefix + "transactions:member9"
+	run("RPUSH", conflict, "different")
+	if err := s.upgrade(ledgerUpgrade); err == nil {
+		t.Fatal("mismatched copy accepted")
+	}
+	count, err := redis.Int(s.do("ZCARD", old))
+	must(t, err)
+	if count != 100 {
+		t.Fatal("premature deletion")
+	}
+	run("DEL", conflict)
+	// Simulate retrying the first batch after a lost checkpoint.
+	run("DEL", s.prefix+"upgrade:ledger")
+	for _, step := range []string{"copy:8", "clean:0", "clean:8"} {
+		cursor, err = s.run(ledgerUpgrade)
+		must(t, err)
+		if cursor != step {
+			t.Fatalf("got %s want %s", cursor, step)
+		}
+	}
+	must(t, s.upgrade(ledgerUpgrade))
+	must(t, s.upgrade(ledgerUpgrade))
+	n, err := redis.Int(s.do("EXISTS", old, s.prefix+"ledger:member9", s.prefix+"transactions:member2", s.prefix+"upgrade:ledger:probe"))
+	must(t, err)
+	got, err := redis.Strings(s.do("LRANGE", list, 0, -1))
+	must(t, err)
+	after, err := redis.StringMap(s.do("HGETALL", u))
+	must(t, err)
+	if n != 0 || !slices.Equal(got, want) || !maps.Equal(before, after) {
+		t.Fatal("wrong keys, receipt order or account counters after migration")
+	}
+}
+
+func TestLedgerPagination(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "writer", now)
+	story := &item{content: content{Title: "Story"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	reply := func() {
+		_, err := s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}, "writer", "", "", now)
+		must(t, err)
+	}
+	for range 98 {
+		reply()
+	}
+	const path = "/account/streetcred"
+	pageAt := func(first int64) *page {
+		p := &page{request: q, Path: path}
+		must(t, p.transactionPage(first))
+		return p
+	}
+	first := pageAt(0)
+	if first.Next != path+"?from=50" || first.Prev != "" || len(first.Transactions) != 50 {
+		t.Fatal("incorrect first page")
+	}
+	reply()
+	second := pageAt(50)
+	if second.Next != "" || second.Prev != path+"?from=100" || len(second.Transactions) != 50 ||
+		first.Transactions[49].Balance+1 != second.Transactions[0].Balance ||
+		second.Transactions[49].Amount != 4096 || !slices.Equal(first.Transactions, pageAt(100).Transactions) {
+		t.Fatal("a concurrent charge shifted history between pages")
+	}
 }
