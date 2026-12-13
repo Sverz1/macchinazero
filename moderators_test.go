@@ -136,7 +136,7 @@ func TestModeratorScope(t *testing.T) {
 		must(t, err)
 	}
 	// The initial queue upgrade preserves report order and separates Home
-	// from an actual community named #home.
+	// from an actual community named /home.
 	_, err := s.do("DEL", s.prefix+"check:", s.prefix+"check:music")
 	must(t, err)
 	must(t, s.upgrade(reviewUpgrade))

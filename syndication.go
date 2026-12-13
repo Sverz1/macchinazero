@@ -30,9 +30,9 @@ func (p *page) Feeds() []alternate {
 		if p.Sub != "" {
 			base := p.origin + "/s/" + p.Sub
 			return []alternate{
-				{"#" + p.Sub + " · New", base + "/rss"},
-				{"#" + p.Sub + " · Top", base + "/top/rss"},
-				{"#" + p.Sub + " · Comments", base + "/comments/rss"},
+				{communityLabel(p.Sub) + " · New", base + "/rss"},
+				{communityLabel(p.Sub) + " · Top", base + "/top/rss"},
+				{communityLabel(p.Sub) + " · Comments", base + "/comments/rss"},
 			}
 		}
 		return []alternate{
@@ -131,11 +131,11 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 			}
 			switch feed {
 			case "":
-				key, title, pageURL = "new:"+name, "#"+name+" · New stories", "/s/"+name+"?show=new"
+				key, title, pageURL = "new:"+name, communityLabel(name)+" · New stories", "/s/"+name+"?show=new"
 			case "top":
-				key, title, pageURL = "rss:top:"+name, "#"+name+" · Front page", "/s/"+name
+				key, title, pageURL = "rss:top:"+name, communityLabel(name)+" · Front page", "/s/"+name
 			case "comments":
-				key, title, pageURL = "comments:"+name, "#"+name+" · Latest comments", "/s/"+name+"?show=comments"
+				key, title, pageURL = "comments:"+name, communityLabel(name)+" · Latest comments", "/s/"+name+"?show=comments"
 			default:
 				return nil, missing()
 			}
@@ -259,7 +259,7 @@ func (q *request) opml() error {
 	doc := opmlDocument{Version: "2.0", Title: "Macchina Zero · Following"}
 	for _, name := range p.Followed {
 		base := q.origin + "/s/" + name
-		doc.Feeds = append(doc.Feeds, opmlFeed{"rss", "Macchina Zero · #" + name, base + "/rss", base})
+		doc.Feeds = append(doc.Feeds, opmlFeed{"rss", "Macchina Zero · " + communityLabel(name), base + "/rss", base})
 	}
 	data, err := xml.Marshal(doc)
 	if err != nil {

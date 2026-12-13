@@ -69,7 +69,7 @@ func TestPostingCommunity(t *testing.T) {
 	q := authorRequest(t, s, "elena", now)
 	must(t, q.login("elena", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
-	for suffix, destination := range map[string]string{"": "Home", "?sub=home": "#home", "?sub=music": "#music"} {
+	for suffix, destination := range map[string]string{"": "Home", "?sub=home": "/home", "?sub=music": "/music"} {
 		body := getPage(t, q.app, "/submit"+suffix, 200, session).Body.String()
 		if strings.Contains(body, `name="sub"`) || !strings.Contains(body, "Submit to "+destination+"</h1>") ||
 			!strings.Contains(body, `action="/submit`+suffix+`"`) || !strings.Contains(body, `action="/pass`+suffix+`"`) ||

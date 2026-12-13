@@ -11,7 +11,7 @@ type moderationEntry struct {
 	Target     string
 }
 
-// Home uses the empty suffix, distinct from a community named #home.
+// Home uses the empty suffix, distinct from a community named /home.
 func (p *page) moderationLog(n int64) error {
 	p.Sub = p.r.URL.Query().Get("sub")
 	p.View, p.Title = "modlog", "Home moderation log"
@@ -19,7 +19,7 @@ func (p *page) moderationLog(n int64) error {
 		return err
 	}
 	if p.Sub != "" {
-		p.Title = "Moderation log for #" + p.Sub
+		p.Title = "Moderation log for " + communityLabel(p.Sub)
 	}
 	c := p.primary.Get()
 	defer c.Close()

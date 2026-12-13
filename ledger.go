@@ -103,7 +103,7 @@ func (p *page) decodeTransactions(rows []string) error {
 			// item ID without the transaction type.
 			switch f[4] {
 			case "propose", "back", "expired", "cancelled", "withdrawn", "opened":
-				t.Label, t.Link = "#"+ref, "/s/"+ref
+				t.Label, t.Link = communityLabel(ref), "/s/"+ref
 			default:
 				ids = append(ids, number(ref))
 				indexes = append(indexes, len(p.Transactions))

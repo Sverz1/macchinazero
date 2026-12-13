@@ -166,10 +166,7 @@ func (q *request) read(path string) error {
 			return err
 		}
 		p.View, p.Sub = "submit", sub
-		where := "Home"
-		if sub != "" {
-			where = "#" + sub
-		}
+		where := communityLabel(sub)
 		p.Title = "Submit to " + where
 		if path == "/anonymous" {
 			p.Title = "Submit anonymously to " + where

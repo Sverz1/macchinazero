@@ -61,7 +61,7 @@ func (p *page) moderatorPage(args url.Values) error {
 		if p.Proposal != nil {
 			return missing()
 		}
-		p.Title = "Moderators of #" + p.Sub
+		p.Title = "Moderators of " + communityLabel(p.Sub)
 	} else {
 		p.Title = "Home moderators"
 	}

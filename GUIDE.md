@@ -542,7 +542,7 @@ The Redis revision invalidates guest caches across workers.
 ### Pinning a story
 
 Choose **Moderate** on a story, then **Pin to Top** for a Home story or
-**Pin to #name** for a community story. Each feed has one independent
+**Pin to /name** for a community story. Each feed has one independent
 slot. A story can only be pinned in the community where it was posted.
 The form identifies any story being replaced. Use **Unpin** in the same
 place to restore the usual ranking. Pinning is free and leaves votes,

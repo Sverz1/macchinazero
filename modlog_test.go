@@ -94,6 +94,6 @@ func TestStoryDecisionLog(t *testing.T) {
 	count, err := redis.Int(s.do("ZCARD", s.prefix+"modlog:home"))
 	must(t, err)
 	if count != 0 {
-		t.Fatal("Home and #home shared a log")
+		t.Fatal("Home and /home shared a log")
 	}
 }

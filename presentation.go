@@ -23,6 +23,7 @@ var helpers = template.FuncMap{
 	"c64":               func() string { return c64 },
 	"zx":                func() string { return zx },
 	"icon":              icon,
+	"scope":             communityLabel,
 	"body":              body,
 	"codeLanguages":     func() []*codeLanguage { return codeLanguages },
 	"domain": func(raw string) string {
@@ -45,6 +46,14 @@ var helpers = template.FuncMap{
 type row struct {
 	*page
 	Item *item
+}
+
+// Labels follow the community wordmark. Links still use /s/name.
+func communityLabel(sub string) string {
+	if sub == "" {
+		return "Home"
+	}
+	return "/" + sub
 }
 
 // A discussion or an edit page inherits its community from the item.

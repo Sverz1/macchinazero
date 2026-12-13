@@ -48,7 +48,7 @@
 {{define "secret"}}
   <p>Keep this single-use pass safe. Redeem it within 30 calendar days (UTC), even while logged out. To reduce timing clues, wait before posting.</p>
   <div class="stack"><input id="secret" readonly aria-label="Secret" value="{{.Secret}}" autocomplete="off"><button type="button" hidden data-copy>Copy</button></div>
-  <a href="{{.ScopedURL "/anonymous"}}">Post anonymously to {{template "scope" .Sub}} →</a>
+  <a href="{{.ScopedURL "/anonymous"}}">Post anonymously to {{scope .Sub}} →</a>
 {{end}}
 
 {{define "welcome"}}<span>Our first users welcome you to Macchina Zero with a gift of <strong>42 streetcred</strong>. <a href="/about#streetcred">How streetcred works</a></span>{{end}}
@@ -155,7 +155,7 @@
   <label>Title<input name="title" maxlength="140" required></label>
   <label>URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048"></label>
   <label>Text<textarea name="text" rows="6" maxlength="5000"></textarea></label>
-  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{template "scope" .Sub}}</button>{{else}}<button>Post to {{template "scope" .Sub}} for 4 {{template "coin"}}</button>{{end}}
+  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>{{else}}<button>Post to {{scope .Sub}} for 4 {{template "coin"}}</button>{{end}}
 </form>
 {{end}}
 

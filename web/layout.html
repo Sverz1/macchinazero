@@ -51,7 +51,7 @@
     </div>
     <div class="tools">
       <a class="search" href="/search" aria-label="Search recent titles" title="Search recent titles">{{icon "search"}}</a>
-      <a class="submit" title="Submit to {{template "scope" .CurrentSub}}" href="{{.ScopedURL "/submit"}}">{{icon "plus"}} <span>Submit</span></a>
+      <a class="submit" title="Submit to {{scope .CurrentSub}}" href="{{.ScopedURL "/submit"}}">{{icon "plus"}} <span>Submit</span></a>
       {{if .User}}
         {{$inbox := "Replies"}}
         {{if eq .UnreadReplies 1}}{{$inbox = "1 unread reply"}}

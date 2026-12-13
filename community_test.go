@@ -114,12 +114,12 @@ func TestCommunityInvitation(t *testing.T) {
 		view(path, 404)
 	}
 	const path = "/s/fitness"
-	if page := view(path, 200); !strings.Contains(page, "doesn’t exist yet") || !strings.Contains(page, "Log in to propose #fitness") {
+	if page := view(path, 200); !strings.Contains(page, "doesn’t exist yet") || !strings.Contains(page, "Log in to propose /fitness") {
 		t.Fatal("missing invitation")
 	}
 	f := url.Values{"sub": {"fitness"}, "nonce": {q.issue("propose", q.CSRF, now)}}
 	must(t, q.post("/propose", f))
-	if q.w.Header().Get("Location") != path || !strings.Contains(view(path, 200), "Log in to back #fitness") {
+	if q.w.Header().Get("Location") != path || !strings.Contains(view(path, 200), "Log in to back /fitness") {
 		t.Fatal("proposal URL or guest action incorrect")
 	}
 	q.Required = 9 // Existing proposals retain their original target.
@@ -350,7 +350,7 @@ func TestDirectoryOrder(t *testing.T) {
 		must(t, err)
 		return story.ID
 	}
-	post("") // Home and #home are distinct.
+	post("") // Home and /home are distinct.
 	post("home")
 	first, second := post("music"), post("music")
 	_, err := s.insert(&item{Root: first, Parent: first, content: content{Text: "Reply"}}, "operator", "", "", now)

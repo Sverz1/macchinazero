@@ -159,7 +159,7 @@ func (p *page) community(name string) error {
 	if err != nil {
 		return err
 	}
-	p.Title = "#" + name
+	p.Title = communityLabel(name)
 	if len(rows) == 0 {
 		p.View = "unclaimed"
 		p.Proposal = &proposal{request: p.request, Name: name, Required: p.Required}
