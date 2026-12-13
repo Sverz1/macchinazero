@@ -49,6 +49,9 @@ func TestDirectAnonymousReply(t *testing.T) {
 	q := authorRequest(t, s, "elena", now)
 	must(t, q.login("elena", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	if !strings.Contains(getPage(t, q.app, "/submit", 200, session).Body.String(), "Post anonymously for 12") {
+		t.Fatal("missing anonymous story option")
+	}
 	body := getPage(t, q.app, story.Permalink(), 200, session).Body.String()
 	if strings.Count(body, `name="byline" value="anonymous"`) != 2 || strings.Contains(body, "/pass") {
 		t.Fatal("expected a direct option for the story and reply")

@@ -149,14 +149,14 @@
   {{else}}
   <div class="inline post-options">
     <button name="byline" value="named">Post to {{scope .Sub}} for 4 {{template "coin"}}</button>
-    {{template "post-anonymously" .User}}
+    {{template "post-anonymously" .}}
   </div>
   {{end}}
 </form>
 {{end}}
 
 {{define "post-anonymously"}}
-  <button class="secondary" name="byline" value="anonymous"{{if lt .Balance 12}} disabled{{end}}><span>Post anonymously for 12</span> {{template "coin"}}</button>
+  <button class="secondary" name="byline" value="anonymous"{{if lt .User.Balance 12}} disabled{{end}}><span>{{if eq .View "submit"}}Post{{else}}Comment{{end}} anonymously for 12</span> {{template "coin"}}</button>
 {{end}}
 
 {{define "pass-field"}}
@@ -253,7 +253,7 @@
     <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment.</p>
     <p>You can delete a comment posted under your username at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3 id="anonymous">Posting anonymously</h3>
-    <p>Choose <strong>Post anonymously for 12</strong> when submitting a story, comment or reply. The total price is 12 streetcred. The usual posting limits apply.</p>
+    <p>Choose <strong>Post anonymously for 12</strong> for a story or <strong>Comment anonymously for 12</strong> for a comment or reply. Both cost 12 streetcred. The usual posting limits apply.</p>
     <p>Each post gets a fresh random name starting with <code>anonymous-</code>. Your public spending total and post counts stay the same. Your private history shows the charge and the UTC date without a link to the post.</p>
     <p>The server sees your account when you post. The post itself stores only the random name as its author. Timing and your writing can still identify you. <a href="/privacy">Privacy</a></p>
     <p>Anonymous posts stay off your profile. You can’t edit or delete them, earn streetcred from votes or receive replies in your inbox.</p>

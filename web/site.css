@@ -310,13 +310,18 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .c-number {color:var(--voted)}
 .c-string {color:#11694d}
 :root[data-theme=dark] .c-string {color:#82d7b2}
-/* Let the counts take their own line before splitting the action buttons. */
 .comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;color:var(--muted);font-size:13px}
-.comment-actions {display:flex;flex-wrap:wrap;align-items:center;gap:inherit;flex:auto;min-width:0}
-.actions,.actions form {display:contents}
+.actions,.actions form,details.composer {display:contents}
+/* Let the counts take their own line before splitting the action buttons. */
+@container (max-width:400px) {
+  .reaction-counts:has(+ .actions .reaction-picker) {flex-basis:100%}
+}
 /* Count the bookmark's clickable padding toward the gap between icons. */
 .actions .bookmark {width:40px;margin-inline:-12px}
-.comment-controls .composer[open] {flex-basis:100%}
+/* Keep the summary with the controls. Only the editor gets a new row. */
+details.composer:not([open])::details-content {display:none}
+details.composer::details-content {flex-basis:100%;min-width:0}
+details.composer>form,details.composer>.inline {flex-basis:100%;min-width:0}
 .composer {font-size:13px}
 .actions button {padding:6px 0;min-height:34px}
 .actions button:hover,.actions button[aria-pressed=true] {color:var(--active);background:var(--tint)}
@@ -345,7 +350,11 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .reaction-picker summary {justify-content:center;min-width:28px}
   .reaction-options {font-size:10px}
 }
-.composer summary {padding:5px 0;list-style:none}
+.composer summary {position:relative;padding:5px 0;list-style:none}
+/* Reserve the reply price's width so the row doesn't wrap when the label changes. */
+.composer summary .close-reply {display:none;position:absolute;left:0}
+.composer[open] summary>:not(.close-reply) {visibility:hidden}
+.composer[open] summary .close-reply {display:block}
 .stack .post-options {gap:10px 14px;margin:0}
 .post-options button {min-height:42px}
 .post-options button:disabled {cursor:not-allowed}

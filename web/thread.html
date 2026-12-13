@@ -102,16 +102,14 @@
     {{if $live}}
     <div class="comment-controls">
       {{template "reaction-counts" .}}
-      <div class="comment-actions">
-        {{template "actions" .}}
-        {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
-          <details class="composer">
-            <summary><span>Reply for 1</span> {{template "coin"}}</summary>
-            {{if .User}}{{template "compose" .}}
-            {{else}}<div class="inline"><a href="/login?next={{.Item.Link}}">Log in to reply</a></div>{{end}}
-          </details>
-        {{end}}
-      </div>
+      {{template "actions" .}}
+      {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
+        <details class="composer">
+          <summary><span>Reply for 1</span> {{template "coin"}}<span class="close-reply">{{if .User}}Close editor{{else}}Hide prompt{{end}}</span></summary>
+          {{if .User}}{{template "compose" .}}
+          {{else}}<div class="inline"><a href="/login?next={{.Item.Link}}">Log in to reply</a></div>{{end}}
+        </details>
+      {{end}}
     </div>
     {{end}}
   </div>
@@ -129,8 +127,8 @@
   <small data-locked {{if ge .User.Balance 1}}hidden{{end}}>You need 1 streetcred to comment. {{if .DailyLimitReached}}You can earn more after midnight UTC.{{else}}Keep reading to earn it.{{end}}</small>
   <small data-hint {{if lt .User.Balance 1}}hidden{{end}}>{{template "comment-help"}}</small>
   <div class="inline post-options">
-    <button name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Post comment for 1</span> {{template "coin"}}</button>
-    {{template "post-anonymously" .User}}
+    <button name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Comment for 1</span> {{template "coin"}}</button>
+    {{template "post-anonymously" .}}
   </div>
 </form>
 {{end}}

@@ -302,8 +302,13 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	// outside that node and include it in the accessible reply price.
 	if !strings.Contains(page, `data-balance>`+num(q.User.Balance)+`</span> <img class="coin"`) ||
 		!strings.Contains(page, `Reply for 1</span> <img class="coin"`) ||
-		strings.Count(page, `Post comment for 1</span> <img class="coin"`) != 2 || !strings.Contains(page, `Send report for 1 <img class="coin"`) {
+		strings.Count(page, `Comment for 1</span> <img class="coin"`) != 2 ||
+		strings.Count(page, `Comment anonymously for 12</span> <img class="coin"`) != 2 ||
+		!strings.Contains(page, `Send report for 1 <img class="coin"`) {
 		t.Fatal("balance or reply price missing its streetcred icon")
+	}
+	if !strings.Contains(page, `<span class="close-reply">Close editor</span></summary>`) {
+		t.Fatal("reply toggle missing its close label")
 	}
 	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="wtf"`, `value="sad"`} {
 		if !strings.Contains(page, text) {
