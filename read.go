@@ -412,7 +412,7 @@ func (p *page) feed(key string, n int64) error {
 			if err != nil {
 				return err
 			}
-			if it.Status == "live" && p.FreshSeconds(it) > 0 && it.Score >= 0 {
+			if it.Status == "live" && !it.OffTop && p.FreshSeconds(it) > 0 && it.Score >= 0 {
 				p.Fresh = append(p.Fresh, it)
 			}
 		}

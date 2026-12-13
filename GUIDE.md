@@ -558,6 +558,18 @@ A discussion stays open while pinned. Removing the pin
 restores the original deadline, 14 days after publication. Voting on
 each story or comment still closes 14 days after that item was posted.
 
+### Keeping a story off Top
+
+Choose **Moderate → Keep off Top** on a Home or community story. Unpin
+it first if necessary. The story leaves its own Top ranking, Top RSS
+and Just posted. New, Following, search, the discussion and voting keep
+working as usual. Edits and new votes cannot put it back on Top.
+
+Find it again in New or the public moderation log. **Moderate → Allow
+on Top** restores its rank using its original age and current score.
+An existing Top RSS entry keeps its original date and position in the
+feed history. Both decisions appear in the same community’s log.
+
 ### Optional moderation model
 
 To label reported comments, set MZ_MOD_URL to the full chat-completions

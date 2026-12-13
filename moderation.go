@@ -219,18 +219,6 @@ func (q *request) decide(f url.Values) error {
 	if err != nil {
 		return err
 	}
-	op := f.Get("decision")
-	var target int64
-	switch op {
-	case "keep", "remove", "pin", "unpin":
-	case "merge":
-		target, err = parseID(f.Get("target"))
-		if err != nil {
-			return err
-		}
-	default:
-		return bad("Choose a moderation action.")
-	}
 	it, err := q.get(id, "")
 	if err != nil {
 		return err
@@ -238,8 +226,19 @@ func (q *request) decide(f url.Values) error {
 	if it.Status != "live" || !q.User.CanModerate(it.Sub) {
 		return missing()
 	}
-	if op == "pin" || op == "unpin" {
-		return q.changePin(it, f)
+	op := f.Get("decision")
+	var target int64
+	switch op {
+	case "pin", "unpin", "exclude", "restore":
+		return q.changePlacement(it, f)
+	case "keep", "remove":
+	case "merge":
+		target, err = parseID(f.Get("target"))
+		if err != nil {
+			return err
+		}
+	default:
+		return bad("Choose a moderation action.")
 	}
 	// Terms come from the stored title, never from the moderator's browser.
 	_, err = q.run(moderate, op, q.Now, q.viewer(), id, strings.Join(terms(it.Title), " "), target)

@@ -300,3 +300,118 @@ func TestJustPostedAlwaysOpensDiscussion(t *testing.T) {
 		}
 	}
 }
+
+func TestKeepOffTop(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "editor")
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "editor", now)
+	// Publish in decreasing time order. The last story on page one
+	// also has a Just posted shortcut and an existing Top RSS entry.
+	for i := 1; i <= feedSize+1; i++ {
+		_, err := s.insert(&item{content: content{Title: "News " + num(int64(i))}}, "writer", "", "", now-int64(i))
+		must(t, err)
+	}
+	const id = feedSize
+	story, err := s.get(id, "")
+	must(t, err)
+	home := func() string { return getPage(t, q.app, "/", 200, nil).Body.String() }
+	before := readRSS(t, q.app, "/top/rss", feedSize)
+	if before[0].Title != story.Title || !strings.Contains(home(), `data-published="`+num(id)+`"`) {
+		t.Fatal("expected the story in both Top RSS and Just posted")
+	}
+	// A story still on page two has no RSS position to restore.
+	must(t, q.decide(pinForm("exclude", "top", id+1, 0)))
+	if strings.Contains(home(), "News "+num(id+1)) {
+		t.Fatal("excluded page-two story appeared in Just posted")
+	}
+	must(t, q.decide(pinForm("restore", "top", id+1, 0)))
+	if !slices.Equal(readRSS(t, q.app, "/top/rss", feedSize), before) {
+		t.Fatal("restoration published a story that never reached the front page")
+	}
+	_, err = s.run(votes, "up", now, "editor", id)
+	must(t, err)
+	must(t, q.post("/review", pinForm("exclude", "top", id, 0)))
+	html := home()
+	if strings.Contains(html, story.Title) || strings.Count(html, `class="story"`) != feedSize {
+		t.Fatal("Top exclusion left a shortcut, a cached story or a gap")
+	}
+	after := readRSS(t, q.app, "/top/rss", feedSize)
+	if after[0].Title != "News "+num(id+1) || !slices.Equal(after[1:], before[1:]) {
+		t.Fatal("Top RSS did not replace the excluded story with the promoted one")
+	}
+	for _, path := range []string{"/new", "/search?q=news", story.Permalink(), "/rss"} {
+		if !strings.Contains(getPage(t, q.app, path, 200, nil).Body.String(), story.Title) {
+			t.Fatal("story missing from", path)
+		}
+	}
+	_, err = s.insert(&item{Root: id, Parent: id, content: content{Text: "Still open"}}, "editor", "", "", now)
+	must(t, err)
+	_, err = s.run(votes, "settle", now+60)
+	must(t, err)
+	q.Now += 120
+	p := page{request: q}
+	must(t, p.feed("top", 1))
+	if len(p.Items) != feedSize || p.Next != "" || strings.Contains(home(), story.Title) {
+		t.Fatal("vote settlement or rank refresh brought back an excluded story")
+	}
+	must(t, q.decide(pinForm("restore", "top", id, 0)))
+	must(t, p.feed("top", 1))
+	if p.Items[0].ID != id || p.Items[0].Score != 1 || p.Items[0].Time != story.Time || p.Items[0].Count != 1 || p.Next == "" {
+		t.Fatal("restoration lost rank, original age, votes, or discussion")
+	}
+	if got := readRSS(t, q.app, "/top/rss", feedSize+1); !slices.Equal(got[1:], before) {
+		t.Fatal("restoring a story changed its RSS order, date or identity")
+	}
+}
+
+func TestCommunityTopGuards(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	_, err := s.run(changeRole, "nominate", now, "alice", "music", "david", 0)
+	must(t, err)
+	_, err = s.run(changeRole, "approve", now, "bruno", "music", "david", 1)
+	must(t, err)
+	q := authorRequest(t, s, "david", now)
+	for _, sub := range []string{"music", ""} {
+		_, err = s.insert(&item{Sub: sub, content: content{Title: "Concert"}}, "operator", "", "", now)
+		must(t, err)
+	}
+	_, err = s.insert(&item{Root: 1, Parent: 1, content: content{Text: "Reply"}}, "operator", "", "", now)
+	must(t, err)
+	const feed = "top:music"
+	exclude := pinForm("exclude", feed, 1, 0)
+	restore := pinForm("restore", feed, 1, 0)
+	refused(t, q.decide(pinForm("exclude", "top", 2, 0)))
+	refused(t, q.decide(pinForm("exclude", "top", 1, 0)))
+	for _, op := range []string{"exclude", "restore"} {
+		_, err = s.run(moderate, op, now, "david", 3, feed, 0, 0) // Comment.
+		refused(t, err)
+	}
+	must(t, q.decide(pinForm("pin", feed, 1, 0)))
+	refused(t, q.decide(exclude))
+	refused(t, q.decide(pinForm("exclude", feed, 1, 1)))
+	must(t, q.decide(pinForm("unpin", feed, 1, 1)))
+	must(t, q.decide(exclude))
+	refused(t, q.decide(exclude))
+	refused(t, q.decide(pinForm("pin", feed, 1, 0)))
+	_, err = s.run(moderate, "edit", now, "operator", 1, "concert", 0, "Encore", "encore")
+	must(t, err)
+	refused(t, q.decide(restore))
+	restore.Set("version", "1")
+	readRSS(t, q.app, "/s/music/top/rss", 0)
+	readRSS(t, q.app, "/s/music/rss", 1)
+	readRSS(t, q.app, "/top/rss", 1)
+	must(t, q.decide(restore))
+	refused(t, q.decide(restore))
+	readRSS(t, q.app, "/s/music/top/rss", 1)
+	log := getPage(t, q.app, "/modlog?sub=music", 200, nil).Body.String()
+	if strings.Count(log, "off Top") != 1 || strings.Count(log, "back on Top") != 1 ||
+		strings.Contains(getPage(t, q.app, "/modlog", 200, nil).Body.String(), "off Top") {
+		t.Fatal("incorrect scope or duplicate moderation log entries")
+	}
+	_, err = s.run(changeRole, "remove", now, "operator", "music", "david", 2)
+	must(t, err)
+	exclude.Set("version", "1")
+	refused(t, q.decide(exclude)) // Redis must reject the stale moderator session.
+}

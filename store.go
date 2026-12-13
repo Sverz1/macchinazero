@@ -195,6 +195,7 @@ type item struct {
 	Avatar                      string
 	Time, Seq, Version          int64
 	TopAt                       int64
+	OffTop                      bool
 	replacement                 string
 	editedText                  *string
 	HasComments                 bool
@@ -484,6 +485,7 @@ func (s *store) metadata(ids []int64, viewer string) ([]*item, error) {
 		}
 		if it.Story() {
 			it.TopAt = number(m["rss:"+it.topFeed()])
+			it.OffTop = m["off_top"] != ""
 		} else {
 			it.Love, it.Fun = int(number(m["love"])), int(number(m["fun"]))
 			it.Insightful, it.WTF = int(number(m["insightful"])), int(number(m["wtf"]))

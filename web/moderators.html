@@ -12,7 +12,7 @@
   {{if eq .Mode "remove"}}
     <p>Remove <strong>{{.Profile.Name}}</strong> as a moderator of <strong>{{scope .Sub}}</strong>? Their roles elsewhere will stay the same.</p>
   {{else}}
-    <p>Moderators can review reports, hide comments, pin, merge and remove stories in <strong>{{scope .Sub}}</strong> only.</p>
+    <p>Moderators can review reports, hide comments, pin stories, keep them off Top, merge them or remove them in <strong>{{scope .Sub}}</strong> only.</p>
     {{if .Sub}}<p>{{if .Board.CanVote}}Your nomination counts as the first vote. One other original founder must approve.{{else}}Two original founders must approve the nomination.{{end}}</p>{{end}}
   {{end}}
   <form method="post" action="/moderators" class="inline">

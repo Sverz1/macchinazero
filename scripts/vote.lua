@@ -34,7 +34,9 @@ local function adjust(item,id,delta)
     if get(item,'root') == id and visible(item) then
         local posted = tonumber(get(item,'time'))
         local feed = feedKey('top',get(item,'sub'))
-        call('ZADD',p..feed,storyRank(posted,score,now),id)
+        -- Only publication and an explicit moderator restore can add a
+        -- story to Top. A vote can settle after the story was excluded.
+        call('ZADD',p..feed,'XX',storyRank(posted,score,now),id)
         if recordFront(p,feed,id,now) then call('INCR',p..'revision') end
     end
 end

@@ -74,19 +74,23 @@ func (p *page) loadPins(story *item, preview bool) error {
 	return nil
 }
 
-func (q *request) changePin(story *item, f url.Values) error {
+func (q *request) changePlacement(story *item, f url.Values) error {
 	feed := story.topFeed()
-	if f.Get("feed") != feed {
+	if !story.Story() || f.Get("feed") != feed {
 		return bad("Choose the story’s own feed.")
 	}
-	next := "/"
-	if story.Sub != "" {
-		next = "/s/" + story.Sub
-	}
-	_, err := q.run(moderate, f.Get("decision"), q.Now, q.viewer(), story.ID,
+	op := f.Get("decision")
+	_, err := q.run(moderate, op, q.Now, q.viewer(), story.ID,
 		feed, f.Get("previous"), f.Get("version"))
 	if err != nil {
 		return err
 	}
-	return q.redirect(next)
+	// A story may be several pages down even after it rejoins the ranking.
+	if op == "exclude" || op == "restore" {
+		return q.redirect("/review?id=" + num(story.ID))
+	}
+	if story.Sub != "" {
+		return q.redirect("/s/" + story.Sub)
+	}
+	return q.redirect("/")
 }

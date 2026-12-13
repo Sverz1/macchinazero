@@ -9,6 +9,8 @@
         {{else if eq .Action "hide"}}hid <a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a>
         {{else if eq .Action "pin"}}pinned <a href="/item/{{.ID}}">story #{{.ID}}</a>{{if .Other}}, replacing #{{.Other}}{{end}}
         {{else if eq .Action "unpin"}}unpinned <a href="/item/{{.ID}}">story #{{.ID}}</a>
+        {{else if eq .Action "exclude"}}kept <a href="/item/{{.ID}}">story #{{.ID}}</a> off Top
+        {{else if eq .Action "restore"}}allowed <a href="/item/{{.ID}}">story #{{.ID}}</a> back on Top
         {{else if eq .Action "remove"}}removed story #{{.ID}}
         {{else if eq .Action "merge"}}merged story #{{.ID}} into <a href="/item/{{.Other}}">story #{{.Other}}</a>
         {{else if eq .Action "appoint"}}appointed {{template "log-user" .Target}} as moderator

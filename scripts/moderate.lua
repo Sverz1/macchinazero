@@ -106,26 +106,46 @@ elseif not moderates(account,sub) then
     return '!Moderator access required.'
 end
 
-if op == 'pin' or op == 'unpin' then
-    if root ~= id then return '!Only stories can be pinned.' end
+if op == 'pin' or op == 'unpin' or op == 'exclude' or op == 'restore' then
+    if root ~= id then return '!Only stories can appear on Top.' end
     local pins = p..'pins'
     local feed, previous, version = ARGV[6], ARGV[7], ARGV[8]
     if feed ~= feedKey('top',sub) then
         return '!Choose a feed containing this story.'
     end
-    -- A stale preview cannot displace another moderator's choice or
-    -- promote a title the moderator never saw.
+    -- Only a pinned story can be unpinned, and only an excluded one
+    -- restored. Neither action implicitly changes the other setting.
     local current = call('HGET',pins,feed) or '0'
+    local rssPosition = field('off_top')
+    local excluded = rssPosition ~= false
     if previous ~= current or version ~= (field('version') or '0')
-        or (op == 'unpin') ~= (current == id) then
-        return '!The story or pin changed. Reload the moderation page.'
+        or (op == 'unpin') ~= (current == id)
+        or (op == 'restore') ~= excluded then
+        return '!The story or its placement changed. Reload the moderation page.'
     end
-    if op == 'pin' then
-        call('HSET',pins,feed,id)
+    local top, rss = p..feed, p..'rss:'..feed
+    if op == 'exclude' then
+        -- Remember the original RSS sequence (zero if absent). Keep the
+        -- first-appearance timestamp so a restore never syndicates twice.
+        call('HSET',item,'off_top',call('ZSCORE',rss,id) or 0)
+        call('ZREM',top,id)
+        call('ZREM',rss,id)
+    elseif op == 'restore' then
+        local rank = storyRank(tonumber(field('time')),tonumber(field('score') or 0),now)
+        call('HDEL',item,'off_top')
+        call('ZADD',top,rank,id)
+        if rssPosition ~= '0' then
+            call('ZADD',rss,rssPosition,id)
+            call('ZREMRANGEBYRANK',rss,0,-feedLimit-1)
+        end
     else
-        call('HDEL',pins,feed)
+        if op == 'pin' then
+            call('HSET',pins,feed,id)
+        else
+            call('HDEL',pins,feed)
+        end
+        call('HSET',item,'pin_by',user,'pin_at',now,'pin_action',op,'pin_feed',feed)
     end
-    call('HSET',item,'pin_by',user,'pin_at',now,'pin_action',op,'pin_feed',feed)
     logDecision(p,sub,now,user,op,id,op == 'pin' and current or 0)
     recordFront(p,feed,id,now)
     call('INCR',p..'revision')
