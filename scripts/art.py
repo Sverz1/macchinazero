@@ -5,6 +5,8 @@ import argparse
 import json
 import math
 import random
+import struct
+import zlib
 from itertools import groupby
 from pathlib import Path
 
@@ -249,7 +251,7 @@ def logo():
                     if pixel == "1":
                         canvas.dot(x + i, y + shadow, color)
             x += 1 + len(rows[0])
-    return canvas.svg()
+    return canvas
 
 
 def computer():
@@ -285,7 +287,85 @@ def computer():
         for x, pixel in enumerate(row):
             if pixel != " ":
                 canvas.dot(x, y, colors[pixel])
-    return canvas.svg()
+    return canvas
+
+
+def png(canvas, scale=1):
+    """Integer enlargement keeps the pixel grid aligned at every output size."""
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    colors = {None: bytes(4)}
+    for row in canvas.rows:
+        for color in set(row) - colors.keys():
+            colors[color] = bytes.fromhex(color + "ff") * scale
+    colors[None] *= scale
+    pixels = b"".join((b"\0" + b"".join(colors[c] for c in row)) * scale for row in canvas.rows)
+    header = struct.pack(">IIBBBBB", canvas.width * scale, canvas.height * scale, 8, 6, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(pixels, 9)) + chunk(b"IEND", b""))
+
+
+def favicon():
+    # Crop the keyboard and enlarge the face for a 16-pixel browser tab.
+    icon = Canvas(16, 16)
+    icon.rect(1, 0, 14, 16, NAVY)
+    icon.rect(0, 1, 16, 14, NAVY)
+    icon.rect(1, 1, 14, 14, "fff8e6")
+    icon.rect(2, 2, 13, 13, "d8c6ae")
+    icon.rect(2, 2, 12, 10, "242242")
+    icon.rect(11, 13, 2, 1, "ec6757")
+    icon.rect(3, 13, 4, 1, NAVY)
+    for y, row in enumerate(computer().rows[6:11]):
+        for x, color in enumerate(row[7:19]):
+            if color == "8bebbb":
+                icon.dot(x + 2, y + 4, color)
+    return icon
+
+
+def ico(icon):
+    # Plain 32-bit Windows bitmaps with a bottom-up transparency mask.
+    directory = struct.pack("<HHH", 0, 1, 3)
+    images = b""
+    for scale in (1, 2, 3):
+        size = scale * icon.width
+        rows = [[c for c in row for _ in range(scale)] for row in reversed(icon.rows) for _ in range(scale)]
+        pixels = b"".join(bytes.fromhex(c)[::-1] + b"\xff" if c else bytes(4) for row in rows for c in row)
+        stride = (size + 31) // 32 * 4
+        mask = b"".join(int("".join("0" if c else "1" for c in row).ljust(stride * 8, "0"), 2)
+                        .to_bytes(stride, "big") for row in rows)
+        bitmap = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, len(pixels), 0, 0, 0, 0)
+        data = bitmap + pixels + mask
+        directory += struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(data), 54 + len(images))
+        images += data
+    return directory + images
+
+
+def icons():
+    small = favicon()
+    yield "favicon.svg", small.svg()
+    yield "favicon.ico", ico(small)
+    pc = computer()
+    # 512px maskable artwork fits the central safe circle (radius 204.8).
+    for name, size, scale in [("apple-touch-icon", 180, 5), ("icon-192", 192, 6),
+                              ("icon-512", 512, 16), ("maskable", 512, 12),
+                              ("monochrome", 512, 12), ("rss", 96, 3)]:
+        tile = Canvas(size, size)
+        mono = name == "monochrome"
+        if not mono:
+            tile.rect(0, 0, size, size, NAVY)
+        left, top = (size - pc.width * scale) // 2, (size - pc.height * scale) // 2
+        for y, row in enumerate(pc.rows):
+            for x, color in enumerate(row):
+                if not color:
+                    continue
+                if mono:
+                    # Launchers tint the alpha channel. Cut out the screen and keys.
+                    if color == "242242" or (color == "1d183d" and 3 <= x <= 22 and y >= 14 and y % 2 == 0 and y < 22):
+                        continue
+                    color = "ffffff"
+                tile.rect(left + x * scale, top + y * scale, scale, scale, color)
+        yield name + ".png", png(tile)
 
 
 def main():
@@ -294,7 +374,8 @@ def main():
     args = parser.parse_args()
     sky, _ = scene(static=True)
     for name, data in [("sky.svg", sky.svg(stretch=True)), ("landscape.js", landscape()),
-                       ("logo.svg", logo()), ("computer.svg", computer())]:
+                       ("logo.svg", logo().svg()), ("computer.svg", computer().svg()),
+                       *icons()]:
         path = WEB / name
         if args.check:
             if not path.exists() or path.read_bytes() != data:
