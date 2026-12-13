@@ -337,6 +337,12 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .reaction-picker summary::-webkit-details-marker {display:none}
 .reaction-picker summary:hover,.reaction-picker[open] summary {color:var(--active)}
 .reaction-picker[open] summary::after {display:none}
+/* A finger resting on the reactions while scrolling can emulate hover.
+   Keep native taps, scrolling and keyboard focus on the disclosure. */
+@media (hover:none), (pointer:coarse) {
+  .comment-controls [data-tip]:not(:focus-visible)::after {content:none}
+  .reaction-counts,.reaction-picker {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
 .reaction-picker b {font:600 12px var(--mono)}
 .reaction-icon,.actions .icon {width:16px;height:16px;shape-rendering:crispEdges}
 .reaction-options {
