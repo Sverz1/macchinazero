@@ -523,8 +523,9 @@ scores, New, Following and search unchanged.
 The Redis `pins` hash maps Top feed names to story IDs. A single script
 reads the pin and rank, moving the story to the first position across
 pages without rewriting the sorted set. The moderation script checks the
-current role, story version and previous pin before committing. Editing
-the title or text, removing, deleting or merging away a story clears its pin.
+current role, story version and previous pin before committing. Edits to
+the title or text preserve the pin. Removing, deleting or merging away
+a story clears its pin.
 A discussion stays open while pinned. Removing the pin
 restores the original deadline, 14 days after publication. Voting on
 each story or comment still closes 14 days after that item was posted.

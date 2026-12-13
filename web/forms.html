@@ -240,7 +240,7 @@
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
     <h2>Reading</h2>
     <p>Each community, including Home, has its own Top and New. Top balances settled votes against age. The first eight points gradually increase the advantage a story gets from being new. New lists stories in publication order.</p>
-    <p>Moderators can pin one story to the top of its own community. Editing a pinned story removes the pin.</p>
+    <p>Moderators can pin one story to the top of its own community. The story stays pinned when the author edits its title or text.</p>
     <p>Discussions close 14 days after publication unless pinned. Removing the pin restores the original deadline. Voting always closes 14 days after each story or comment is posted.</p>
     <p>Thread ranks replies to the same parent by votes, reactions and age. Newer replies get a head start. Comments with a negative combined score come last.</p>
     <p>Newest shows replies across branches in reverse chronological order. Since last visit uses the same order and remembers your place in this browser only.</p>
@@ -315,7 +315,7 @@
       <label>Title<input name="title" value="{{.Target.Title}}" maxlength="140" required></label>
       {{if .Target.URL}}<small>{{.Target.URL}}</small>{{end}}
       <label>Text{{if .Target.URL}} <small>optional</small>{{end}}<textarea name="text" rows="7" maxlength="5000" {{if not .Target.URL}}required{{end}}>{{.Target.Text}}</textarea></label>
-      {{if .PinID}}<small>Changing the title or text will unpin this story.</small>{{end}}
+      {{if .PinID}}<small>This story will stay pinned after you save.</small>{{end}}
       <small>You can edit for 24 hours after posting. Changes are marked as edited.</small>
       <div class="inline"><button>Save changes</button><a href="{{.Target.Permalink}}">Cancel</a></div>
     {{else}}

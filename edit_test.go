@@ -316,6 +316,11 @@ func TestStoryTextEdits(t *testing.T) {
 		if got.Title != title || got.Text != text || got.Version != version || got.URL != story.URL {
 			t.Fatal("incorrect story fields after edit")
 		}
+		pin, err := redis.Int64(s.do("HGET", s.prefix+"pins", "top"))
+		must(t, err)
+		if pin != story.ID {
+			t.Fatal("editing a story changed the pin")
+		}
 	}
 	must(t, q.decide(pinForm("pin", "top", 1, 0)))
 	form.Set("text", "Original")
@@ -327,7 +332,6 @@ func TestStoryTextEdits(t *testing.T) {
 	check("News", "Revised", 1)
 	refused(t, q.post("/edit", form))
 	form.Set("version", "1")
-	must(t, q.decide(url.Values{"decision": {"pin"}, "feed": {"top"}, "id": {"1"}, "previous": {"0"}, "version": {"1"}}))
 	form.Set("text", strings.Repeat("x", 5001))
 	refused(t, q.post("/edit", form))
 	form.Set("text", "  ")

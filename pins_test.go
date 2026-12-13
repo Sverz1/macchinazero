@@ -150,8 +150,9 @@ func TestPinGuardsAndCleanup(t *testing.T) {
 	refused(t, q.decide(pinForm("unpin", "top", 1, 2)))
 	_, err = s.run(moderate, "edit", now, "writer", 2, "two", 0, "Edited", "edited")
 	must(t, err)
-	refused(t, pin(2, 0)) // Stale title.
-	must(t, pin(3, 0))
+	refused(t, q.decide(pinForm("unpin", "top", 2, 2))) // Stale version.
+	must(t, pin(3, 2))
+	refused(t, pin(2, 3)) // Stale title.
 	_, err = s.run(moderate, "delete", now, "writer", 3, "three", 0)
 	must(t, err)
 	must(t, pin(1, 0))

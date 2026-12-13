@@ -46,16 +46,6 @@ if op == 'report' then
     return 'reported'
 end
 
--- A story can only be pinned on the feed it was submitted to.
-local pins = p..'pins'
-local top = feedKey('top',sub)
-local function clearPin()
-    if call('HGET',pins,top) == id then
-        call('HDEL',pins,top)
-        recordFront(p,top,id,now)
-    end
-end
-
 -- Only old, never-edited stories need their terms supplied by Go. Once
 -- edited, the current list also protects a concurrent moderator removal.
 local oldWords = field('terms') or ARGV[6]
@@ -88,7 +78,6 @@ if op == 'edit' or deleting then
         call('ZREMRANGEBYRANK',edits,0,-21)
         call('EXPIRE',edits,86400)
         if root == id then
-            clearPin()
             if body then call('HSET',item,'story_text',body) end
             if oldWords ~= ARGV[9] then
                 unindex()
@@ -119,8 +108,9 @@ end
 
 if op == 'pin' or op == 'unpin' then
     if root ~= id then return '!Only stories can be pinned.' end
+    local pins = p..'pins'
     local feed, previous, version = ARGV[6], ARGV[7], ARGV[8]
-    if feed ~= top then
+    if feed ~= feedKey('top',sub) then
         return '!Choose a feed containing this story.'
     end
     -- A stale preview cannot displace another moderator's choice or
