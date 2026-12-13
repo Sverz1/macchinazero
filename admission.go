@@ -148,24 +148,34 @@ func (a *app) allowReader(name, path string, now int64) bool {
 	return b.pulses <= 60
 }
 
-// Allow short bursts to drain without tying up slots reserved for the
-// rest of the site. Bound both the number of waiters and their lifetime.
-func (a *app) acquireThread(r *http.Request) bool {
+// Each expensive route has its own queue. A burst can wait briefly
+// without taking slots from the general request pool.
+type requestGate struct {
+	slots, waiters chan struct{}
+}
+
+func newRequestGate(active, queued int) requestGate {
+	return requestGate{slots: make(chan struct{}, active), waiters: make(chan struct{}, queued)}
+}
+
+func (g requestGate) release() { <-g.slots }
+
+func (g requestGate) acquire(r *http.Request) bool {
 	select {
-	case a.threads <- struct{}{}:
+	case g.slots <- struct{}{}:
 		return true
 	default:
 	}
 	select {
-	case a.waiters <- struct{}{}:
-		defer func() { <-a.waiters }()
+	case g.waiters <- struct{}{}:
+		defer func() { <-g.waiters }()
 	default:
 		return false
 	}
 	timer := time.NewTimer(250 * time.Millisecond)
 	defer timer.Stop()
 	select {
-	case a.threads <- struct{}{}:
+	case g.slots <- struct{}{}:
 		return true
 	case <-timer.C:
 	case <-r.Context().Done():

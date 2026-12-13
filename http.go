@@ -207,15 +207,22 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Address too long", 414)
 		return
 	}
-	// Include writes to slow readers in this bound. A discussion flood
-	// cannot occupy the entire pool, even on a cold or personalized page.
-	if r.Method != "POST" && (strings.HasPrefix(r.URL.Path, "/item/") || isRSS(r.URL.Path)) {
-		if !a.acquireThread(r) {
+	// Hold the slot through the response write. Each rendered card needs
+	// its own pixel buffer and PNG encoder. HEAD only checks visibility.
+	var gate *requestGate
+	switch {
+	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/card/"):
+		gate = &a.cards
+	case r.Method != "POST" && (strings.HasPrefix(r.URL.Path, "/item/") || isRSS(r.URL.Path)):
+		gate = &a.threads
+	}
+	if gate != nil {
+		if !gate.acquire(r) {
 			h.Set("Retry-After", "1")
-			http.Error(w, "Discussions are busy. Please retry.", 503)
+			http.Error(w, "Server busy. Please retry.", 503)
 			return
 		}
-		defer func() { <-a.threads }()
+		defer gate.release()
 	}
 	select {
 	case a.slots <- struct{}{}:

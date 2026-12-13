@@ -298,11 +298,11 @@ func TestBusyDiscussion(t *testing.T) {
 	if bytes.Count(w.Body.Bytes(), []byte("ugc nofollow")) != 1600 || bytes.Count(w.Body.Bytes(), []byte("&lt;script&gt;")) != 100 {
 		t.Fatal("excess links or unsafe output")
 	}
-	started := make(chan struct{}, cap(a.threads))
+	started := make(chan struct{}, cap(a.threads.slots))
 	resume := make(chan struct{})
 	var wg sync.WaitGroup
 	defer func() { close(resume); wg.Wait() }()
-	for i := 0; i < cap(a.threads); i++ {
+	for range cap(a.threads.slots) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -310,7 +310,7 @@ func TestBusyDiscussion(t *testing.T) {
 		}()
 	}
 	timeout := time.After(5 * time.Second)
-	for i := 0; i < cap(a.threads); i++ {
+	for range cap(a.threads.slots) {
 		select {
 		case <-started:
 		case <-timeout:
@@ -324,12 +324,12 @@ func TestBusyDiscussion(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if a.acquireThread(httptest.NewRequestWithContext(ctx, "GET", post.Permalink(), nil)) || len(a.waiters) != 0 {
+	if a.threads.acquire(httptest.NewRequestWithContext(ctx, "GET", post.Permalink(), nil)) || len(a.threads.waiters) != 0 {
 		t.Fatal("cancelled waiter leaked a slot")
 	}
 	done := make(chan int, 1)
 	go func() { done <- get(post.Permalink()).Code }()
-	for len(a.waiters) == 0 {
+	for len(a.threads.waiters) == 0 {
 		select {
 		case <-time.After(time.Millisecond):
 		case <-done:
@@ -337,7 +337,7 @@ func TestBusyDiscussion(t *testing.T) {
 		}
 	}
 	resume <- struct{}{}
-	if <-done != 200 || len(a.waiters) != 0 {
+	if <-done != 200 || len(a.threads.waiters) != 0 {
 		t.Fatal("queued discussion failed to resume")
 	}
 }

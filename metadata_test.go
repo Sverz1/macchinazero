@@ -205,6 +205,32 @@ func TestCardPrivacy(t *testing.T) {
 	}
 }
 
+func TestBusyCards(t *testing.T) {
+	s := testStore(t)
+	founder(t, s, "writer")
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	const path = "/card/u/writer.png"
+	for range cap(a.cards.slots) {
+		a.cards.slots <- struct{}{}
+	}
+	if busy := getPage(t, a, path, 503, nil); busy.Header().Get("Retry-After") == "" {
+		t.Fatal("missing card retry interval")
+	}
+	getPage(t, a, "/rss", 200, nil)
+	getPage(t, a, "/login", 200, nil)
+	w := httptest.NewRecorder()
+	a.ServeHTTP(w, httptest.NewRequest("HEAD", a.origin+path, nil))
+	if w.Code != 200 || w.Body.Len() != 0 {
+		t.Fatal("HEAD waited for a PNG encoder")
+	}
+	a.cards.release()
+	getPage(t, a, path, 200, nil)
+	if len(a.cards.slots) != cap(a.cards.slots)-1 || len(a.cards.waiters) != 0 {
+		t.Fatal("card slot leaked")
+	}
+}
+
 func TestCardBounds(t *testing.T) {
 	// None of the variable content should cover the logo or the skyline.
 	for _, render := range []func(card){

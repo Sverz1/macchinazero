@@ -110,9 +110,12 @@ guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 ### Traffic limits and diagnostics
 
 Each process admits 96 simultaneous requests. Each Redis pool allows one
-connection per request plus eight for background work. At most 12 requests can serve
-discussion pages, including slow writes. Up to 24 more discussions can wait
-250 ms for a slot without consuming the general pool. The guest cache keeps up to 64 pages
+connection per request plus eight for background work. Discussions and RSS
+share 12 slots and a queue of 24. Social preview images have four separate
+slots and a queue of eight. Each slot covers the response write. Requests
+can wait up to 250 ms before entering the general pool.
+
+The guest cache keeps up to 64 pages
 for five seconds, with a 4 MiB limit per entry and a 16 MiB total budget.
 A shared revision invalidates cached content after removal or editing.
 Ordinary avatar saves use the five-second expiry. A moderator removing an
