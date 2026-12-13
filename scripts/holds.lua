@@ -35,9 +35,8 @@ local function finish(community, reason)
     if reason ~= 'opened' then
         call('DEL',key)
     else
+        -- A community joins the directory when it publishes its first story.
         call('ZADD',p..'subs',now,community)
-        call('ZADD',p..'directory',now,community)
-        call('ZADD',p..'directory:posts',0,community)
     end
 end
 

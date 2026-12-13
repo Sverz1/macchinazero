@@ -12,14 +12,14 @@ var (
 	communityInfo    = script("community_info")
 	setDescription   = script("description", "authority", "modlog")
 	communityUpgrade = script("community_upgrade")
-	directoryUpgrade = script("directory_upgrade")
+	directoryUpgrade = script("directory_upgrade", "front")
 	directoryPage    = script("directory")
 	commentUpgrade   = script("community_comments")
 )
 
 const (
 	proposalLifetime  = 7 * 86400
-	directoryLifetime = 30 * 86400
+	directoryLifetime = 7 * 86400
 	defaultBackers    = 9 // The proposer casts the first of ten votes.
 )
 

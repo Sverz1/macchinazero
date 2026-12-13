@@ -110,11 +110,20 @@ local function recordFront(p, feed, changed, now)
     return added
 end
 
--- The chronological feed contains every listed story exactly once. A
--- negative score sorts larger communities first, then names alphabetically.
-local function updatePostCount(p, sub)
-    if sub and sub ~= '' and redis.call('ZSCORE',p..'directory',sub) then
-        redis.call('ZADD',p..'directory:posts',-redis.call('ZCARD',p..'new:'..sub),sub)
+-- New determines both eligibility and total posts. Removing the latest
+-- story can move the activity date backwards or leave no stories at all.
+local function updateDirectory(p,sub,cutoff)
+    if not sub or sub == '' then return end
+    local call, key = redis.call, p..'new:'..sub
+    local latest = call('ZREVRANGE',key,0,0)[1]
+    local posted = latest and tonumber(call('HGET',p..'i:'..latest,'time'))
+    if posted and posted > cutoff then
+        call('ZADD',p..'directory',posted,sub)
+        -- Negative counts sort larger communities first, then names alphabetically.
+        call('ZADD',p..'directory:posts',-call('ZCARD',key),sub)
+    else
+        call('ZREM',p..'directory',sub)
+        call('ZREM',p..'directory:posts',sub)
     end
 end
 
@@ -126,6 +135,6 @@ local function unlistStory(p, sub, id, now)
     call('ZREM',p..top,id)
     call('ZREM',p..'rss:'..top,id)
     call('ZREM',p..feedKey('new',sub),id)
-    updatePostCount(p,sub)
+    updateDirectory(p,sub,now-directoryLifetime)
     recordFront(p,top,id,now)
 end

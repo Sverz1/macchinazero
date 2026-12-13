@@ -627,14 +627,16 @@ URL carries the destination through login and anonymous posting. A pass
 itself carries no community or account information. At startup the server
 indexes existing comments by community once, in batches of 128.
 
-A valid /s/name shows the community, its pending proposal or an invitation.
-The public directory lists communities for 30 days after opening or their
-latest story. Replies and edits do not restart the clock. Unlisted communities
-keep their URLs, subscriptions and submission forms. A new story relists them.
-The directory shows up to 500 active communities, ordered by total published
-stories and then by name. Comments, removed stories and merged sources do
-not count. Redis maintains this order on writes. The first startup backfills
-the counts from chronological feed sizes in batches of 32 communities.
+A community labelled `/name` lives at `/s/name`. That address shows the
+community, its pending proposal or an invitation to start one.
+**Popular communities** lists up to 500 communities with a story in New
+from the past seven days, ordered by total posts and then by name.
+Replies and edits do not restart the clock. Unlisted communities keep
+their URLs, subscriptions and submission forms. A new story lists them again.
+
+Redis updates both indexes when a story enters or leaves New. The newest
+remaining story sets the activity date, and the size of New gives the count.
+The first startup rebuilds these indexes in batches of 32 communities.
 
 Proposals with more votes appear first, with newer proposals first on ties.
 Opening a community takes ten votes by default. The creator casts the first

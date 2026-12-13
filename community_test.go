@@ -290,11 +290,15 @@ func TestTenFoundingVotes(t *testing.T) {
 	if !strings.Contains(intro, "keep the discussion going") || strings.Count(intro, "<strong>") != 1 {
 		t.Fatal("expected one introductory paragraph with selective emphasis")
 	}
-	for _, want := range []string{"Each community is completely separate", "never appear on Home.</strong>", "30 days", "10 votes within 7 days", "/s/music"} {
+	for _, want := range []string{"Each community is completely separate", "never appear on Home.</strong>", "past 7 days", "10 votes within 7 days"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("missing %q", want)
 		}
 	}
+	if strings.Contains(body, "/s/music") {
+		t.Fatal("empty community listed before its first story")
+	}
+	getPage(t, q.app, "/s/music", 200, nil)
 }
 
 func TestDirectoryUpgrade(t *testing.T) {
@@ -342,7 +346,7 @@ func TestDirectoryOrder(t *testing.T) {
 			t.Fatalf("directory = %v, want %v", p.Directory, want)
 		}
 	}
-	check(communityEntry{"home", 0}, communityEntry{"music", 0})
+	check()
 	post := func(sub string) int64 {
 		t.Helper()
 		story := &item{Sub: sub, content: content{Title: "Story"}}
@@ -366,7 +370,7 @@ func TestDirectoryOrder(t *testing.T) {
 	must(t, s.finishModeration())
 	_, err = s.run(moderate, "remove", now, "operator", first, "")
 	must(t, err)
-	check(communityEntry{"home", 1}, communityEntry{"music", 0})
+	check(communityEntry{"home", 1})
 	q.Now += directoryLifetime
 	check() // Even before the worker runs.
 	_, err = s.run(communities, "expire", q.Now)
@@ -380,14 +384,37 @@ func TestDirectoryOrder(t *testing.T) {
 func TestDirectoryBounds(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
-	args := []any{s.prefix + "directory", now - directoryLifetime, "stale"}
-	for i := 0; i < 510; i++ {
-		args = append(args, now, fmt.Sprintf("sub%03d", i))
+	// Upgrade a 30-day directory that already has both old markers.
+	for _, key := range []string{"directory:upgrade", "directory:posts:upgrade"} {
+		_, err := s.do("SET", s.prefix+key, "done")
+		must(t, err)
 	}
-	_, err := s.do("ZADD", args...)
+	args := []any{s.prefix + "subs", now, "stale", now, "empty"}
+	_, err := s.do("ZADD", s.prefix+"directory", now, "stale", now, "empty")
 	must(t, err)
-	_, err = s.do("ZADD", s.prefix+"new:sub509", 1, "story")
+	_, err = s.do("ZADD", s.prefix+"directory:posts", -99, "stale", 0, "empty")
 	must(t, err)
+	_, err = s.do("ZADD", s.prefix+"new:stale", 1, 1)
+	must(t, err)
+	_, err = s.do("HSET", s.prefix+"i:1", "time", now-7*86400)
+	must(t, err)
+	for i := 0; i < 510; i++ {
+		sub := fmt.Sprintf("sub%03d", i)
+		args = append(args, now, sub)
+		_, err = s.do("ZADD", s.prefix+"new:"+sub, i+2, i+2)
+		must(t, err)
+		_, err = s.do("HSET", s.prefix+"i:"+num(int64(i+2)), "time", now)
+		must(t, err)
+	}
+	_, err = s.do("ZADD", args...)
+	must(t, err)
+	_, err = s.do("ZADD", s.prefix+"new:sub509", 0, 0)
+	must(t, err)
+	cursor, err := s.run(directoryUpgrade, now-directoryLifetime)
+	must(t, err)
+	if cursor == "done" {
+		t.Fatal("directory rebuild must be batched")
+	}
 	must(t, s.upgrade(directoryUpgrade, now-directoryLifetime))
 	count, err := redis.Int(s.do("ZCARD", s.prefix+"directory:posts"))
 	must(t, err)
@@ -419,8 +446,8 @@ func TestDirectoryActivity(t *testing.T) {
 		must(t, q.read("/communities"))
 		return strings.Contains(w.Body.String(), `href="/s/music"`)
 	}
-	if !listed(opened+1) || listed(opened+directoryLifetime) {
-		t.Fatal("wrong initial listing window")
+	if listed(opened + 1) {
+		t.Fatal("opening a community is not a story")
 	}
 	getPage(t, q.app, "/s/music", 200, nil)
 	story := &item{Sub: "music", content: content{Title: "New music"}}
@@ -429,14 +456,31 @@ func TestDirectoryActivity(t *testing.T) {
 	if !listed(now) {
 		t.Fatal("new story did not relist community")
 	}
+	body := q.w.(*httptest.ResponseRecorder).Body.String()
+	if !strings.Contains(body, "<h2>Popular communities</h2>") || !strings.Contains(body, "<span>/music</span>") ||
+		strings.Contains(body, `href="#proposals"`) {
+		t.Fatal("wrong directory heading, label or proposal shortcut")
+	}
 	// Simulate an existing installation with a story but no activity index.
 	_, err = s.do("DEL", s.prefix+"directory")
 	must(t, err)
-	must(t, s.upgrade(communityUpgrade, defaultBackers))
+	must(t, s.upgrade(directoryUpgrade, now-directoryLifetime))
 	_, err = s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: "A reply"}}, "alice", "", "", now+86400)
 	must(t, err)
-	if !listed(now+directoryLifetime-1) || listed(now+directoryLifetime) {
+	if !listed(now+7*86400-1) || listed(now+7*86400) {
 		t.Fatal("only a story should refresh the directory")
+	}
+	// Removing the sole recent story must fall back to the older story's date.
+	recent := &item{Sub: "music", content: content{Title: "Encore"}}
+	_, err = s.insert(recent, "bob", "", "", q.Now)
+	must(t, err)
+	if !listed(q.Now) {
+		t.Fatal("new story failed to relist community")
+	}
+	_, err = s.run(moderate, "delete", q.Now, "bob", recent.ID, "encore", 0)
+	must(t, err)
+	if listed(q.Now) {
+		t.Fatal("a deleted story kept the community listed")
 	}
 	subscribed, err := redis.Bool(s.do("SISMEMBER", s.prefix+"following:alice", "music"))
 	must(t, err)

@@ -36,36 +36,29 @@
 
 {{define "communities"}}
   <p>Each community is completely separate from <a href="/">Home</a>. <strong>Stories posted in a community never appear on Home.</strong>
-    After 30 days without a new story, a community automatically leaves this list. Nothing is deleted. The next story brings it back.
+    We list communities with at least one story in the past 7 days. Unlisted communities stay open and return with the next story.
     Start a community only if you have a group of people ready to run it and keep the discussion going.</p>
   <p>Subscribe to add a shortcut under Top and see stories from your communities together in <a href="/following">Following</a>.</p>
   {{if .Directory}}
+    <h2>Popular communities</h2>
     <svg aria-hidden="true" width="0" height="0" class="folder-art">
-      <symbol id="folder" viewBox="0 0 16 14" shape-rendering="crispEdges">
-        <path fill="#302956" d="M1 0h6v1h1v1h6v1h1v2h1v7h-1v1H1v-1H0V1h1z"/>
-        <path fill="currentColor" d="M1 1h5v1h1v1h7v8H1z"/>
-        <path fill="#302956" opacity=".3" d="M1 3h13v6H1z"/>
-        <path fill="#fff9dc" d="M3 4h10v4H3z"/>
-        <path fill="#302956" d="M1 6h6V5h8v7H1z"/>
-        <path fill="currentColor" d="M1 7h7V6h7v5h-1v1H1z"/>
-        <path fill="#fff" opacity=".55" d="M1 7h7v1H1zM8 6h7v1H8z"/>
-        <path fill="#302956" opacity=".25" d="M1 11h13v1H1z"/>
+      <symbol id="folder" viewBox="0 0 24 20" fill="#282442" shape-rendering="crispEdges">
+        <path d="M1 1h8v1h1v1h12v1h1v1h1v14H1v-1H0V2h1z"/>
+        <path fill="#8ca9df" d="M1 2h7v1h1v1h13v2H1zM1 7h21v10H1z"/>
+        <path fill="#d7e6ff" d="M1 2h7v1H2v3H1zM1 7h21v1H2v8H1z"/>
+        <path fill="#526ea7" d="M21 8h1v9H1v-1h20z"/>
       </symbol>
     </svg>
-    <div class="directory-heading">
-      <h2>Active communities</h2>
-      <a href="#proposals">Proposals ({{len .Proposals}}) ↓</a>
-    </div>
     <ol class="directory">
       {{range .Directory}}
-        <li><a href="/s/{{.Name}}"{{if not .Posts}} class="vacant"{{end}}>
-          <svg width="24" height="21" aria-hidden="true"><use href="#folder"/></svg>
+        <li><a href="/s/{{.Name}}">
+          <svg width="24" height="20" aria-hidden="true"><use href="#folder"/></svg>
           <span>{{scope .Name}}</span>
           <small>{{.Posts}} {{if eq .Posts 1}}post{{else}}posts{{end}}</small>
         </a></li>
       {{end}}
     </ol>
-  {{else}}<p>No active communities to list.</p>{{end}}
+  {{else}}<p>No community has posted a story in the past 7 days.</p>{{end}}
   <h2 id="proposals">Proposals</h2>
   {{template "founding-rules" .Required}}
   {{range .Proposals}}

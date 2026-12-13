@@ -142,19 +142,14 @@ footer a:hover,footer .link:hover {color:var(--active)}
 .panel.communities {max-width:none}
 .communities>p {max-width:84ch}
 .folder-art {position:absolute}
-.directory-heading {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:24px}
-.directory-heading h2 {margin:0}
-.directory-heading a {font:600 13px var(--mono)}
 #proposals {scroll-margin-top:16px}
 .directory {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,286px),1fr));gap:0 24px;list-style:none;padding:0;margin:12px 0 30px}
 .directory li {min-width:0;border-bottom:1px solid var(--line)}
 .directory a {display:flex;align-items:center;gap:8px;min-height:42px;height:100%;padding:6px 4px;font-size:15px;font-weight:600;line-height:1.35}
 .directory a:hover,.directory a:focus-visible {background:var(--tint);text-decoration:none}
 .directory a:hover span {text-decoration:underline;text-underline-offset:3px}
-.directory svg {flex:none;color:var(--sun)}
+.directory svg {flex:none}
 .directory small {margin-left:auto;white-space:nowrap;font:600 12px var(--mono);color:var(--ink);background:var(--highlight);padding:3px 6px}
-.directory .vacant svg {color:#b4a9eb}
-.directory .vacant small {color:var(--muted);background:none;font-weight:400}
 .proposal {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .proposal small {display:block}
 .time-left {white-space:nowrap}
