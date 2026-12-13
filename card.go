@@ -211,7 +211,9 @@ func (c card) block(title []string, scale int, detail []string, community bool) 
 }
 
 func (c card) story(it *item) {
-	c.label(communityLabel(it.Sub))
+	if it.Sub != "" {
+		c.label(communityLabel(it.Sub))
+	}
 	title := strings.Join(strings.Fields(it.Title), " ")
 	var lines []string
 	scale := 9
