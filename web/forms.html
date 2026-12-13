@@ -267,6 +267,10 @@
     <p>Original founders and current moderators can nominate a member. Two different original founders must approve within seven days. A founder’s nomination counts as the first vote. You can withdraw a pending vote. You can’t nominate or vote for yourself.</p>
     <p>Local moderators handle reports and stories only in their own communities. Site founders oversee all communities, appoint Home moderators directly and can remove a moderator from any community.</p>
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
+    <h2 id="formatting">Formatting stories and comments</h2>
+    <p>Use <em>*italics*</em> or <em>_italics_</em>, <strong>**bold**</strong> or <strong><em>***both***</em></strong>. Write <code>[label](https://example.com)</code> for a link. Start a line with <code>&gt;</code> to quote.</p>
+    <p>For a bulleted list, start each line with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent a bullet by one to three spaces to nest it one level. A blank line ends the list.</p>
+    <p>Use backticks for <code>`inline code`</code>. Indent by four spaces for code or put <code>```</code> on a line before and after a block. Add a language such as <code>```go</code> for highlighting. A backslash escapes a formatting character, so <code>\* item</code> displays as <code>* item</code>.</p>
     <h2>Reading</h2>
     <p>Each community, including Home, has its own Top, New and Comments tabs. Comments shows only replies to stories in that community. Top balances settled votes against age. The first eight points gradually increase the advantage a story gets from being new. New lists stories in publication order.</p>
     <p>Moderators can pin one story to the top of its own community. The story stays pinned when the author edits its title or text.</p>
@@ -307,7 +311,7 @@
 {{end}}
 {{define "otp"}}<label>Telegram code<input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label><small>Eight digits. The code expires in five minutes.</small>{{end}}
 
-{{define "inline-help"}}<strong>**bold**</strong> · <em>*italic*</em> · <code>`code`</code> · <code>\*</code> literal star{{end}}
+{{define "inline-help"}}<strong>**bold**</strong> · <em>*italic*</em> or <em>_italic_</em> · <strong><em>***both***</em></strong> · <code>`code`</code> · <code>\*</code> literal star{{end}}
 
 {{define "comment-preview"}}<div id="comment-preview" class="body">{{body .}}</div>{{end}}
 
@@ -323,6 +327,7 @@
   <div class="stack">
     <div id="format-help">
       <small>{{template "inline-help"}}</small>
+      <small>Bullets start with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent by one to three spaces for a sublist.</small>
       <small><code>[label](https://example.com)</code> for a link</small>
       <small>Start a line with <code>&gt;</code> to quote or four spaces for code. For a code block, put <code>```</code> on a line before and after the code.</small>
       <small>For highlighting, start with <code>```python</code> or use <code>c</code>, <code>cpp</code>, <code>go</code>, <code>js</code>, <code>ts</code>, <code>java</code>, <code>rust</code>, <code>sh</code>, <code>sql</code> or <code>json</code>.</small>

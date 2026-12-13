@@ -10,14 +10,20 @@ import (
 func TestCommentFormatting(t *testing.T) {
 	for _, tc := range []struct{ text, html string }{
 		{"*a* **b**", "<em>a</em> <strong>b</strong>"},
+		{"_città_ ***già!***", "<em>città</em> <em><strong>già!</strong></em>"},
+		{"**bold _inside_ here**", "<strong>bold <em>inside</em> here</strong>"},
+		{"***a _b*** c_", "<em><strong>a _b</strong></em> c_"},
+		{"_a* __init__ foo_bar_baz", "_a* __init__ foo_bar_baz"},
+		{"_one\nline_ ***", "_one\nline_ ***"},
+		{`\_literal\_ \*\*\*text\*\*\*`, "_literal_ ***text***"},
 		{"(**ciao**), *sì*!", "(<strong>ciao</strong>), <em>sì</em>!"},
 		{"**bold *inside* here**", "<strong>bold <em>inside</em> here</strong>"},
 		{"*a **b* c**", "<em>a **b</em> c**"},
-		{"* before **bold** *", "* before <strong>bold</strong> *"},
+		{"* before **bold** *", "<ul><li>before <strong>bold</strong> *</li></ul>"},
 		{"*one\nline*", "*one\nline*"},
 		{"*unclosed *good*", "*unclosed <em>good</em>"},
 		{"a*b*c  2 * 3 * 4  int *p = *q;", "a*b*c  2 * 3 * 4  int *p = *q;"},
-		{"* x * **oops* ****", "* x * **oops* ****"},
+		{"a * x * **oops* ****", "a * x * **oops* ****"},
 		{`\*literal\* and \*\*literal\*\*`, "*literal* and **literal**"},
 		{"\\> \\` \\\\ C:\\path", "&gt; ` \\ C:\\path"},
 		{"> *quote* <b>", "<q><em>quote</em> &lt;b&gt;</q>"},
@@ -30,6 +36,27 @@ func TestCommentFormatting(t *testing.T) {
 		if got := string(body(tc.text)); got != tc.html {
 			t.Errorf("%q => %q, want %q", tc.text, got, tc.html)
 		}
+	}
+}
+
+func TestBulletLists(t *testing.T) {
+	for _, tc := range []struct{ text, html string }{
+		{"* foo\n * bar\n", "<ul><li>foo<ul><li>bar</li></ul></li></ul>"},
+		{"First\r\n- _two_\n+ ***three***\nLast", "First<ul><li><em>two</em></li><li><em><strong>three</strong></em></li></ul>Last"},
+		{"- a\n  + b\n   * c\n- d\n + e", "<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d<ul><li>e</li></ul></li></ul>"},
+		{"+ a\n\n* b", "<ul><li>a</li></ul><ul><li>b</li></ul>"},
+		{"*\n-   \n+\n-1\n++i\n2 * 3", "*\n-   \n+\n-1\n++i\n2 * 3"},
+		{"\\* one\n\\- two\n\\+ three", "* one\n- two\n+ three"},
+		{"- <script>\n + `_literal_`", "<ul><li>&lt;script&gt;<ul><li><code>_literal_</code></li></ul></li></ul>"},
+		{"- one\n    - two\n> * quote", "<ul><li>one</li></ul><pre><code>- two</code></pre><q>* quote</q>"},
+		{fence + "\n- ***two***\n" + fence, "<pre><code>- ***two***</code></pre>"},
+	} {
+		if got := string(body(tc.text)); got != tc.html {
+			t.Errorf("%q => %q, want %q", tc.text, got, tc.html)
+		}
+	}
+	if got := excerpt(storyPlain("Before\n- _one_\n + two\n- three\nAfter")); got != "Before one two three After" {
+		t.Errorf("list items ran together in story preview: %q", got)
 	}
 }
 
@@ -117,11 +144,12 @@ func TestCodeLanguages(t *testing.T) {
 // An untrusted string must never manufacture a tag or an attribute.
 func FuzzCommentMarkup(f *testing.F) {
 	for _, s := range []string{"*<script>**", fence + "c\n/*</code>*/\n" + fence,
+		"* _</li>_\n + ***<img>***\n- </ul>",
 		`[</a><script>](https://a.org/x_(y))`, `[x](https://a.org/" onmouseover="evil)`,
 		"`\\` *x", fence + "\" onclick=\"alert(1)\n<script>", "> https://example.org/a?b=1&c=2"} {
 		f.Add(s)
 	}
-	safe := regexp.MustCompile(`</?(?:q|pre|code|strong|em)>|</(?:a|span)>|<span class="c-(?:keyword|number|comment|string)">|<a rel="ugc nofollow noreferrer" href="https?://[^"<>]+">`)
+	safe := regexp.MustCompile(`</?(?:q|pre|code|strong|em|ul|li)>|</(?:a|span)>|<span class="c-(?:keyword|number|comment|string)">|<a rel="ugc nofollow noreferrer" href="https?://[^"<>]+">`)
 	f.Fuzz(func(t *testing.T, s string) {
 		html := string(body(s))
 		if strings.ContainsAny(safe.ReplaceAllString(html, ""), "<>") {

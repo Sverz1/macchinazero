@@ -751,9 +751,13 @@ budget. Further links stay visible as plain text.
 * Use `[label](https://example.com)` for a named link. Labels are plain
   text. Bare HTTP and HTTPS URLs also become links. Links inside code
   stay literal.
-* Use `**bold**` and `*italic*` on one line. Unmatched stars, multiplication
-  and stars inside words stay literal. Escape punctuation with a backslash
-  before a star, greater-than sign, backtick or another backslash.
+* Use `**bold**`, `*italic*` or `_italic_`, and `***both***` on one line.
+  Unmatched delimiters, multiplication and underscores inside words stay literal.
+  A backslash escapes a star, underscore, plus, minus, greater-than sign,
+  backtick or another backslash.
+* Start each bullet with `*`, `-` or `+` followed by a space. Indent a
+  bullet by one to three spaces for a single nested level. Use one line
+  per item. A blank line or a line without a bullet ends the list.
 * Start a line with `>` for a quotation. Use single backticks for inline
   code. Indent a line by four spaces or surround a block with lines of
   three backticks. A missing closing fence keeps the rest of the text

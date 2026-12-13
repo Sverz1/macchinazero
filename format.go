@@ -22,6 +22,33 @@ func (f *formatter) literal(s string) {
 
 const fence = "```"
 
+// Four spaces still introduce code. A marker needs both a separator
+// and some text, so a lone star, "-1" and "++i" stay literal.
+var bullet = regexp.MustCompile(`^( {0,3})[-*+][ \t]+([^ \t].*)$`)
+
+// A more deeply indented bullet belongs to the preceding item. Only the
+// outer list (parent == -1) can start a sublist, so recursion stops there.
+func (f *formatter) list(lines []string, parent int) []string {
+	f.out.WriteString("<ul>")
+	for len(lines) > 0 {
+		match := bullet.FindStringSubmatch(lines[0])
+		if match == nil || len(match[1]) <= parent {
+			break
+		}
+		lines = lines[1:]
+		f.out.WriteString("<li>")
+		f.inline(match[2])
+		if parent == -1 && len(lines) > 0 {
+			if next := bullet.FindStringSubmatch(lines[0]); next != nil && len(next[1]) > len(match[1]) {
+				lines = f.list(lines, len(match[1]))
+			}
+		}
+		f.out.WriteString("</li>")
+	}
+	f.out.WriteString("</ul>")
+	return lines
+}
+
 func body(text string) template.HTML {
 	// Bound validation work and extra markup across the entire body.
 	f := formatter{links: 16, highlights: 128}
@@ -29,6 +56,11 @@ func body(text string) template.HTML {
 	plain := false
 	for len(lines) > 0 {
 		line := lines[0]
+		if bullet.MatchString(line) {
+			lines = f.list(lines, -1)
+			plain = false
+			continue
+		}
 		lines = lines[1:]
 		switch {
 		case len(line) >= 2*len(fence) && strings.HasPrefix(line, fence) && strings.HasSuffix(line, fence):
@@ -72,45 +104,50 @@ func body(text string) template.HTML {
 const urlChar = "[^\\s<>\"'`()]"
 
 var inlineToken = regexp.MustCompile(
-	"\\\\[\\\\*>`]|" +
+	"\\\\[\\\\*_+>`-]|" +
 		"`[^`]+`|" +
 		`\[[^\[\]]+\]\(https?://(?:` + urlChar + `|\(` + urlChar + `*\))+\)|` +
 		"https?://[^\\s<>\"'`]+|" +
-		`\*+`)
+		`\*+|_+`)
 
 func word(r rune) bool {
 	return r == '_' || unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
 }
 
-// Match only complete, same-line pairs. In "a*b", "2 * 3" or "* item"
-// neither star qualifies. A newer opener supersedes an unmatched one.
+var emphasisTags = map[string][2]string{
+	"*":   {"<em>", "</em>"},
+	"_":   {"<em>", "</em>"},
+	"**":  {"<strong>", "</strong>"},
+	"***": {"<em><strong>", "</strong></em>"},
+}
+
+// Match complete, same-line pairs of the same delimiter. Keep word-internal
+// punctuation literal, including snake_case, __init__ and multiplication.
 func emphasis(line string, tokens [][]int) []string {
-	var open [3]int // Index plus one, by delimiter width.
+	open := make(map[string]int)
 	var tags []string
 	for i, span := range tokens {
 		start, end := span[0], span[1]
-		width := end - start
-		if line[start] != '*' || width > 2 {
+		marker := line[start:end]
+		pair, ok := emphasisTags[marker]
+		if !ok {
 			continue
 		}
 		before, _ := utf8.DecodeLastRuneInString(line[:start])
 		after, _ := utf8.DecodeRuneInString(line[end:])
-		if j := open[width]; j != 0 && !unicode.IsSpace(before) && !word(after) {
+		if j, found := open[marker]; found && !unicode.IsSpace(before) && !word(after) {
 			if tags == nil {
 				tags = make([]string, len(tokens))
 			}
-			if width == 1 {
-				tags[j-1], tags[i] = "<em>", "</em>"
-			} else {
-				tags[j-1], tags[i] = "<strong>", "</strong>"
+			tags[j], tags[i] = pair[0], pair[1]
+			// Discard unfinished inner pairs to prevent crossing tags.
+			for key, pos := range open {
+				if pos >= j {
+					delete(open, key)
+				}
 			}
-			// Discard an unfinished inner pair to prevent crossing tags.
-			if open[3-width] > j {
-				open[3-width] = 0
-			}
-			open[width] = 0
 		} else if end < len(line) && !word(before) && !unicode.IsSpace(after) {
-			open[width] = i + 1
+			open[marker] = i
 		}
 	}
 	return tags
@@ -131,7 +168,7 @@ func (f *formatter) inline(line string) {
 			f.out.WriteString("<code>")
 			f.literal(token[1 : len(token)-1])
 			f.out.WriteString("</code>")
-		case '*':
+		case '*', '_':
 			if tags != nil && tags[i] != "" {
 				f.out.WriteString(tags[i])
 			} else {

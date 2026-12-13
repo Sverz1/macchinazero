@@ -301,6 +301,9 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .comment .meta a:not(.author) {font-size:12px}
 .source {display:block;font-size:13px;margin:0 0 8px var(--comment-inset);overflow-wrap:anywhere}
 .body {max-width:76ch;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 system-ui,sans-serif}
+.body ul {margin:.3em 0;padding-inline-start:1.35em;list-style:square}
+.body ul ul {margin:0;list-style:circle}
+.body li::marker {color:var(--active)}
 .reply-parent {border-left:3px solid var(--border);padding-left:12px;margin-bottom:12px;color:var(--muted)}
 .reply-parent>a {font-size:12px;font-weight:600}
 .reply-parent .body {font-size:14px;margin-top:3px}
