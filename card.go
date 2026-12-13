@@ -51,15 +51,11 @@ func (q *request) card() error {
 		if !username.MatchString(key) {
 			return missing()
 		}
-		// Do not load account credentials, profile text or spending history.
-		fields, err := redis.Strings(q.do("HMGET", q.prefix+"u:"+key, "created", "avatar"))
+		art, err := q.cardAvatar(key)
 		if err != nil {
 			return err
 		}
-		if fields[0] == "" {
-			return missing()
-		}
-		render = func(c card) { c.profile(key, fields[1]) }
+		render = func(c card) { c.profile(key, art) }
 	default:
 		return missing()
 	}
@@ -76,6 +72,26 @@ func (q *request) card() error {
 	}
 	q.w.Write(buf.Bytes())
 	return nil
+}
+
+// Pipeline the two public fields using the same HGET permissions as the
+// discussion bylines. An empty avatar uses the default drawing.
+func (s *store) cardAvatar(name string) (string, error) {
+	c := s.primary.Get()
+	defer c.Close()
+	for _, field := range []string{"created", "avatar"} {
+		if err := c.Send("HGET", s.prefix+"u:"+name, field); err != nil {
+			return "", err
+		}
+	}
+	fields, err := redis.Strings(c.Do(""))
+	if err != nil {
+		return "", err
+	}
+	if fields[0] == "" {
+		return "", missing()
+	}
+	return fields[1], nil
 }
 
 // Enlarge the fixed skyline once. Each request owns its pixels and palette.
