@@ -153,7 +153,7 @@ func scriptHash(script string) string {
 }
 
 var contentSecurityPolicy = "default-src 'none'; script-src 'self' " + scriptHash(themeInit) +
-	"; worker-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+	"; worker-src 'self'; manifest-src 'self'; connect-src 'self'; img-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
@@ -225,14 +225,32 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.Method != "POST" && r.URL.Path == "/robots.txt" {
+		h.Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write([]byte("User-agent: *\nAllow: /\n"))
+		return
+	}
+	if r.Method != "POST" && r.URL.Path == "/favicon.ico" {
+		h.Set("Content-Type", "image/x-icon")
+		h.Set("Cache-Control", "public, max-age=3600")
+		icon, _ := files.ReadFile("web/favicon.ico")
+		w.Write(icon)
+		return
+	}
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
 		case "app.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
-			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg":
+			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
+			"site.webmanifest", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+			"maskable.png", "monochrome.png", "rss.png", "social.png":
 			b, _ := files.ReadFile("web/" + name)
 			h.Set("Cache-Control", "public, max-age=3600")
-			h.Set("Content-Type", mime.TypeByExtension(name[strings.LastIndexByte(name, '.'):]))
+			if name == "site.webmanifest" {
+				h.Set("Content-Type", "application/manifest+json")
+			} else {
+				h.Set("Content-Type", mime.TypeByExtension(name[strings.LastIndexByte(name, '.'):]))
+			}
 			w.Write(b)
 		default:
 			http.NotFound(w, r)
@@ -273,6 +291,9 @@ func (q *request) handle() error {
 	// router and guest cache see the decoded path.
 	if strings.HasPrefix(path, "/item/") && r.URL.EscapedPath() != path {
 		return missing()
+	}
+	if r.Method != "POST" && strings.HasPrefix(path, "/card/") {
+		return q.card()
 	}
 	if r.Method != "POST" && isRSS(path) {
 		return q.rss()

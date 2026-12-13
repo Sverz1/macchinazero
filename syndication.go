@@ -53,7 +53,16 @@ type rssDocument struct {
 	Link        string    `xml:"channel>link"`
 	Description string    `xml:"channel>description"`
 	Self        rssSelf   `xml:"channel>atom:link"`
+	Image       rssImage  `xml:"channel>image"`
 	Items       []rssItem `xml:"channel>item"`
+}
+
+type rssImage struct {
+	URL    string `xml:"url"`
+	Title  string `xml:"title"`
+	Link   string `xml:"link"`
+	Width  int    `xml:"width"`
+	Height int    `xml:"height"`
 }
 
 type rssSelf struct {
@@ -192,6 +201,7 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 		Title: "Macchina Zero · " + title, Link: q.origin + pageURL,
 		Description: title + " on Macchina Zero", Self: rssSelf{q.origin + path, "self", "application/rss+xml"},
 	}
+	feed.Image = rssImage{q.origin + "/static/rss.png", feed.Title, feed.Link, 96, 96}
 	for _, it := range items {
 		if story != nil {
 			it.Source = story

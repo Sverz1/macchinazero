@@ -135,6 +135,8 @@ func TestAccountErasure(t *testing.T) {
 	}
 	getPage(t, q.app, "/account", 303, session)
 	getPage(t, q.app, "/u/alice", 404, nil)
+	getPage(t, q.app, "/card/u/alice.png", 404, nil)
+	getPage(t, q.app, "/card"+root.Link()+".png", 404, nil)
 	if strings.Contains(getPage(t, q.app, "/", 200, nil).Body.String(), "Obscure") {
 		t.Fatal("cache retained the story")
 	}

@@ -10,7 +10,7 @@ import (
 
 // Render these same fixed bytes before the stylesheet and hash them for
 // the CSP. No request data enters the script, including on cached pages.
-const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark'}}catch{}`
+const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark';document.querySelector('meta[name=theme-color]').content='#14142a'}}catch{}`
 
 var helpers = template.FuncMap{
 	"dailyEarningLimit": func() int { return dailyEarningLimit },
@@ -26,13 +26,7 @@ var helpers = template.FuncMap{
 	"scope":             communityLabel,
 	"body":              body,
 	"codeLanguages":     func() []*codeLanguage { return codeLanguages },
-	"domain": func(raw string) string {
-		u, err := url.Parse(raw)
-		if err != nil {
-			return ""
-		}
-		return strings.TrimPrefix(u.Hostname(), "www.")
-	},
+	"domain":            domain,
 	"preview": func(text string) string {
 		if utf8.RuneCountInString(text) > 110 {
 			return string([]rune(text)[:110]) + "…"
@@ -150,4 +144,12 @@ func (r row) VotingClosed() bool {
 
 func (r row) CanReact() bool {
 	return !r.Item.Story() && r.User != nil && r.User.Name != r.Item.Author && !r.VotingClosed()
+}
+
+func domain(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(u.Hostname(), "www.")
 }
