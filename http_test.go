@@ -349,6 +349,22 @@ func TestUnreadCommentReplies(t *testing.T) {
 	}
 }
 
+func TestOwnVoteArrows(t *testing.T) {
+	a, err := newApp(nil, "https://example.test")
+	must(t, err)
+	p := &page{request: &request{app: a, User: &account{Name: "writer"}}}
+	for _, id := range []int64{1, 2} {
+		it := &item{ID: id, Root: 1, Status: "live", Author: "writer"}
+		var out strings.Builder
+		must(t, a.pages.ExecuteTemplate(&out, "score", row{p, it}))
+		html := out.String()
+		if strings.Count(html, "disabled") != 2 || strings.Contains(html, "<form") ||
+			!strings.Contains(html, `aria-label="Upvote"`) || !strings.Contains(html, `aria-label="Downvote"`) {
+			t.Errorf("expected both arrows disabled on own item %d: %s", id, html)
+		}
+	}
+}
+
 func TestDownvoteConfirmation(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()

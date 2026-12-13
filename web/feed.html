@@ -103,7 +103,7 @@
 
 {{define "score"}}
 <div class="score {{.Item.Vote}}">
-  {{if ne .Item.Status "live"}}
+  {{if or (ne .Item.Status "live") (and .User (eq .User.Name .Item.Author))}}
     <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
     <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
   {{else if and .VotingClosed (not .Item.Undo)}}
@@ -111,7 +111,7 @@
   {{else if not .User}}
     <a href="/login?next={{.Return}}" title="Log in to upvote" aria-label="Log in to upvote">{{icon "up"}}</a>
     <a class="down-arrow" href="/login?next={{.Return}}" title="Log in to downvote" aria-label="Log in to downvote">{{icon "down"}}</a>
-  {{else if or (eq .User.Name .Item.Author) (and .Item.Vote (not .Item.Undo))}}
+  {{else if and .Item.Vote (not .Item.Undo)}}
     <span>{{if eq .Item.Vote "down"}}{{icon "down"}}{{else}}{{icon "up"}}{{end}}</span>
   {{else}}
     <form method="post" action="/vote" data-inline>{{template "vote-fields" .}}
