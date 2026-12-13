@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"image/png"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -71,6 +72,9 @@ func TestSocialPreviews(t *testing.T) {
 	if ld.Text != it.Text || ld.URL != a.origin+it.Permalink() {
 		t.Fatal(ld)
 	}
+	if !strings.Contains(head("/s/retro?show=new"), `property="og:title" content="New · /retro · Macchina Zero"`) {
+		t.Error("incorrect title for the community feed")
+	}
 	if !strings.Contains(head("/s/retro?show=new&page=2&extra=1"), `rel="canonical" href="https://example.test/s/retro?page=2&amp;show=new"`) {
 		t.Fatal("community pagination lost")
 	}
@@ -119,5 +123,88 @@ func TestCardText(t *testing.T) {
 	}
 	if !supportedText("È la città") || supportedText("🎈") {
 		t.Fatal("unexpected glyph fallback")
+	}
+}
+
+func TestCardPrivacy(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	key := founder(t, s, "writer")
+	founder(t, s, "editor")
+	q := authorRequest(t, s, "writer", now)
+	must(t, q.login("writer", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	it := &item{Author: "ghost-abcdef", content: content{Title: "Città", Text: "Leggi [il testo](https://example.org/details) **qui**."}}
+	_, err := s.insert(it, "writer", "", "", now)
+	must(t, err)
+	head, _, _ := strings.Cut(getPage(t, q.app, it.Permalink(), 200, session).Body.String(), "</head>")
+	if !strings.Contains(head, "Leggi il testo qui.") {
+		t.Fatal("missing visible text")
+	}
+	for _, hidden := range []string{"writer", it.Author, "application/ld+json", "example.org/details", session.Value, q.CSRF} {
+		if hidden != "" && strings.Contains(head, hidden) {
+			t.Fatal("non-public data in anonymous metadata")
+		}
+	}
+	for _, path := range []string{"/account", "/following", "/saved", "/replies?show=all", "/submit"} {
+		h, _, _ := strings.Cut(getPage(t, q.app, path, 200, session).Body.String(), "</head>")
+		if !strings.Contains(h, `name="robots" content="noindex"`) || strings.Contains(h, "og:") || strings.Contains(h, "ld+json") {
+			t.Fatal(path)
+		}
+	}
+	for _, path := range []string{"/card/item/1.png", "/card/u/writer.png"} {
+		guest := getPage(t, q.app, path, 200, nil)
+		user := getPage(t, q.app, path, 200, session)
+		if !bytes.Equal(guest.Body.Bytes(), user.Body.Bytes()) ||
+			user.Header().Get("Set-Cookie") != "" || user.Header().Get("Cache-Control") != "private, no-store" ||
+			user.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatal(path)
+		}
+		w := httptest.NewRecorder()
+		q.ServeHTTP(w, httptest.NewRequest("HEAD", q.origin+path, nil))
+		if w.Code != 200 || w.Body.Len() != 0 || w.Header().Get("Content-Type") != "image/png" {
+			t.Fatal(path)
+		}
+	}
+	const path = "/card/u/writer.png"
+	original := getPage(t, q.app, path, 200, nil).Body.Bytes()
+	art := "z" + strings.Repeat("25ae", 64)
+	_, err = s.run(avatarChange, "save", "writer", "writer", art, "")
+	must(t, err)
+	if bytes.Equal(original, getPage(t, q.app, path, 200, nil).Body.Bytes()) {
+		t.Fatal("missing avatar")
+	}
+	_, err = s.run(avatarChange, "lock", "editor", "writer", "", art)
+	must(t, err)
+	if !bytes.Equal(original, getPage(t, q.app, path, 200, nil).Body.Bytes()) {
+		t.Fatal("card retained moderated avatar")
+	}
+}
+
+func TestCardBounds(t *testing.T) {
+	// None of the variable content should cover the logo or the skyline.
+	for _, render := range []func(card){
+		func(c card) { c.profile(strings.Repeat("w", 16), "") },
+		func(c card) { c.community(strings.Repeat("m", 20), strings.Repeat("È già ", 13)) },
+		func(c card) {
+			c.story(&item{Sub: strings.Repeat("m", 20), content: content{Title: strings.Repeat("Èg", 70), Text: strings.Repeat("È ", 80)}})
+		},
+		func(c card) {
+			c.story(&item{content: content{Title: "È il mio primo programma", Text: strings.Repeat("Èg ", 40)}})
+		},
+	} {
+		c := newCard()
+		render(c)
+		bg := cardBackground()
+		for i, px := range c.Pix {
+			if px == bg.Pix[i] {
+				continue
+			}
+			x, y := i%c.Stride, i/c.Stride
+			label := y >= 55 && y <= 110 && x >= 710
+			if x < cardLeft || x >= cardLeft+cardWidth || (!label && (y < 120 || y >= 470)) {
+				t.Fatalf("outside text area at %d,%d", x, y)
+			}
+		}
 	}
 }

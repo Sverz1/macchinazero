@@ -130,10 +130,28 @@ func cardLines(s string, width, limit int) []string {
 			for end > 0 && textWidth(string(r[:end])+"…") > width {
 				end--
 			}
-			return append(lines, strings.TrimSpace(string(r[:end]))+"…")
+			prefix := strings.TrimSpace(string(r[:end]))
+			if r[end] != ' ' {
+				if i := strings.LastIndexByte(prefix, ' '); i > 0 && textWidth(prefix[:i])*2 >= width {
+					prefix = prefix[:i]
+				}
+			}
+			return append(lines, prefix+"…")
 		}
-		if space > 0 && r[end] != ' ' {
+		if r[end] == ' ' {
+			space = end
+		}
+		if space > 0 {
 			end = space
+			// Avoid an orphan word on the final line when both lines fit.
+			if tail := textWidth(string(r[end+1:])); tail < width/2 {
+				for i := end - 1; i > 0; i-- {
+					if r[i] == ' ' && textWidth(string(r[i+1:])) <= textWidth(string(r[:end])) {
+						end = i
+						break
+					}
+				}
+			}
 		}
 		lines = append(lines, string(r[:end]))
 		r = r[end:]

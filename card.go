@@ -4,11 +4,12 @@ import (
 	"bytes"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/png"
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/gomodule/redigo/redis"
 )
 
 // All card inputs come from public reads. Never fetch the linked site,
@@ -35,24 +36,30 @@ func (q *request) card() error {
 		}
 		render = func(c card) { c.story(it) }
 	case "s":
-		if !validCommunity(key) {
+		if key == "" {
 			return missing()
 		}
-		p := page{request: q}
-		rows, err := p.communityRows(key)
-		if err != nil {
+		if err := q.checkCommunity(key); err != nil {
 			return err
 		}
-		if len(rows) == 0 || rows[0].Opened == 0 {
-			return missing()
+		description, err := redis.String(q.do("HGET", q.prefix+"descriptions", key))
+		if err != nil && err != redis.ErrNil {
+			return err
 		}
-		render = func(c card) { c.community(key, rows[0].Description) }
+		render = func(c card) { c.community(key, description) }
 	case "u":
-		u, err := q.lookup(key)
+		if !username.MatchString(key) {
+			return missing()
+		}
+		// Do not load account credentials, profile text or spending history.
+		fields, err := redis.Strings(q.do("HMGET", q.prefix+"u:"+key, "created", "avatar"))
 		if err != nil {
 			return err
 		}
-		render = func(c card) { c.profile(u.Name, u.Avatar) }
+		if fields[0] == "" {
+			return missing()
+		}
+		render = func(c card) { c.profile(key, fields[1]) }
 	default:
 		return missing()
 	}
@@ -64,56 +71,56 @@ func (q *request) card() error {
 	render(c)
 	var buf bytes.Buffer
 	enc := png.Encoder{CompressionLevel: png.BestSpeed}
-	if err := enc.Encode(&buf, c.enlarge()); err != nil {
+	if err := enc.Encode(&buf, c.Paletted); err != nil {
 		return err
 	}
 	q.w.Write(buf.Bytes())
 	return nil
 }
 
-var cardBackground = sync.OnceValue(func() image.Image {
+// Enlarge the fixed skyline once. Each request owns its pixels and palette.
+// The artwork uses fewer than 64 colors and an avatar adds at most 16.
+var cardBackground = sync.OnceValue(func() *image.Paletted {
 	data, err := files.ReadFile("web/card.png")
 	if err != nil {
 		panic(err)
 	}
-	img, err := png.Decode(bytes.NewReader(data))
+	bg, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
 		panic(err)
 	}
-	return img
-})
-
-type card struct{ *image.RGBA }
-
-func newCard() card {
-	bg := cardBackground()
-	img := image.NewRGBA(bg.Bounds())
-	draw.Draw(img, img.Bounds(), bg, image.Point{}, draw.Src)
-	return card{img}
-}
-
-// Convert each original pixel once, then replicate palette indices 3x.
-// Even a custom avatar adds at most sixteen colors to the fixed skyline.
-func (c card) enlarge() image.Image {
-	out := image.NewPaletted(image.Rect(0, 0, 1200, 630), nil)
-	indexes := map[color.RGBA]uint8{}
-	for y := 0; y < 210; y++ {
-		row := out.Pix[3*y*out.Stride:][:out.Stride]
-		for x := 0; x < 400; x++ {
-			pixel := c.RGBAAt(x, y)
+	c := card{image.NewPaletted(image.Rect(0, 0, 1200, 630), nil)}
+	indexes := make(map[color.Color]uint8)
+	for y := range bg.Bounds().Dy() {
+		for x := range bg.Bounds().Dx() {
+			pixel := bg.At(x, y)
 			i, ok := indexes[pixel]
 			if !ok {
-				i = uint8(len(out.Palette))
+				i = uint8(len(c.Palette))
 				indexes[pixel] = i
-				out.Palette = append(out.Palette, pixel)
+				c.Palette = append(c.Palette, pixel)
 			}
-			row[x*3], row[x*3+1], row[x*3+2] = i, i, i
+			c.square(x*3, y*3, 3, i)
 		}
-		copy(out.Pix[(3*y+1)*out.Stride:], row)
-		copy(out.Pix[(3*y+2)*out.Stride:], row)
 	}
-	return out
+	return c.Paletted
+})
+
+type card struct{ *image.Paletted }
+
+func newCard() card {
+	img := *cardBackground()
+	img.Pix = bytes.Clone(img.Pix)
+	img.Palette = append(make(color.Palette, 0, len(img.Palette)+24), img.Palette...)
+	return card{&img}
 }
+
+const (
+	cardLeft    = 66
+	cardWidth   = 1200 - 2*cardLeft
+	cardCenter  = 303 // Midpoint between the wordmark and skyline.
+	detailScale = 5
+)
 
 var (
 	cream = color.RGBA{255, 248, 230, 255}
@@ -121,15 +128,21 @@ var (
 	gold  = color.RGBA{255, 219, 114, 255}
 )
 
-func (c card) square(x, y, size int, ink color.RGBA) {
+func (c card) ink(rgb color.RGBA) uint8 {
+	c.Palette = append(c.Palette, rgb)
+	return uint8(len(c.Palette) - 1)
+}
+
+func (c card) square(x, y, size int, ink uint8) {
 	for dy := range size {
 		for dx := range size {
-			c.SetRGBA(x+dx, y+dy, ink)
+			c.SetColorIndex(x+dx, y+dy, ink)
 		}
 	}
 }
 
-func (c card) text(x, y, scale int, s string, ink color.RGBA) {
+func (c card) text(x, y, scale int, s string, rgb color.RGBA) {
+	ink := c.ink(rgb)
 	for _, ch := range s {
 		rows := glyph(ch)
 		offset := 0
@@ -148,44 +161,80 @@ func (c card) text(x, y, scale int, s string, ink color.RGBA) {
 }
 
 func (c card) label(s string) {
-	line := cardLines(s, 138, 1)[0]
-	c.text(378-textWidth(line), 24, 1, line, mint)
+	scale := min(4, 420/textWidth(s))
+	if scale < 3 {
+		scale = 3
+		s = cardLines(s, 420/scale, 1)[0]
+	}
+	c.text(cardLeft+cardWidth-textWidth(s)*scale, 82-4*scale, scale, s, mint)
+}
+
+// Leave room for accents and descenders even when both lines have them.
+// Center the title and supporting copy as a single block.
+func (c card) block(title []string, scale int, detail []string, community bool) {
+	height := (len(title)*12 - 3) * scale
+	if len(detail) > 0 {
+		height += 25 + (len(detail)*12-3)*detailScale
+	}
+	y := cardCenter - height/2
+	for _, line := range title {
+		x := cardLeft
+		if community {
+			c.text(x, y, scale, "/", mint)
+			x += textWidth("/") * scale
+			line = strings.TrimPrefix(line, "/")
+		}
+		c.text(x, y, scale, line, cream)
+		y += 12 * scale
+	}
+	y += 25 - 3*scale
+	for _, line := range detail {
+		c.text(cardLeft, y, detailScale, line, gold)
+		y += 12 * detailScale
+	}
 }
 
 func (c card) story(it *item) {
 	c.label(communityLabel(it.Sub))
 	title := strings.Join(strings.Fields(it.Title), " ")
-	scale := 3
-	lines := cardLines(title, 356/scale, 2)
-	if strings.Join(lines, " ") != title {
-		scale = 2
-		lines = cardLines(title, 356/scale, 3)
-	}
-	y := 87 - (len(lines)*11-3)*scale/2
-	for _, line := range lines {
-		c.text(22, y, scale, line, cream)
-		y += 11 * scale
-	}
-	if host := domain(it.URL); host != "" {
-		c.text(22, 129, 2, cardLines(host, 178, 1)[0], gold)
-	} else if text := excerpt(it.Text); supportedText(text) {
-		for j, line := range cardLines(text, 356, 2) {
-			c.text(22, 125+12*j, 1, line, gold)
+	var lines []string
+	scale := 9
+	for ; scale >= 6; scale-- {
+		limit := 2
+		if scale == 6 {
+			limit = 3
+		}
+		lines = cardLines(title, cardWidth/scale, limit)
+		if scale == 6 || strings.Join(lines, " ") == title {
+			break
 		}
 	}
+	var detail []string
+	if host := domain(it.URL); host != "" {
+		// Avoid presenting a truncated host as the source.
+		if supportedText(host) && textWidth(host)*detailScale <= cardWidth {
+			detail = []string{host}
+		}
+	} else if len(lines) > 0 && !strings.HasSuffix(lines[len(lines)-1], "…") {
+		detail = cardDetail(storyPlain(it.Text), 4-len(lines))
+	}
+	c.block(lines, scale, detail, false)
+}
+
+func cardDetail(text string, limit int) []string {
+	lines := cardLines(text, cardWidth/detailScale, limit)
+	for _, s := range lines {
+		if !supportedText(s) {
+			return nil
+		}
+	}
+	return lines
 }
 
 func (c card) community(name, description string) {
 	c.label("Community")
-	scale := min(6, 356/textWidth("/"+name))
-	c.text(22, 87-4*scale, scale, "/", mint)
-	c.text(22+8*scale, 87-4*scale, scale, name, cream)
-	if !supportedText(description) {
-		return
-	}
-	for j, line := range cardLines(description, 356, 2) {
-		c.text(22, 125+12*j, 1, line, gold)
-	}
+	title := "/" + name
+	c.block([]string{title}, min(10, cardWidth/textWidth(title)), cardDetail(description, 3), true)
 }
 
 func (c card) profile(name, art string) {
@@ -193,14 +242,16 @@ func (c card) profile(name, art string) {
 	if !validAvatar(art) {
 		art = defaultAvatar(name)
 	}
-	var palette [16]color.RGBA
+	var palette [16]uint8
 	for i, hex := range avatarPalettes[art[0]] {
 		rgb, _ := strconv.ParseUint(hex, 16, 24)
-		palette[i] = color.RGBA{uint8(rgb >> 16), uint8(rgb >> 8), uint8(rgb), 255}
+		palette[i] = c.ink(color.RGBA{uint8(rgb >> 16), uint8(rgb >> 8), uint8(rgb), 255})
 	}
+	const pixel = 13
 	for i, px := range art[1:] {
-		c.square(22+i%16*5, 62+i/16*5, 5, palette[strings.IndexRune("0123456789abcdef", px)])
+		c.square(cardLeft+i%16*pixel, cardCenter-8*pixel+i/16*pixel, pixel, palette[strings.IndexRune("0123456789abcdef", px)])
 	}
-	scale := min(5, 256/textWidth(name))
-	c.text(122, 102-4*scale, scale, name, cream)
+	const indent = 16*pixel + 48
+	scale := min(10, (cardWidth-indent)/textWidth(name))
+	c.text(cardLeft+indent, cardCenter-4*scale, scale, name, cream)
 }

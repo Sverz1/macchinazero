@@ -1,7 +1,9 @@
 package main
 
 import (
+	"html"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -22,8 +24,21 @@ func excerpt(text string) string {
 	return text
 }
 
-func storyDescription(it *item) string {
-	if text := excerpt(it.Text); text != "" {
+// Only strip tags from the trusted formatter output, where all user text
+// is already escaped. Return ordinary text for contextual template escaping.
+var formattingTags = regexp.MustCompile(`<[^>]*>`)
+var blockSpacing = strings.NewReplacer("<q>", "\n", "</q>", "\n", "<pre>", "\n", "</pre>", "\n")
+
+func storyPlain(raw string) string {
+	if !strings.ContainsAny(raw, "[]*\\`>") {
+		return raw
+	}
+	rendered := blockSpacing.Replace(string(body(raw)))
+	return strings.TrimSpace(html.UnescapeString(formattingTags.ReplaceAllString(rendered, "")))
+}
+
+func storyDescription(it *item, plain string) string {
+	if text := excerpt(plain); text != "" {
 		return text
 	}
 	where := "Macchina Zero"
@@ -50,7 +65,13 @@ func (p *page) Metadata() *metadata {
 			return nil
 		}
 		m.Type = "article"
-		m.Description = storyDescription(it)
+		plain := storyPlain(it.Text)
+		m.Description = storyDescription(it, plain)
+		if !it.Anonymous() && plain != "" {
+			m.Schema = map[string]any{"@context": "https://schema.org", "@type": "DiscussionForumPosting", "url": p.origin + p.Path,
+				"headline": it.Title, "text": plain, "commentCount": it.Count, "datePublished": time.Unix(it.Time, 0).UTC().Format(time.RFC3339),
+				"author": map[string]string{"@type": "Person", "name": it.Author, "url": p.origin + "/u/" + it.Author}}
+		}
 		if supportedText(it.Title) {
 			m.Image = p.origin + "/card" + it.Link() + ".png"
 			m.Alt = it.Title
@@ -72,9 +93,6 @@ func (p *page) Metadata() *metadata {
 			}
 			m.Image = p.origin + "/card/s/" + p.Sub + ".png"
 			m.Alt = communityLabel(p.Sub) + " on Macchina Zero"
-			if p.Mode != "" {
-				m.Title = communityLabel(p.Sub) + " · " + p.Title + " · Macchina Zero"
-			}
 		case p.Path == "/":
 			m.Title = "Macchina Zero"
 			m.Description = tagline
@@ -99,10 +117,6 @@ func (p *page) Metadata() *metadata {
 	m.URL = p.publicURL()
 	if m.URL == p.origin+"/" {
 		m.Schema = map[string]any{"@context": "https://schema.org", "@type": "WebSite", "name": "Macchina Zero", "url": m.URL, "description": m.Description}
-	} else if it := p.Story; p.View == "thread" && !it.Anonymous() && it.Text != "" {
-		m.Schema = map[string]any{"@context": "https://schema.org", "@type": "DiscussionForumPosting", "url": m.URL,
-			"headline": it.Title, "text": it.Text, "commentCount": it.Count, "datePublished": time.Unix(it.Time, 0).UTC().Format(time.RFC3339),
-			"author": map[string]string{"@type": "Person", "name": it.Author, "url": p.origin + "/u/" + it.Author}}
 	}
 	return m
 }
