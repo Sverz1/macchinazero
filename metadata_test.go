@@ -247,6 +247,20 @@ func TestBusyCards(t *testing.T) {
 	}
 }
 
+func TestStoryCardLabel(t *testing.T) {
+	// Home has no label. A community named /home is still a community.
+	for sub, label := range map[string]string{"": "", "home": "/home", "retro": "/retro"} {
+		got, want := newCard(), newCard()
+		got.story(&item{Sub: sub, content: content{Title: "A story"}})
+		if label != "" {
+			want.label(label)
+		}
+		if !bytes.Equal(got.Pix[:120*got.Stride], want.Pix[:120*want.Stride]) {
+			t.Errorf("unexpected card header for sub %q, want label %q", sub, label)
+		}
+	}
+}
+
 func TestCardBounds(t *testing.T) {
 	// None of the variable content should cover the logo or the skyline.
 	for _, render := range []func(card){
