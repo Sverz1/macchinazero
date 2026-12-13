@@ -57,7 +57,7 @@ if op == 'register' or op == 'founder' then
     end
     local serial = call('INCR',p..'member-seq')
     call('ZADD',p..'members',serial,name)
-    call('HSET',key,'created',now,'key',ARGV[5],'next',now+600,'serial',serial)
+    call('HSET',key,'created',now,'key',ARGV[5],'next',now+600,'serial',serial,'spent',0)
     return 'ok'
 end
 

@@ -9,6 +9,8 @@ import (
 
 const ledgerLimit = 100
 
+var spentUpgrade = script("spent_upgrade", "ledger")
+
 type transaction struct {
 	Time, Amount, Balance int64
 	Reason, Label, Link   string

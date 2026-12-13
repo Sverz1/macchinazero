@@ -77,10 +77,11 @@ local function settle(tag)
     end
     if pending then
         adjust(item,id,direction == 'up' and 1 or -1)
-        -- Only a paid, public vote counts as participation for mining.
-        -- Never recreate a retired account while draining the queue.
+        -- Includes downvotes and upvotes that earn the author no reward.
+        -- The retirement and refund checks above also guard this counter.
         local account = p..'u:'..voter
-        if get(account,'created') then call('HSET',account,'active',now) end
+        call('HINCRBY',account,'spent',cost)
+        call('HSET',account,'active',now)
     end
     local author = get(item,'author')
     if direction ~= 'up' or string.match(author,'^ghost%-') then return end

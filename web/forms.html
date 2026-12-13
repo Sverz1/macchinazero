@@ -143,7 +143,7 @@
 {{if eq .Path "/submit"}}
   <p>Share a link or start a discussion. Stories appear immediately. Check for <a href="/search">earlier submissions</a> first.</p>
   <details><summary>Post anonymously</summary>
-    <p>A pass costs 12 streetcred. Buying and redeeming are separate. We store a random name with the story and no account link. Votes won’t earn you streetcred. Timing, network records or your writing could still identify you.</p>
+    <p>A pass costs 12 streetcred. Your public spending total goes up when you buy it. Waiting before you post makes it harder to link the purchase to the story. We store a random name with the story and no account link. Votes won’t earn you streetcred. Network records or your writing could still identify you.</p>
     <form class="inline" method="post" action="{{.ScopedURL "/pass"}}">{{template "csrf" .}}<button>Buy a pass · 12</button><a href="{{.ScopedURL "/anonymous"}}">Use an existing pass</a></form>
   </details>
 {{else}}
@@ -165,6 +165,7 @@
     <h2 id="streetcred">Streetcred</h2>
     <p>Streetcred is your private balance for posting, voting and opening communities. You can earn and spend it from the moment you join. There’s no waiting period or minimum number of posts.</p>
     <p>Your <a href="/account/streetcred">private history</a> shows your last 100 transactions, including refunds and mining rewards. The After column shows how much you could spend after each change.</p>
+    <p>Your public profile shows how much streetcred you’ve spent since joining. A plus sign after the number means some early transactions are missing. Votes count once they settle, and backing counts when the community opens. The total includes reports, pass purchases and transfers with fees. Earning more streetcred never reduces it.</p>
     <p>Our earliest users are giving away 1,000 welcome gifts of <strong>42 streetcred</strong>. To slow down automated signups, only three accounts on the same network can receive one in any 24 hours. If you miss out, you start at zero and can earn streetcred by reading.</p>
     <h3 id="mining">Earning by reading</h3>
     <p>Log in and read a feed or a discussion. After <strong>10 minutes of active reading</strong>, your browser automatically solves a small proof-of-work puzzle to earn <strong>5 streetcred</strong>. A coin appears while you mine and shows how much you earned when the server confirms the proof.</p>

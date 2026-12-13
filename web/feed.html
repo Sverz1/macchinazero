@@ -31,7 +31,11 @@
     <div>
       <div class="inline">
         <h1><span>{{.Title}}</span> {{if .Profile.Mod}}{{template "mod-badge" "Site founder"}}{{end}}</h1>
-        <span>Joined <time title="{{date .Profile.Created}}">{{day .Profile.Created}}</time> · {{.Profile.Accepted}}&nbsp;published</span>
+        <span>Joined <time title="{{date .Profile.Created}}">{{day .Profile.Created}}</time></span>
+        <span class="profile-stats">
+          <span><strong>{{.Profile.Accepted}}</strong> published</span>
+          <span{{if .Profile.SpentPartial}} title="Some earlier transactions are missing. This is the minimum spent."{{end}}><strong>{{.Profile.Spent}}{{if .Profile.SpentPartial}}+{{end}}</strong> streetcred spent</span>
+        </span>
         {{if and .User (eq .User.Name .Profile.Name)}}<a href="/account#public-profile">Edit profile</a>
           <a href="/account#story-links">Story links</a>
           {{if not .Profile.AvatarLocked}}<a href="/account#avatar">Edit avatar</a>{{end}}

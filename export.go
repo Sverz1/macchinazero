@@ -33,6 +33,8 @@ func (p *page) accountCounts() error {
 type accountExport struct {
 	Name, Bio, Website, Avatar                             string
 	Created, Balance, Held, ReadingSeconds, NextMiningTime int64
+	Spent                                                  int64
+	SpentPartial                                           bool
 	TelegramLinked, Moderator, Founder                     bool
 	StoryTitles                                            string
 	NewTab                                                 bool
@@ -70,6 +72,7 @@ func (q *request) exportAccount(f url.Values) error {
 	}
 	data := accountExport{Name: u.Name, Bio: u.Bio, Website: u.Website, Avatar: u.Avatar,
 		Created: u.Created, Balance: u.Balance, Held: u.Held, ReadingSeconds: number(fields["reading"]), NextMiningTime: number(fields["next"]),
+		Spent: u.Spent, SpentPartial: u.SpentPartial,
 		TelegramLinked: u.Linked, Moderator: u.Reviewer(), Moderates: u.Moderates, Founder: u.Founder, StoryTitles: u.Headline, NewTab: u.NewTab, Following: p.Followed, Streetcred: p.Transactions}
 	if data.StoryTitles == "" {
 		data.StoryTitles = "external"

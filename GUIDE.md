@@ -282,6 +282,25 @@ The purchase of an anonymous pass has no reference to its redemption.
 History starts at rollout. Direct administrative edits outside the app
 bypass this log. Keep it private when handling backups or retiring accounts.
 
+### Public spending total
+
+The account hash holds one cumulative `spent` counter. Final charges increase
+it in the same Redis script as the payment. Votes count at settlement and
+proposal holds count when the community opens. Transfers include the fee.
+Refunds, free actions and incoming payments add nothing. Deleting content
+doesn't undo its cost. Loading a profile never reads transaction history.
+
+On the first upgrade, stop all old writers before starting the new binary.
+The startup migration processes members, opened communities and item metadata
+in batches and resumes from a Redis cursor. It matches surviving charges to
+the latest 100 receipts by action and reference, including records from
+before the ledger existed. For sites with at most 4,096 accounts issued, it
+also checks surviving vote hashes on live items. This bounds the size of
+each hash read. Expired votes and some older charges can be impossible to
+recover. A trailing `+` marks a lower bound on profiles with incomplete
+history. The upgrade never changes balances or reconstructs anonymous
+pass purchases from posts.
+
 ## Reading and syndication
 
 Under `/account#story-links`, choose whether a title opens the article or the

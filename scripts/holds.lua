@@ -4,7 +4,7 @@ local p, op, now, name, sub = ARGV[1], ARGV[2], tonumber(ARGV[3]), ARGV[4], ARGV
 local call = redis.call
 local pending, quorum, versions = p..'proposals', p..'quorum', p..'proposal-versions'
 local cutoff = now - proposalLifetime
-local price = 8
+local price = foundingCost
 
 -- Live proposals start less than one voting window apart. One more vote
 -- always wins, with newer proposals first on ties. Keep deadlines separate.
