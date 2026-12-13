@@ -412,7 +412,12 @@ func TestEditBudget(t *testing.T) {
 	refused(t, q.post("/edit", form))
 	rev, err := redis.Int(s.do("GET", s.prefix+"revision"))
 	must(t, err)
-	if rev != 123+changes {
+	if rev != 123 {
+		t.Fatal("an edit invalidated unrelated pages", rev)
+	}
+	rev, err = redis.Int(s.do("HGET", s.prefix+"i:1", "rev"))
+	must(t, err)
+	if rev != changes {
 		t.Fatal("unchanged or rejected edits invalidated the cache", rev)
 	}
 	n, err := redis.Int(s.do("ZCARD", s.prefix+"edits:writer"))

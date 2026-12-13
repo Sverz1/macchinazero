@@ -23,6 +23,9 @@ for _,cid in ipairs(batch) do
     end
     removeReply(p,sub,parent,cid)
 end
+-- The story is already hidden, but removing its rows can bring older
+-- comments back onto the first page.
+if #batch > 0 then invalidateFeed(p,feedKey('comments',sub)) end
 if #batch == 128 then
     call('HSET',story,'purged',offset+#batch)
     return 'more'

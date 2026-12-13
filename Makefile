@@ -11,7 +11,7 @@ test: check-go
 	go test -race -count=1 ./...
 
 bench: check-go
-	go test -run '^$$' -bench '^Benchmark(Discussion|CommentRanking)$$' -benchmem
+	go test -run '^$$' -bench '^Benchmark(Discussion|CommentRanking|GuestHit)$$' -benchmem
 
 demo: check-go
 	@sh scripts/demo.sh

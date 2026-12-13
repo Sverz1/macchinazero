@@ -4,6 +4,40 @@ local function feedKey(kind, sub)
     return kind..':'..sub
 end
 
+-- Change the revision in the same script as the public content. RSS and
+-- HTML share revisions. Keep the edit lock ('version') independent.
+local function invalidateFeed(p, feed)
+    redis.call('HINCRBY',p..'feed-revisions',feed,1)
+end
+
+local function invalidateThread(p, root)
+    redis.call('HINCRBY',p..'i:'..root,'rev',1)
+end
+
+local function invalidateStories(p, sub)
+    invalidateFeed(p,feedKey('top',sub))
+    invalidateFeed(p,feedKey('new',sub))
+end
+
+-- A story's title also appears in Comments. A reply changes only the
+-- discussion and Comments. Story counts can wait for the short expiry.
+local function invalidateItem(p, sub, root, story)
+    invalidateThread(p,root)
+    invalidateFeed(p,feedKey('comments',sub))
+    if story then invalidateStories(p,sub) end
+end
+
+-- Readers can visit either community between batches. A moved comment
+-- acquires a different source link even within the same community.
+local function invalidateMerge(p, id, sub, target, destination)
+    invalidateItem(p,sub,id,true)
+    if sub == destination then
+        invalidateThread(p,target)
+    else
+        invalidateItem(p,destination,target,true)
+    end
+end
+
 -- Order by weight / (age + padding)^3. Limit the advantage of youth
 -- until a story has some support: each of the first eight net votes
 -- removes three hours of padding, leaving five hours for popular stories.

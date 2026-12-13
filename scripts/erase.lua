@@ -86,5 +86,6 @@ if receipt and receipt ~= '' then
 end
 call('ZREM',p..'erasing',name)
 call('DEL',job)
-call('INCR',p..'revision')
+-- Retirement invalidated all bylines. Each item was invalidated when
+-- it was erased, and completing the private receipt changes no page.
 return 'done'

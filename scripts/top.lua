@@ -9,7 +9,7 @@ if feed == 'seed' then
     return 'done'
 end
 -- Refresh before slicing the page, so stories can cross its boundaries.
-if recordFront(p,feed,nil,tonumber(ARGV[4])) then redis.call('INCR',p..'revision') end
+if recordFront(p,feed,nil,tonumber(ARGV[4])) then invalidateFeed(p,feed) end
 if ARGV[3] == 'refresh' then return 'ok' end
 local ids, pin = topPage(p,feed,start)
 table.insert(ids,1,pin)

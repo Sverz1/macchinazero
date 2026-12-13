@@ -87,18 +87,43 @@ type rssID struct {
 	Value     string `xml:",chardata"`
 }
 
-// Public feeds bypass session and guest-cookie handling. Keep the existing
-// admission limits and share the HTML cache's bounded, revision-keyed storage.
-func (q *request) rss() error {
-	path := q.r.URL.Path
-	rev, err := redis.String(q.do("GET", q.prefix+"revision"))
-	if err != nil && err != redis.ErrNil {
-		return err
+// Map public feeds to the same indexes as the corresponding HTML pages.
+// An item feed accepts only a numeric story ID, never a slug.
+func rssIndex(path string) (string, error) {
+	base := strings.TrimSuffix(path, "/rss")
+	if raw, ok := strings.CutPrefix(base, "/item/"); ok {
+		if _, err := parseID(raw); err != nil {
+			return "", err
+		}
+		return "thread:" + raw, nil
 	}
-	key := "rss:" + rev + path
-	data := q.cache.lookup(key, q.Now)
+	var suffix string
+	if rest, ok := strings.CutPrefix(base, "/s/"); ok {
+		name, kind, slash := strings.Cut(rest, "/")
+		if !validCommunity(name) || (slash && kind == "") {
+			return "", missing()
+		}
+		suffix = ":" + name
+		base = ""
+		if slash {
+			base = "/" + kind
+		}
+	}
+	switch base {
+	case "":
+		return "new" + suffix, nil
+	case "/top", "/comments":
+		return base[1:] + suffix, nil
+	}
+	return "", missing()
+}
+
+// Public feeds bypass session and guest-cookie handling.
+func (q *request) rss(index string) error {
+	path := q.r.URL.Path
+	data := q.cache.lookup(&q.public, q.Now)
 	if data == nil {
-		feed, err := q.buildRSS(path)
+		feed, err := q.buildRSS(path, index)
 		if err != nil || feed == nil {
 			return err
 		}
@@ -107,7 +132,7 @@ func (q *request) rss() error {
 			return err
 		}
 		data = append([]byte(xml.Header), data...)
-		q.cache.put(key, q.Now, data)
+		q.cache.put(q.public, q.Now, data)
 	}
 	h := q.w.Header()
 	h.Set("Content-Type", "application/rss+xml; charset=utf-8")
@@ -117,56 +142,50 @@ func (q *request) rss() error {
 	return nil
 }
 
-func (q *request) buildRSS(path string) (*rssDocument, error) {
-	var key, title, pageURL string
+func (q *request) buildRSS(path, key string) (*rssDocument, error) {
+	var title, pageURL string
 	var story *item
-	switch path {
-	case "/rss":
-		key, title, pageURL = "new", "New stories", "/new"
-	case "/top/rss":
-		key, title, pageURL = "rss:top", "Front page", "/"
-	case "/comments/rss":
-		key, title, pageURL = "comments", "Latest comments", "/comments"
-	default:
-		base := strings.TrimSuffix(path, "/rss")
-		switch {
-		case strings.HasPrefix(base, "/s/"):
-			name, feed, suffix := strings.Cut(strings.TrimPrefix(base, "/s/"), "/")
-			if name == "" || (suffix && feed == "") {
-				return nil, missing()
-			}
-			if err := q.checkCommunity(name); err != nil {
-				return nil, err
-			}
-			switch feed {
-			case "":
-				key, title, pageURL = "new:"+name, communityLabel(name)+" · New stories", "/s/"+name+"?show=new"
-			case "top":
-				key, title, pageURL = "rss:top:"+name, communityLabel(name)+" · Front page", "/s/"+name
-			case "comments":
-				key, title, pageURL = "comments:"+name, communityLabel(name)+" · Latest comments", "/s/"+name+"?show=comments"
-			default:
-				return nil, missing()
-			}
-		case strings.HasPrefix(base, "/item/"):
-			id, err := parseID(strings.TrimPrefix(base, "/item/"))
-			if err != nil {
-				return nil, err
-			}
-			story, err = q.get(id, "")
-			if err != nil {
-				return nil, err
-			}
-			if story.Story() && story.Into != 0 {
-				http.Redirect(q.w, q.r, "/item/"+num(story.Into)+"/rss", http.StatusMovedPermanently)
-				return nil, nil
-			}
-			if !story.Story() || (story.Status != "live" && story.Status != "discussion") {
-				return nil, missing()
-			}
-			key, title, pageURL = "thread:"+num(id), "Comments on "+story.Title, story.Link()
-		default:
+	kind, sub, _ := strings.Cut(key, ":")
+	if kind == "thread" {
+		id := number(sub)
+		var err error
+		story, err = q.get(id, "")
+		if err != nil {
+			return nil, err
+		}
+		if story.Story() && story.Into != 0 {
+			http.Redirect(q.w, q.r, "/item/"+num(story.Into)+"/rss", http.StatusMovedPermanently)
+			return nil, nil
+		}
+		if !story.Story() || (story.Status != "live" && story.Status != "discussion") {
 			return nil, missing()
+		}
+		title, pageURL = "Comments on "+story.Title, story.Link()
+	} else {
+		if err := q.checkCommunity(sub); err != nil {
+			return nil, err
+		}
+		base := ""
+		if sub != "" {
+			title, base = communityLabel(sub)+" · ", "/s/"+sub
+		}
+		switch kind {
+		case "new":
+			title, pageURL = title+"New stories", base+"?show=new"
+			if sub == "" {
+				pageURL = "/new"
+			}
+		case "top":
+			// Top syndicates first appearances, not the current ranking.
+			key, title, pageURL = "rss:"+key, title+"Front page", base
+			if sub == "" {
+				pageURL = "/"
+			}
+		case "comments":
+			title, pageURL = title+"Latest comments", base+"?show=comments"
+			if sub == "" {
+				pageURL = "/comments"
+			}
 		}
 	}
 
@@ -176,7 +195,7 @@ func (q *request) buildRSS(path string) (*rssDocument, error) {
 	// Threads retain tombstones. Look past a bounded number of hidden
 	// replies without ever scanning an entire discussion.
 	limit := rssLimit
-	comments := key == "comments" || strings.HasPrefix(key, "comments:")
+	comments := kind == "comments"
 	if story != nil || comments {
 		limit = commentBatch
 	}

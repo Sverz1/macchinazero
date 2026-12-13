@@ -92,7 +92,7 @@ if op == 'edit' or deleting then
         -- Reports still count, but an old model label no longer applies.
         call('HDEL',item,'review')
         call('DEL',onVersion)
-        call('INCR',p..'revision')
+        invalidateItem(p,sub,root,root == id)
         return 'edited'
     end
     -- Keep tombstones and all descendants, even when the last visible
@@ -143,18 +143,23 @@ if op == 'pin' or op == 'unpin' or op == 'exclude' or op == 'restore' then
             call('HDEL',pins,feed)
         end
         call('HSET',item,'pin_by',user,'pin_at',now,'pin_action',op,'pin_feed',feed)
+        -- Replacing a pin can close the previous discussion immediately.
+        invalidateThread(p,id)
+        if current ~= '0' and current ~= id then invalidateThread(p,current) end
     end
     logDecision(p,sub,now,user,op,id,op == 'pin' and current or 0)
     recordFront(p,feed,id,now)
-    call('INCR',p..'revision')
+    invalidateFeed(p,feed)
     return op
 end
 
+local destination
 if op == 'merge' then
     local target = p..'i:'..ARGV[7]
     if root ~= id or ARGV[7] == id or call('HGET',target,'root') ~= ARGV[7]
        or call('HGET',target,'status') ~= 'live' then return '!Choose a different live story.' end
-    if call('HGET',target,'sub') ~= sub and not siteAdmin(account) then
+    destination = call('HGET',target,'sub')
+    if destination ~= sub and not siteAdmin(account) then
         return '!Choose a story in the same community.'
     end
     if call('HGET',target,'incoming') then return '!A merge is in progress. Try again shortly.' end
@@ -170,7 +175,6 @@ call('ZREM',p..'screen',id)
 if not deleting then
     call('HSET',item,'checked_by',user,'checked_at',now,'decision',op)
     if op == 'merge' then
-        local destination = call('HGET',p..'i:'..ARGV[7],'sub')
         logDecision(p,sub,now,user,op,id,ARGV[7])
         if destination ~= sub then logDecision(p,destination,now,user,op,id,ARGV[7]) end
     elseif root == id then
@@ -214,5 +218,9 @@ else
     call('HINCRBY',p..'i:'..root,'count',-1)
     removeReply(p,sub,field('parent'),id)
 end
-call('INCR',p..'revision')
+if op == 'merge' then
+    invalidateMerge(p,id,sub,ARGV[7],destination)
+else
+    invalidateItem(p,sub,root,root == id)
+end
 return op

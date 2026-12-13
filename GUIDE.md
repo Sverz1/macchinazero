@@ -121,15 +121,23 @@ slots and a queue of eight. Each slot covers the response write. Requests
 can wait up to 250 ms before entering the general pool.
 
 Each process can reuse up to four discussion buffers of at most 4 MiB each.
-To measure HTML generation separately from the full read on a private
-local Redis instance, run `make bench`.
-The benchmark starts its own Redis server and bypasses the guest page cache.
+`make bench` starts a private Redis server. It measures HTML generation,
+uncached reads with rendering, and guest cache hits including Redis checks.
 
-The guest cache keeps up to 64 pages
-for five seconds, with a 4 MiB limit per entry and a 16 MiB total budget.
-A shared revision invalidates cached content after removal or editing.
-Ordinary avatar saves use the five-second expiry. A moderator removing an
-avatar invalidates the cache immediately.
+Each worker caches up to 64 public responses for five seconds, with a 4 MiB
+limit per entry and a 16 MiB total budget. Eligible pages are the first
+Home Top, New and Comments pages, canonical discussions, and public RSS.
+Signed-in HTML and HTML with a query string always bypass this cache.
+
+Workers check the site revision and one feed or discussion revision in
+the same Redis round trip as the network block check. A comment updates
+its discussion and its community's Comments feed, including RSS. A new
+story updates Top and New. Editing or removing a story also refreshes
+its discussion and Comments. Replacing a pin updates both discussions.
+Scores, reactions, listing counts and ordinary avatar changes can lag by
+five seconds. Moderator grants and removals, avatar locks and account
+retirements invalidate all pages. Update all workers together when moving
+from the old single revision. Missing counters start at zero.
 
 Each IPv4 address (or IPv6 /48) gets 300 ordinary requests per minute, including up
 to 45 POSTs and four signup proofs. Background reading, mining and inbox
@@ -587,7 +595,7 @@ storage. Hidden comments, administrative metadata and historical backups
 remain private. A merge moves comments to the destination with their original
 IDs, order, nesting and votes. The destination keeps its story and score.
 Source permalinks redirect. Body deletion and merges resume after interruption.
-The Redis revision invalidates guest caches across workers.
+Each merge batch refreshes both discussions and the affected feeds across workers.
 
 ### Pinning a story
 

@@ -151,7 +151,7 @@ func TestRankPromotionRSS(t *testing.T) {
 	}
 	q.Now += 3600
 	for range 2 {
-		doc, err := q.buildRSS("/top/rss")
+		doc, err := q.buildRSS("/top/rss", "top")
 		must(t, err)
 		if len(doc.Items) != feedSize+1 || doc.Items[0].Title != num(feedSize+1) ||
 			doc.Items[0].Date != time.Unix(now+3600, 0).UTC().Format(time.RFC1123Z) {

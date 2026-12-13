@@ -13,10 +13,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
-
-	"github.com/gomodule/redigo/redis"
 )
 
 type problem struct {
@@ -28,61 +25,18 @@ func (p *problem) Error() string { return p.message }
 func bad(msg string) error       { return &problem{400, msg} }
 func missing() error             { return &problem{404, "Page not found."} }
 
-const maxCachedPage = 4 << 20
-
-type cacheEntry struct {
-	body  []byte
-	until int64
-}
-type pageCache struct {
-	sync.RWMutex
-	pages map[string]cacheEntry
-	size  int
-}
-
-func (pc *pageCache) lookup(path string, now int64) []byte {
-	pc.RLock()
-	defer pc.RUnlock()
-	if entry := pc.pages[path]; entry.until > now {
-		return entry.body
-	}
-	return nil
-}
-
-// Keep large public discussions cacheable without letting a handful of
-// responses pin arbitrary buffer capacity. Cached slices are immutable.
-func (pc *pageCache) put(path string, now int64, body []byte) {
-	const budget = 16 << 20
-	if len(body) > maxCachedPage {
-		return
-	}
-	pc.Lock()
-	defer pc.Unlock()
-	if pc.pages == nil {
-		pc.pages = make(map[string]cacheEntry)
-	}
-	for key, entry := range pc.pages {
-		if key == path || entry.until <= now || len(pc.pages) >= 64 || pc.size+len(body) > budget {
-			delete(pc.pages, key)
-			pc.size -= len(entry.body)
-		}
-	}
-	pc.pages[path] = cacheEntry{bytes.Clone(body), now + 5}
-	pc.size += len(body)
-}
-
 type request struct {
 	*app
-	w        http.ResponseWriter
-	r        *http.Request
-	Now      int64
-	User     *account
-	CSRF     string
-	renew    bool
-	Work     *challenge
-	cacheKey string
-	ip       net.IP
-	source   string
+	w      http.ResponseWriter
+	r      *http.Request
+	Now    int64
+	User   *account
+	CSRF   string
+	renew  bool
+	Work   *challenge
+	public cacheRead
+	ip     net.IP
+	source string
 }
 
 func (q *request) signupNetwork() string {
@@ -278,20 +232,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				p.message = "We couldn’t verify the key change. Keep both keys. When the site is available, try logging in with the new key first."
 			}
 		}
-		q.cacheKey = ""
+		q.public.path = ""
 		q.Work = nil
 		q.render(p.code, &page{request: q, Title: http.StatusText(p.code), View: "error", Message: p.message})
 	}
 }
 
 func (q *request) handle() error {
-	blocked, err := redis.Bool(q.do("EXISTS", q.prefix+"blocked:"+q.source))
-	if err != nil {
-		return err
-	}
-	if blocked {
-		return &problem{429, "This network is temporarily rate limited."}
-	}
 	r := q.r
 	path := r.URL.Path
 	// All item paths are ASCII. Reject escaped aliases before the RSS
@@ -299,23 +246,29 @@ func (q *request) handle() error {
 	if strings.HasPrefix(path, "/item/") && r.URL.EscapedPath() != path {
 		return missing()
 	}
+	sid := q.cookie("session")
+	rss := r.Method != "POST" && isRSS(path)
+	var index string
+	if rss {
+		var err error
+		index, err = rssIndex(path)
+		if err != nil {
+			return err
+		}
+	} else if r.Method != "POST" && sid == "" && r.URL.RawQuery == "" {
+		index = guestIndex(path)
+	}
+	if err := q.checkAccess(index); err != nil {
+		return err
+	}
 	if r.Method != "POST" && strings.HasPrefix(path, "/card/") {
 		return q.card()
 	}
-	if r.Method != "POST" && isRSS(path) {
-		return q.rss()
+	if rss {
+		return q.rss(index)
 	}
-	sid := q.cookie("session")
-	if r.Method != "POST" && sid == "" && r.URL.RawQuery == "" &&
-		(path == "/" || path == "/new" || path == "/comments" || strings.HasPrefix(path, "/item/")) {
-		// All workers share the same revision. An in-flight render from
-		// before a removal cannot repopulate the new cache generation.
-		rev, err := redis.String(q.do("GET", q.prefix+"revision"))
-		if err != nil && err != redis.ErrNil {
-			return err
-		}
-		q.cacheKey = rev + path
-		if b := q.cache.lookup(q.cacheKey, q.Now); b != nil {
+	if q.public.path != "" {
+		if b := q.cache.lookup(&q.public, q.Now); b != nil {
 			q.w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			_, err := q.w.Write(b)
 			return err
@@ -338,7 +291,7 @@ func (q *request) handle() error {
 	}
 	// A guest form uses its own browser nonce. Anonymous redemption never
 	// queries the account or includes its identifier in a Redis command.
-	if q.User == nil && q.cacheKey == "" {
+	if q.User == nil && q.public.path == "" {
 		owner := q.cookie("guest")
 		if owner == "" && r.Method != "POST" {
 			owner = token()
@@ -406,8 +359,8 @@ func (q *request) render(code int, p *page) error {
 	if err := out.start(); err != nil {
 		return err
 	}
-	if code == http.StatusOK && q.cacheKey != "" {
-		q.cache.put(q.cacheKey, q.Now, out.buf.Bytes())
+	if code == http.StatusOK && q.public.path != "" {
+		q.cache.put(q.public, q.Now, out.buf.Bytes())
 	}
 	q.w.Write(out.buf.Bytes())
 	return nil

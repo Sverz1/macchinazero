@@ -47,7 +47,7 @@ for _,cid in ipairs(batch) do
     call('ZREM',from,cid)
 end
 if #batch > 0 then call('HINCRBY',dst,'count',count) end
-call('INCR',p..'revision')
+invalidateMerge(p,id,call('HGET',src,'sub'),target,sub)
 if call('ZCARD',from) > 0 then return 'more' end
 call('HSET',src,'status','merged','count',0)
 call('HDEL',dst,'incoming')

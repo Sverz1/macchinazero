@@ -37,7 +37,7 @@ local function adjust(item,id,delta)
         -- Only publication and an explicit moderator restore can add a
         -- story to Top. A vote can settle after the story was excluded.
         call('ZADD',p..feed,'XX',storyRank(posted,score,now),id)
-        if recordFront(p,feed,id,now) then call('INCR',p..'revision') end
+        if recordFront(p,feed,id,now) then invalidateFeed(p,feed) end
     end
 end
 

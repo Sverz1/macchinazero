@@ -19,6 +19,7 @@ local function publish(root, parent, sub, author)
         updateDirectory(p,sub,now-directoryLifetime)
         index(top,now)
         recordFront(p,top,id,now)
+        invalidateStories(p,sub)
         for word in string.gmatch(get(item,'terms') or '', '%S+') do
             index('word:'..word, seq)
             call('ZREMRANGEBYRANK',p..'word:'..word,0,-501)
@@ -41,13 +42,13 @@ local function publish(root, parent, sub, author)
             end
         end
         trackComment(p,id,author,seq,parent,direct)
+        invalidateItem(p,sub,root,false)
     end
     if not string.match(author, '^ghost%-') then
         index('by:'..author, seq)
         call('HINCRBY', p..'u:'..author, 'accepted', 1)
         if id == root then call('HINCRBY',p..'u:'..author,'stories',1) end
     end
-    call('INCR', p..'revision')
     return 'live'
 end
 
