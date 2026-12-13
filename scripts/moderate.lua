@@ -68,15 +68,13 @@ if op == 'edit' or deleting then
         -- A real edit invalidates guest pages immediately. Bound this work
         -- per author across all posts, without ever limiting deletion.
         local edits = p..'edits:'..user
-        if #call('ZRANGEBYSCORE',edits,'('..(now-600),'+inf') >= 5 then
+        local window, limit = 600, 5
+        if #call('ZRANGEBYSCORE',edits,'('..(now-window),'+inf') >= limit then
             return '!You can make five edits in ten minutes. Please wait.'
         end
-        if #call('ZRANGEBYSCORE',edits,'('..(now-86400),'+inf') >= 20 then
-            return '!You can make 20 edits in 24 hours.'
-        end
         call('ZADD',edits,now,id..':'..ARGV[7])
-        call('ZREMRANGEBYRANK',edits,0,-21)
-        call('EXPIRE',edits,86400)
+        call('ZREMRANGEBYRANK',edits,0,-limit-1)
+        call('EXPIRE',edits,window)
         if root == id then
             if body then call('HSET',item,'story_text',body) end
             if oldWords ~= ARGV[9] then

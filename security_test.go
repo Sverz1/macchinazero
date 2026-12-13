@@ -395,7 +395,9 @@ func TestEditBudget(t *testing.T) {
 	must(t, err)
 	form := url.Values{"id": {"1"}, "version": {"0"}, "title": {"Original"}}
 	must(t, q.post("/edit", form))
-	for i := range 20 {
+	// Five edits per ten minutes, even past the former daily cap of 20.
+	const changes = 25
+	for i := range changes {
 		form.Set("title", "Revision "+num(int64(i)))
 		form.Set("version", num(int64(i)))
 		if i > 0 && i%5 == 0 {
@@ -406,13 +408,17 @@ func TestEditBudget(t *testing.T) {
 		form.Set("version", num(int64(i+1)))
 		must(t, q.post("/edit", form))
 	}
-	q.Now += 600
 	form.Set("title", "Over budget")
 	refused(t, q.post("/edit", form))
 	rev, err := redis.Int(s.do("GET", s.prefix+"revision"))
 	must(t, err)
-	if rev != 143 {
+	if rev != 123+changes {
 		t.Fatal("unchanged or rejected edits invalidated the cache", rev)
+	}
+	n, err := redis.Int(s.do("ZCARD", s.prefix+"edits:writer"))
+	must(t, err)
+	if n != 5 {
+		t.Fatalf("kept %d edit timestamps, want 5", n)
 	}
 	form.Set("confirm", "yes")
 	must(t, q.post("/delete", form))
