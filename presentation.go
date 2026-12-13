@@ -13,17 +13,18 @@ import (
 const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark'}}catch{}`
 
 var helpers = template.FuncMap{
-	"themeInit":     func() template.JS { return themeInit },
-	"age":           age,
-	"day":           func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006") },
-	"date":          func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006, 15:04 UTC") },
-	"avatar":        avatar,
-	"defaultAvatar": defaultAvatar,
-	"c64":           func() string { return c64 },
-	"zx":            func() string { return zx },
-	"icon":          icon,
-	"body":          body,
-	"codeLanguages": func() []*codeLanguage { return codeLanguages },
+	"dailyEarningLimit": func() int { return dailyEarningLimit },
+	"themeInit":         func() template.JS { return themeInit },
+	"age":               age,
+	"day":               func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006") },
+	"date":              func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006, 15:04 UTC") },
+	"avatar":            avatar,
+	"defaultAvatar":     defaultAvatar,
+	"c64":               func() string { return c64 },
+	"zx":                func() string { return zx },
+	"icon":              icon,
+	"body":              body,
+	"codeLanguages":     func() []*codeLanguage { return codeLanguages },
 	"domain": func(raw string) string {
 		u, err := url.Parse(raw)
 		if err != nil {

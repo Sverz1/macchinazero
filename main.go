@@ -224,6 +224,9 @@ func main() {
 	if err := db.upgrade(spentUpgrade); err != nil {
 		log.Fatal(err)
 	}
+	if err := db.upgrade(earningsUpgrade, time.Now().Unix()/86400); err != nil {
+		log.Fatal(err)
+	}
 	if err := db.upgrade(profileCounts); err != nil {
 		log.Fatal(err)
 	}

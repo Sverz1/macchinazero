@@ -60,7 +60,7 @@
     <noscript>Enable JavaScript to edit your avatar.</noscript>{{end}}
   </div>
   {{if not .User.AvatarLocked}}{{template "avatar-editor" .}}{{end}}
-  {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your earning limits.</p>{{end}}
+  {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your balance limits.</p>{{end}}
   {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
   <p class="inline"><a href="/saved">Saved</a> <a href="/replies">Replies</a> <a href="/activity">Your posts</a>
     {{if .User.Reviewer}}<a href="/review">To check</a>
@@ -70,7 +70,7 @@
   <h2>Recent streetcred</h2>
   {{template "transactions" .}}
   <p class="inline"><a href="/account/streetcred">View full history →</a><a href="/about#streetcred">How streetcred works</a></p>
-  {{if eq .User.Balance 0}}<p>Read a feed or discussion to <a href="/about#mining">mine streetcred</a>. After ten minutes of active reading, your browser can earn 5 streetcred. That’s enough to post a story and a comment.</p>{{end}}
+  {{if and (eq .User.Balance 0) (not .DailyLimitReached)}}<p>Read a feed or discussion to <a href="/about#mining">mine streetcred</a>. After ten minutes of active reading, your browser can earn up to 5 streetcred.</p>{{end}}
   <h2 id="story-links">Story links{{if .Message}} <span role="status">{{.Message}}</span>{{end}}</h2>
   <form method="post" action="/account/links" class="link-settings">
     {{template "csrf" .}}
@@ -164,13 +164,14 @@
   <section class="guide">
     <h2 id="streetcred">Streetcred</h2>
     <p>Streetcred is your private balance for posting, voting and opening communities. You can earn and spend it from the moment you join. There’s no waiting period or minimum number of posts.</p>
-    <p>Your <a href="/account/streetcred">private history</a> shows your last 1,000 transactions, including refunds and mining rewards. The After column shows how much you could spend after each change.</p>
+    <p>You can earn up to <strong>{{dailyEarningLimit}} streetcred per UTC day</strong> across all communities. Mining and rewards from upvotes on stories and comments share this limit. It resets at midnight UTC. Spending doesn’t reset it. Gifts, transfers, refunds and returned holds don’t count toward it.</p>
+    <p>Your <a href="/account/streetcred">private history</a> shows how much you’ve earned today and your last 1,000 transactions. The After column shows how much you could spend after each change.</p>
     <p>Your public profile shows how much streetcred you’ve spent since joining. A plus sign after the number means some early transactions are missing. Votes count once they settle, and backing counts when the community opens. The total includes reports, pass purchases and transfers with fees. Earning more streetcred never reduces it.</p>
     <p>Our earliest users are giving away 1,000 welcome gifts of <strong>42 streetcred</strong>. To slow down automated signups, only three accounts on the same network can receive one in any 24 hours. If you miss out, you start at zero and can earn streetcred by reading.</p>
     <h3 id="mining">Earning by reading</h3>
-    <p>Log in and read a feed or a discussion. After <strong>10 minutes of active reading</strong>, your browser automatically solves a small proof-of-work puzzle to earn <strong>5 streetcred</strong>. A coin appears while you mine and shows how much you earned when the server confirms the proof.</p>
+    <p>Log in and read a feed or a discussion. After <strong>10 minutes of active reading</strong>, your browser automatically solves a small proof-of-work puzzle to earn <strong>up to 5 streetcred</strong>. A coin appears while you mine and shows how much you earned when the server confirms the proof.</p>
     <p>Time adds up across visits. Five minutes in the morning and five in the afternoon count together. The browser checks in every 30 seconds. Hidden tabs and long idle periods don’t count. Opening more tabs won’t speed things up.</p>
-    <p>Mining tops out at <strong>100 streetcred</strong>, including any held for community proposals. If you have 98, you earn 2. Spend some streetcred to start mining again. There’s no midnight reset.</p>
+    <p>Mining pauses when your balance reaches <strong>100 streetcred</strong>, including any held for community proposals. Spending lets you mine again if you still have some of today’s allowance left. For example, if you’ve earned 98 today and your balance is 40, you can mine only 2 more today.</p>
     <p>Reading takes six rounds of work. Signup takes 96 rounds, or 192 after three registrations on the same network in a UTC hour.</p>
     <p>After each reward, the wait for the next one depends on how long it’s been since you last posted a story, commented or voted. Votes count only after the 60-second undo window closes and the vote is applied. If you haven’t done any of those yet, the clock starts at signup.</p>
     <table>
@@ -203,7 +204,7 @@
     </table>
     <h3 id="rewards">Votes and rewards</h3>
     <p>Only you see your vote for the first 60 seconds. Undo it during that time for a refund. After that it counts toward the public score and ranking. Wait two minutes to repeat a refunded vote. Downvotes lower the score without taking streetcred from the author.</p>
-    <p>You can reward the same author twice per UTC day across stories and comments. After that, your upvotes still raise the score but don’t count toward rewards. Anonymous stories earn nothing.</p>
+    <p>You can reward the same author twice per UTC day across stories and comments. Rewards count on the day the vote settles. If you’ve already rewarded that author twice or they’ve reached their limit, your upvote still costs 2 and raises the score. It won’t earn the author streetcred later or count toward a story’s next reward. Anonymous stories earn nothing.</p>
     <p>A story can earn up to <strong>12 streetcred</strong>. Four qualifying upvotes cover the posting cost. With 28, you’re 8 streetcred ahead.</p>
     <table>
       <thead><tr><th>Upvotes</th><th>Reward</th><th>Paid on</th></tr></thead>
@@ -215,7 +216,7 @@
       </tbody>
     </table>
     <p>Each qualifying upvote on a comment earns 1 streetcred. There’s no per-comment limit.</p>
-    <p>Regular earnings stop at 255 streetcred. A one-time grant can put you above that limit. Site founders can transfer streetcred for a 10% fee rounded up.</p>
+    <p>Upvote rewards pause at a balance of 255 streetcred for regular accounts or 4,096 for site founders. A one-time grant can put you above that limit. Site founders can transfer streetcred for a 10% fee rounded up.</p>
     <p>Use React on someone else’s comment for free. Pick another reaction to switch, or the same one to remove it. Love, Fun and Insightful each add 0.25 points to the comment’s rank. WTF and Sad have no effect on ranking. All reactions leave the displayed score and streetcred unchanged.</p>
     <h2 id="rss">RSS feeds</h2>
     <p>Home shows only stories submitted to Home. Follow <a href="/rss">new Home stories</a>, <a href="/top/rss">stories reaching the front page</a> or <a href="/comments/rss">recent comments</a> in a feed reader. Top records a story once, when it first enters the top 25. Each feed holds up to 50 entries.</p>
@@ -232,7 +233,7 @@
     <p>You can delete a comment at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3><a href="/communities">Community proposals</a></h3>
     {{template "founding-rules" .Required}}
-    <p>Streetcred held for a proposal counts toward your mining and earning limits. Your balance shows what you can spend.</p>
+    <p>Streetcred held for a proposal counts toward your balance limits. Your balance shows what you can spend.</p>
     <p>Choose a reason and select Send report to flag a comment. Cancel sends nothing. Reports cost 1 streetcred each, up to 10 per UTC day. They don’t change the score. Reports from {{.Reports}} different members put a comment on the moderators’ list. A moderator can hide it while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
     <h3>Community moderators</h3>
     <p>Choose [info], then Moderators to see the team. Moderators can edit the community’s short description in the same panel.</p>

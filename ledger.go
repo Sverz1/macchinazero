@@ -8,15 +8,26 @@ import (
 )
 
 const (
-	ledgerLimit    = 1000
-	ledgerPageSize = 50
+	ledgerLimit       = 1000
+	ledgerPageSize    = 50
+	dailyEarningLimit = 100
 )
 
 var (
-	ledgerUpgrade = script("ledger_upgrade")
-	ledgerPage    = script("ledger_page")
-	spentUpgrade  = script("spent_upgrade", "ledger")
+	ledgerUpgrade   = script("ledger_upgrade")
+	earningsUpgrade = script("earnings_upgrade")
+	ledgerPage      = script("ledger_page")
+	spentUpgrade    = script("spent_upgrade", "ledger")
 )
+
+func (q *request) EarnedToday() int64 {
+	if q.User != nil && q.User.earnedDay == q.Now/86400 {
+		return q.User.earned
+	}
+	return 0
+}
+
+func (q *request) DailyLimitReached() bool { return q.EarnedToday() >= dailyEarningLimit }
 
 type transaction struct {
 	Time, Amount, Balance int64

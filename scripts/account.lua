@@ -80,7 +80,7 @@ elseif op == 'rotate' then
 elseif op == 'reading' then
     -- Count time only between nearby signals. Parallel tabs share one clock.
     -- Neither a long absence nor a burst of requests adds reading time.
-    if balance + held >= miningLimit then return 'full' end
+    if balance + held >= miningLimit or earnedToday(key,now) >= dailyLimit then return 'full' end
     local last = tonumber(field('last') or now)
     local elapsed = now - last
     local seconds = tonumber(field('reading') or 0)
@@ -101,9 +101,11 @@ elseif op == 'visit' then
     local inactive = now - tonumber(field('active') or created)
     local pause = 600 * 2^math.min(7,math.floor(inactive/86400))
     -- Report the actual award. The balance in a browser tab can be stale.
-    local earned = math.min(miningReward, miningLimit - held - balance)
+    local points = math.min(miningReward,miningLimit-held-balance)
+    local updated, earned = award(p,now,name,earnedToday(key,now),points,'mined')
+    if not updated then return '!Daily earning limit reached. Try again after midnight UTC.' end
     call('HSET',key,'next',now+pause,'reading',0,'last',now)
-    return change(p,now,name,earned,'mined')..':'..earned
+    return updated..':'..earned
 elseif op == 'pass' then
     if balance < 12 then return '!A pass costs 12 streetcred.' end
     if not call('SET',p..'pass:'..name,1,'NX','EXAT',(math.floor(now/86400)+7)*86400) then return '!One pass is available every seven days.' end

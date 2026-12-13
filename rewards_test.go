@@ -242,3 +242,147 @@ func TestNewAccountPrivileges(t *testing.T) {
 	}
 	balance(t, s, "member", 16)
 }
+
+// The balance can be far below 100 even when the daily allowance is gone.
+func TestSharedDailyEarnings(t *testing.T) {
+	s := testStore(t)
+	now := (time.Now().Unix()/86400 + 1) * 86400
+	writer := "writer"
+	_, err := s.run(accounts, "register", now, writer, digest(token()), token(), "local", "local", 192)
+	must(t, err)
+	founder(t, s, "reader")
+	founder(t, s, "other")
+	story := &item{content: content{Title: "Story"}}
+	_, err = s.insert(story, writer, "", "", now)
+	must(t, err)
+	reply := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
+	_, err = s.insert(reply, writer, "", "", now)
+	must(t, err)
+	key := s.prefix + "u:" + writer
+	_, err = s.do("HSET", key, "earned_day", now/86400, "earned", 96, "reading", 600)
+	must(t, err)
+	run := func(sc *redis.Script, args ...any) string {
+		t.Helper()
+		result, err := s.run(sc, args...)
+		must(t, err)
+		return result
+	}
+	if run(accounts, "reading", now+600, writer) != "ready" {
+		t.Fatal("expected a challenge")
+	}
+	// Two upvotes arrive while the browser is solving the puzzle.
+	run(votes, "up", now+541, "reader", story.ID)
+	run(votes, "up", now+541, "reader", reply.ID)
+	run(votes, "settle", now+601)
+	if got := run(accounts, "visit", now+602, writer, now+600); got != "41:2" {
+		t.Fatalf("expected a partial award, got %s", got)
+	}
+	run(accounts, "pass", now+603, writer)
+	if run(accounts, "reading", now+1203, writer) != "full" {
+		t.Fatal("spending reopened the daily allowance")
+	}
+	run(votes, "up", now+1204, "other", story.ID)
+	run(votes, "settle", now+1264)
+	it, err := s.get(story.ID, "")
+	must(t, err)
+	paid, err := redis.Int(s.do("HGET", s.prefix+"i:"+num(story.ID), "paid"))
+	must(t, err)
+	if it.Score != 2 || paid != 1 {
+		t.Fatalf("score %d, paid %d", it.Score, paid)
+	}
+	balance(t, s, writer, 29)
+
+	// Returned holds, undo and a founder transfer must still work at 100.
+	run(communities, "propose", now+1300, writer, "music", 2)
+	run(communities, "withdraw", now+1301, writer, "music")
+	other := &item{content: content{Title: "Another"}}
+	_, err = s.insert(other, "other", "", "", now+1302)
+	must(t, err)
+	run(votes, "up", now+1303, writer, other.ID)
+	run(votes, "undo", now+1304, writer, other.ID)
+	run(accounts, "send", now+1305, "reader", writer, 10, token())
+	balance(t, s, writer, 38)
+	q := authorRequest(t, s, writer, now+1306)
+	if q.EarnedToday() != 100 || !q.DailyLimitReached() {
+		t.Fatal("incorrect daily total")
+	}
+
+	// A vote cast before midnight pays on the day it settles.
+	midnight := now + 86400
+	run(votes, "up", midnight-30, "other", reply.ID)
+	run(votes, "settle", midnight+30)
+	balance(t, s, writer, 39)
+	q = authorRequest(t, s, writer, midnight+31)
+	if q.EarnedToday() != 1 || q.DailyLimitReached() {
+		t.Fatal("daily allowance did not reset")
+	}
+	_, err = s.do("HSET", key, "reading", 600)
+	must(t, err)
+	if run(accounts, "reading", midnight+32, writer) != "ready" {
+		t.Fatal("mining still paused after midnight")
+	}
+}
+
+func TestDailyLimitDuringProof(t *testing.T) {
+	s := testStore(t)
+	now := (time.Now().Unix()/86400 + 1) * 86400
+	founder(t, s, "writer")
+	founder(t, s, "reader")
+	story := &item{content: content{Title: "Story"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	_, err = s.do("HSET", s.prefix+"u:writer", "balance", 15, "earned_day", now/86400, "earned", 99, "reading", 600)
+	must(t, err)
+	_, err = s.run(votes, "up", now+541, "reader", story.ID)
+	must(t, err)
+	state, err := s.run(accounts, "reading", now+600, "writer")
+	must(t, err)
+	if state != "ready" {
+		t.Fatal(state)
+	}
+	_, err = s.run(votes, "settle", now+601)
+	must(t, err)
+	_, err = s.run(accounts, "visit", now+602, "writer", now+600)
+	refused(t, err)
+	balance(t, s, "writer", 16)
+	q := authorRequest(t, s, "writer", now+603)
+	if q.EarnedToday() != 100 || len(history(t, q)) != 3 {
+		t.Fatal("unexpected credit or receipt after cap")
+	}
+}
+
+func TestEarningsUpgrade(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	day := now / 86400
+	for i := range 9 {
+		founder(t, s, fmt.Sprintf("reader%d", i))
+	}
+	for _, name := range []string{"reader0", "reader8"} {
+		_, err := s.do("LPUSH", s.prefix+"transactions:"+name,
+			"2:"+num(now-86400)+":5:5:mined:",
+			"3:"+num(now)+":5:10:mined:",
+			"4:"+num(now)+":1:11:reward:2",
+			"5:"+num(now)+":2:13:undo:1",
+			"6:"+num(now)+":12:25:received:reader1")
+		must(t, err)
+	}
+	cursor, err := s.run(earningsUpgrade, day)
+	must(t, err)
+	if cursor == "done" {
+		t.Fatal("expected resumable upgrade")
+	}
+	must(t, s.upgrade(earningsUpgrade, day))
+	for _, name := range []string{"reader0", "reader8"} {
+		q := authorRequest(t, s, name, now)
+		if q.EarnedToday() != 6 || q.User.Balance != 4096 {
+			t.Fatal("incorrect earnings reconstruction")
+		}
+	}
+	_, err = s.do("DEL", s.prefix+"transactions:reader0")
+	must(t, err)
+	must(t, s.upgrade(earningsUpgrade, day))
+	if authorRequest(t, s, "reader0", now).EarnedToday() != 6 {
+		t.Fatal("restart lost daily earnings")
+	}
+}

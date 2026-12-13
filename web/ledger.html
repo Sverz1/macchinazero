@@ -1,4 +1,5 @@
 {{define "transactions"}}
+<p>Earned today <strong>{{.EarnedToday}} / {{dailyEarningLimit}}</strong> {{template "coin"}} · {{if .DailyLimitReached}}Daily limit reached. {{end}}Resets at midnight UTC.</p>
 {{if .Transactions}}
 <table class="ledger" aria-label="Private streetcred transactions">
   <thead><tr><th>When</th><th>Activity</th><th>Change</th><th>After</th></tr></thead>

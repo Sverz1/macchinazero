@@ -583,7 +583,14 @@ at zero and can earn immediately through reading. Posting,
 voting, anonymous passes and founding a community have no account-age or
 posting-history requirements. Costs and rate limits still apply.
 
-A signed-in reader can mine 5 streetcred after ten minutes of active
+Mining and settled story and comment upvotes share a limit of 100 earned
+streetcred per account per UTC day. Spending does not replenish it. Gifts,
+transfers, refunds and released holds are excluded. Capped upvotes still
+affect scores without advancing story rewards. The first startup counts
+that day's retained mining and upvote receipts in batches. Later awards
+update the day and amount on the account in the same script as the payment.
+
+A signed-in reader can mine up to 5 streetcred after ten minutes of active
 reading and a proof of work bound to their account. Redis caps the award
 so the balance plus any community holds stays at or below 100. The browser
 shows the amount confirmed by Redis, even if another tab spent streetcred
@@ -592,7 +599,8 @@ when it settles. Pending, undone and refunded votes do not count.
 
 An operator can grant a balance above the regular earning limit of 255
 without changing roles. Such a balance is spendable and vote refunds still
-work. Earning resumes once the balance falls below the limit.
+work. Upvote rewards can resume when the balance falls below the limit
+if the account still has room under the daily cap.
 
 The site explains prices and limits at /about. Home is a community of its
 own. Only stories submitted to Home appear in its Top, New, Just posted

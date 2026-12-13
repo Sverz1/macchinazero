@@ -16,17 +16,18 @@ import (
 
 var (
 	communities   = script("community", "ledger", "holds")
-	accounts      = script("account", "ledger", "revoke")
+	accounts      = script("account", "ledger", "earnings", "revoke")
 	sessions      = script("session", "revoke")
 	publish       = script("publish", "front", "ledger")
 	moderate      = script("moderate", "front", "ledger", "inbox", "authority", "modlog")
 	mergeBatch    = script("merge")
-	votes         = script("vote", "front", "ledger")
+	votes         = script("vote", "front", "ledger", "earnings")
 	username      = regexp.MustCompile("^[a-z0-9][a-z0-9_]{2,15}$")
 	communityName = regexp.MustCompile("^[a-z0-9]{2,20}$")
 )
 
 type account struct {
+	earnedDay, earned                int64
 	Serial                           int64
 	Bio, Website                     string
 	ProfileLocked                    bool
@@ -60,8 +61,9 @@ func (s *store) lookup(name string) (*account, error) {
 	return &account{Name: name, Serial: number(m["serial"]), Bio: m["bio"], Website: m["website"], ProfileLocked: m["profile_locked"] == "1", ProfileVersion: number(m["profile_version"]),
 		Avatar: m["avatar"], AvatarLocked: m["avatar_locked"] == "1", keyHash: m["key"], Created: number(m["created"]),
 		Balance: number(m["balance"]), Held: number(m["held"]), Accepted: number(m["accepted"]),
-		Stories: number(m["stories"]),
-		Spent:   number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
+		Stories:   number(m["stories"]),
+		earnedDay: number(m["earned_day"]), earned: number(m["earned"]),
+		Spent: number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
 		Welcome: m["welcome"] == "42", WelcomePending: m["welcome_pending"] == "1",
 		Headline: m["headline"], NewTab: m["tab"] == "new",
 		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderatedCommunities(m),

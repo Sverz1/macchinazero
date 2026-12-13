@@ -15,14 +15,14 @@ local function earningLimit(key)
     local cap = get(key,'founder') == '1' and 4096 or 255
     return cap - tonumber(get(key,'held') or 0)
 end
-local function credit(name,amount,id,reason,refundTag)
+local function refund(name,amount,id,reason,refundTag)
     local key = p..'u:'..name
     if not get(key,'created') then return end
     local cap = earningLimit(key)
     local current = tonumber(get(key,'balance'))
     -- Refund grants in full, even if the vote crossed the earning limit
     -- or the gift arrived while the vote was pending.
-    if refundTag and (call('GETDEL',p..'grant-refund:'..refundTag) or current > cap) then
+    if call('GETDEL',p..'grant-refund:'..refundTag) or current > cap then
         change(p,now,name,amount,reason,id)
     elseif current < cap then
         change(p,now,name,math.min(cap-current,amount),reason,id)
@@ -72,7 +72,7 @@ local function settle(tag)
         direction, cost = 'up', '2'
     end
     if not visible(item) then
-        credit(voter,tonumber(cost),id,'refund',tag)
+        refund(voter,tonumber(cost),id,'refund',tag)
         return
     end
     if pending then
@@ -87,12 +87,17 @@ local function settle(tag)
     if direction ~= 'up' or string.match(author,'^ghost%-') then return end
     local pair = p..'pair:'..voter..':'..author..':'..math.floor(now/86400)
     if tonumber(call('GET',pair) or 0) >= 2 then return end
+    -- A capped author still gets the score. Do not consume a payment
+    -- from the voter or advance a story tier while no reward is possible.
+    local key = p..'u:'..author
+    local used = earnedToday(key,now)
+    if used >= dailyLimit or tonumber(get(key,'balance')) >= earningLimit(key) then return end
     if get(item,'root') == id and not advanceStoryReward(item) then return end
     -- Partial progress doesn't use up a daily reward.
     call('INCR',pair)
     call('EXPIRE',pair,86400)
     call('HINCRBY',item,'paid',1)
-    credit(author,1,id,'reward')
+    award(p,now,author,used,1,'reward',id)
 end
 
 if op == 'settle' then
@@ -159,7 +164,7 @@ if op == 'undo' then
     if state == '' then adjust(item,id,direction == 'up' and -1 or 1) end
     call('HDEL',votes,user)
     call('SET',p..'undo:'..tag..':'..direction,1,'EX',120)
-    credit(user,tonumber(paid) or 2,id,'undo',tag)
+    refund(user,tonumber(paid) or 2,id,'undo',tag)
 elseif op == 'up' or op == 'down' then
     if old then return '!You already voted.' end
     if call('EXISTS',p..'undo:'..tag..':'..op) == 1 then
