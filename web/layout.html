@@ -7,7 +7,26 @@
 <script>{{themeInit}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{.Title}} · Macchina Zero</title>
-{{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
+{{with .Metadata}}
+<link rel="canonical" href="{{.URL}}">
+<meta name="description" content="{{.Description}}">
+<meta property="og:site_name" content="Macchina Zero">
+<meta property="og:type" content="{{.Type}}">
+<meta property="og:url" content="{{.URL}}">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:image" content="{{.Image}}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{.Alt}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{.Title}}">
+<meta name="twitter:description" content="{{.Description}}">
+<meta name="twitter:image" content="{{.Image}}">
+<meta name="twitter:image:alt" content="{{.Alt}}">
+{{with .Schema}}<script type="application/ld+json">{{.}}</script>{{end}}
+{{else}}<meta name="robots" content="noindex">{{end}}
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">

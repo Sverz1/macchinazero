@@ -61,13 +61,6 @@ func (it *item) Permalink() string {
 	return path
 }
 
-func (p *page) Canonical() string {
-	if p.View == "thread" && p.Mode == "" {
-		return p.origin + p.Path
-	}
-	return ""
-}
-
 func (p *page) DiscussionLink(it *item) string {
 	if p.View != "thread" {
 		return it.Permalink()

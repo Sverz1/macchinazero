@@ -1,0 +1,123 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"encoding/xml"
+	"image/png"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestSocialPreviews(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	founder(t, s, "editor")
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	_, err = s.run(communities, "propose", now, "editor", "retro", 1)
+	must(t, err)
+	_, err = s.run(communities, "back", now, "writer", "retro")
+	must(t, err)
+	it := &item{Sub: "retro", content: content{Title: "Città & <news>", Text: "Hello </script><script>bad()</script>"}}
+	_, err = s.insert(it, "writer", "", "", now)
+	must(t, err)
+	reply := &item{Root: it.ID, Parent: it.ID, content: content{Text: "Only in the discussion"}}
+	_, err = s.insert(reply, "writer", "", "", now)
+	must(t, err)
+	head := func(path string) string {
+		t.Helper()
+		h, _, _ := strings.Cut(getPage(t, a, path, 200, nil).Body.String(), "</head>")
+		return h
+	}
+	for path, cardPath := range map[string]string{
+		"/":            "/static/social.png",
+		it.Permalink(): "/card/item/1.png",
+		"/s/retro":     "/card/s/retro.png",
+		"/u/writer":    "/card/u/writer.png",
+	} {
+		h := head(path)
+		for _, want := range []string{
+			`property="og:url" content="` + a.origin + path + `"`,
+			`name="description"`,
+			`property="og:image" content="` + a.origin + cardPath + `"`,
+			`name="twitter:image" content="` + a.origin + cardPath + `"`,
+			`name="twitter:card" content="summary_large_image"`,
+		} {
+			if !strings.Contains(h, want) {
+				t.Fatalf("%s missing %s", path, want)
+			}
+		}
+		w := getPage(t, a, cardPath, 200, nil)
+		if w.Header().Get("Set-Cookie") != "" || w.Header().Get("Content-Type") != "image/png" {
+			t.Fatal(cardPath)
+		}
+		img, err := png.Decode(bytes.NewReader(w.Body.Bytes()))
+		must(t, err)
+		if img.Bounds().Dx() != 1200 || img.Bounds().Dy() != 630 {
+			t.Fatal(img.Bounds())
+		}
+	}
+	h := head(it.Permalink() + "?focus=" + num(reply.ID))
+	if h != head(it.Permalink()) || strings.Contains(h, reply.Text) || strings.Contains(h, "<script>bad") || !strings.Contains(h, "Città &amp; &lt;news&gt;") {
+		t.Fatal("comment changed or leaked into metadata")
+	}
+	_, rest, _ := strings.Cut(h, `<script type="application/ld+json">`)
+	data, _, _ := strings.Cut(rest, "</script>")
+	var ld struct{ Text, URL string }
+	must(t, json.Unmarshal([]byte(data), &ld))
+	if ld.Text != it.Text || ld.URL != a.origin+it.Permalink() {
+		t.Fatal(ld)
+	}
+	if !strings.Contains(head("/s/retro?show=new&page=2&extra=1"), `rel="canonical" href="https://example.test/s/retro?page=2&amp;show=new"`) {
+		t.Fatal("community pagination lost")
+	}
+	for _, path := range []string{"/login", "/search?q=inside", "/s/nonexistent", "/submit"} {
+		h := head(path)
+		if strings.Contains(h, "og:") || strings.Contains(h, "ld+json") || !strings.Contains(h, `name="robots" content="noindex"`) {
+			t.Fatal(path)
+		}
+	}
+	for _, path := range []string{"/card/item/2.png", "/card/item/0.png", "/card/u/unknown.png", "/card/s/unknown.png", "/card/s/.png", "/card/item/1/rss.png", "/static/card.png"} {
+		getPage(t, a, path, 404, nil)
+	}
+	_, err = s.run(moderate, "remove", now, "editor", it.ID, "")
+	must(t, err)
+	getPage(t, a, "/card/item/1.png", 404, nil)
+}
+
+func TestFeedImage(t *testing.T) {
+	a, err := newApp(testStore(t), "https://example.test")
+	must(t, err)
+	var feed rssDocument
+	must(t, xml.Unmarshal(getPage(t, a, "/rss", 200, nil).Body.Bytes(), &feed))
+	if feed.Image.URL != a.origin+"/static/rss.png" || feed.Image.Title != feed.Title || feed.Image.Link != a.origin+"/new" {
+		t.Fatalf("%+v", feed)
+	}
+}
+
+func TestCardText(t *testing.T) {
+	for ch, rows := range cardFont {
+		for _, row := range rows {
+			if len(row) != len(rows[0]) {
+				t.Fatalf("invalid glyph %q", ch)
+			}
+		}
+	}
+	for _, s := range []string{strings.Repeat("W", 140), strings.Repeat("È la città ", 14), "L’algoritmo è più veloce!"} {
+		lines := cardLines(s, 178, 3)
+		if len(lines) > 3 {
+			t.Fatal(lines)
+		}
+		for _, line := range lines {
+			if textWidth(line) > 178 {
+				t.Fatal(line)
+			}
+		}
+	}
+	if !supportedText("È la città") || supportedText("🎈") {
+		t.Fatal("unexpected glyph fallback")
+	}
+}

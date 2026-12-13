@@ -14,10 +14,30 @@ positions come from the time, so they continue across page loads without
 cookies or server requests. The original sunset SVG stays in place if
 JavaScript or canvas is unavailable.
 
-Run `python3 scripts/art.py` to regenerate the three SVGs and the star
-and skyline data in `web/landscape.js`. Add `--check` to compare all four
+Run `python3 scripts/art.py` to regenerate the header, skyline data, icons,
+social image and card background. Add `--check` to compare the generated
 files byte for byte without writing them. The generator uses the Python
 standard library. Go embeds the checked-in files directly.
+
+## Installation and link previews
+
+Use the browser’s install or Add to Home Screen command. The manifest
+starts a standalone window at Home and offers New, Replies, Following and
+Submit shortcuts on supporting platforms. The browser controls the launch
+screen. The site registers no service worker and requires a connection.
+
+Public pages include a canonical URL, description, Open Graph and X Card
+tags. The home page describes the site in JSON-LD. Non-anonymous stories
+with text also include discussion markup. Forms, personal feeds, errors
+and removed stories have no social tags and carry a noindex directive.
+Comment links retain their fragments and share the story preview.
+
+The 1200 × 630 PNG endpoints `/card/item/ID.png`, `/card/s/NAME.png` and
+`/card/u/NAME.png` read the current public record without loading the
+viewer’s session or fetching external URLs. The pixel alphabet covers
+English and Italian. Titles with unsupported characters use the default
+skyline image and retain their original text in the metadata. External
+services may retain their own copies after an edit or removal.
 
 ## Try it locally
 
