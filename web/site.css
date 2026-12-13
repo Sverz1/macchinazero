@@ -271,6 +271,7 @@ dialog.panel button:disabled {cursor:not-allowed}
 dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--ink)}
 
 .lead,.thread-compose {padding:0 25px 16px 73px;font-size:14px}
+.thread-tabs {padding-left:73px}
 .thread-compose {padding-top:16px;border-bottom:1px solid var(--line)}
 .lead .story {margin:0 -25px 0 -73px;padding-top:20px;border:0}
 .lead .story h2 {font-size:20px}
