@@ -112,6 +112,8 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .discussion .icon {width:18px;height:18px}
 .bookmark,.share {justify-content:center;height:36px;width:24px;color:var(--muted);opacity:.78}
 .save-share {display:flex}
+/* Reserve space while the share menu loads so titles and replies stay put. */
+.share:disabled {visibility:hidden}
 .story .save-share {margin-left:calc(var(--action-gap) + 6px)}
 .bookmark .icon,.share .icon {width:17px;height:17px}
 .discussion:hover,.bookmark:hover,.share:hover,.share[aria-expanded=true],.marked {color:var(--active);opacity:1;text-decoration:none}

@@ -31,14 +31,14 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=75">
+<link rel="stylesheet" href="/static/site.css?v=76">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=30" defer></script>
+<script src="/static/app.js?v=31" defer></script>
 {{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
 <script type="module" src="/static/preview.js?v=5"></script>
@@ -201,7 +201,7 @@
   </form>
 </dialog>
 {{end}}
-{{if or (eq .View "feed") (eq .View "thread")}}
+{{if eq .View "thread"}}
 <div id="share-menu" role="group" aria-label="Share" hidden>
   <button type="button" data-copy-link>{{icon "copy"}} Copy link</button>
   <button type="button" data-native-share hidden>{{icon "share"}} More options</button>

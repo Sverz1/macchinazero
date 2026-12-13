@@ -54,10 +54,15 @@ func TestShareLinks(t *testing.T) {
 	a, err := newApp(s, "https://example.test")
 	must(t, err)
 
+	for _, path := range []string{"/", "/new", "/comments", "/u/writer"} {
+		html := getPage(t, a, path, 200, nil).Body.String()
+		if !strings.Contains(html, `class="bookmark`) || strings.Contains(html, "data-share=") || strings.Contains(html, "share-menu") {
+			t.Errorf("%s: expected bookmarks without sharing controls", path)
+		}
+	}
+
 	// A headline can point off-site. Sharing always opens the discussion.
 	for path, links := range map[string][]string{
-		"/":                     {"/item/1/news"},
-		"/comments":             {"/item/1#c2"},
 		"/item/1/news":          {"/item/1/news", "#c2"},
 		"/item/1/news?show=new": {"/item/1/news", "/item/1/news#c2"},
 	} {

@@ -141,10 +141,12 @@
 {{end}}
 
 {{define "save-share"}}
-{{$label := "Share comment"}}{{if .Item.Story}}{{$label = "Share story"}}{{end}}
 <div class="save-share">
   {{template "bookmark" .}}
-  <button type="button" class="share" data-share="{{.DiscussionLink .Item}}" aria-label="{{$label}}" title="{{$label}}" aria-controls="share-menu" aria-expanded="false" hidden>{{icon "share"}}</button>
+  {{if eq .View "thread"}}
+    {{$label := "Share comment"}}{{if .Item.Story}}{{$label = "Share story"}}{{end}}
+    <button type="button" class="share" data-share="{{.DiscussionLink .Item}}" aria-label="{{$label}}" title="{{$label}}" aria-controls="share-menu" aria-expanded="false" disabled>{{icon "share"}}</button>
+  {{end}}
 </div>
 {{end}}
 

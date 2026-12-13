@@ -313,7 +313,7 @@ if (shareMenu) {
     shareMenu.style.top = (above ? rect.top - h : rect.bottom) + 'px';
     shareMenu.style.left = Math.max(8,Math.min(rect.right - w,document.documentElement.clientWidth - w - 8)) + 'px';
   }
-  for (const button of document.querySelectorAll('[data-share]')) button.hidden = false;
+  for (const button of document.querySelectorAll('[data-share]')) button.disabled = false;
   document.addEventListener('click',e => {
     if (shareMenu.contains(e.target)) return;
     const button = e.target.closest('[data-share]');
