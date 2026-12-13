@@ -2,6 +2,8 @@
 -- and a proposal spends its hold only when the community opens.
 local foundingCost = 8
 local function spentAmount(amount, reason)
+    -- A visible 12-point jump could identify an anonymous poster.
+    if reason == 'anonymous' or reason == 'pass' then return 0 end
     if reason == 'opened' then return foundingCost end
     if amount >= 0 or reason == 'up' or reason == 'down'
         or reason == 'propose' or reason == 'back' then return 0 end

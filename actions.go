@@ -267,18 +267,6 @@ func (q *request) post(path string, f url.Values) error {
 		return q.readReplies(f)
 	case "/vote":
 		return q.vote(f)
-	case "/pass":
-		sub, err := q.postingCommunity(f)
-		if err != nil {
-			return err
-		}
-		if _, err := q.run(accounts, "pass", q.Now, name); err != nil {
-			return err
-		}
-		// No account input here, and no record of the pass until redemption.
-		pass := q.issue("pass", "", q.Now/86400*86400)
-		q.User.Balance -= 12
-		return q.render(200, &page{request: q, View: "pass", Title: "Anonymous pass", Secret: pass, Sub: sub})
 	case "/send":
 		return q.transfer(f)
 	case "/community/description":
@@ -354,7 +342,7 @@ func storyText(raw, link string) (string, error) {
 	return text, nil
 }
 
-func (q *request) submit(f url.Values, anonymous bool) error {
+func (q *request) submit(f url.Values, prepaid bool) error {
 	sub, err := q.postingCommunity(f)
 	if err != nil {
 		return err
@@ -376,7 +364,7 @@ func (q *request) submit(f url.Values, anonymous bool) error {
 			return err
 		}
 	}
-	return q.publishItem(it, duplicate, f, anonymous)
+	return q.publishItem(it, duplicate, f, prepaid)
 }
 
 func commentText(f url.Values) (string, error) {
@@ -387,7 +375,7 @@ func commentText(f url.Values) (string, error) {
 	return text, nil
 }
 
-func (q *request) comment(f url.Values, anonymous bool) error {
+func (q *request) comment(f url.Values, prepaid bool) error {
 	root, err := parseID(f.Get("root"))
 	if err != nil {
 		return err
@@ -401,22 +389,26 @@ func (q *request) comment(f url.Values, anonymous bool) error {
 		return err
 	}
 	it := &item{Root: root, Parent: parent, content: content{Text: text}}
-	return q.publishItem(it, "", f, anonymous)
+	return q.publishItem(it, "", f, prepaid)
 }
 
-// The route chooses the byline. An empty or misplaced pass must never
-// turn an anonymous submission into a signed one.
-func (q *request) publishItem(it *item, duplicate string, f url.Values, anonymous bool) error {
+// An invalid anonymous request must never fall back to publishing by name.
+// Only the legacy redemption routes accept an already paid, unexpired pass.
+func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid bool) error {
+	byline := f.Get("byline")
 	var pass string
-	if anonymous {
+	if prepaid {
 		raw := strings.TrimSpace(f.Get("pass"))
-		if _, ok := q.check(raw, "pass", "", q.Now, 30*86400); !ok || q.User != nil {
+		_, valid := q.check(raw, "pass", "", q.Now, 30*86400)
+		if !valid || q.User != nil || len(f["pass"]) != 1 || f.Has("byline") {
 			return bad("Invalid or expired pass.")
 		}
 		pass = digest(raw)
+	} else if f.Has("pass") || len(f["byline"]) != 1 || (byline != "named" && byline != "anonymous") {
+		return bad("Missing or invalid byline. Copy your draft and reload the form before posting.")
+	}
+	if prepaid || byline == "anonymous" {
 		it.Author = "ghost-" + digest(token())[:10]
-	} else if f.Has("pass") {
-		return bad("Use the anonymous form to redeem a pass.")
 	}
 	if _, err := q.insert(it, q.viewer(), duplicate, pass, q.Now); err != nil {
 		return err

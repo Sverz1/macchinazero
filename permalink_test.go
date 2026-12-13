@@ -46,7 +46,7 @@ func TestStoryPermalinks(t *testing.T) {
 	founder(t, s, "writer")
 	q := authorRequest(t, s, "writer", time.Now().Unix())
 	a := q.app
-	must(t, q.submit(url.Values{"title": {"È una storia?"}, "text": {"Hello"}}, false))
+	must(t, q.submit(url.Values{"byline": {"named"}, "title": {"È una storia?"}, "text": {"Hello"}}, false))
 	const first = "/item/1/e_una_storia"
 	if q.w.Header().Get("Location") != first {
 		t.Fatal("submission did not open the readable URL")

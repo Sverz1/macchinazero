@@ -238,6 +238,7 @@ func TestBrowserBoundary(t *testing.T) {
 	form.Set("csrf", a.sign("form", session.Value, ""))
 	form.Set("title", "<img src=x onerror=alert(1)>")
 	form.Set("text", "<script>alert(1)</script>")
+	form.Set("byline", "named")
 	posted := send("POST", "/submit", origin, session, form, 303)
 	for _, path := range []string{"/", posted.Header().Get("Location"), "/new", "/submit", "/account", "/review", "/replies", "/saved", "/activity", "/u/editor", "/about", "/communities", "/comments", "/search?q=img"} {
 		page := send("GET", path, "", session, nil, 200)
@@ -464,7 +465,7 @@ func TestLongThreadNewest(t *testing.T) {
 	must(t, err)
 	w := httptest.NewRecorder()
 	q := &request{app: a, Now: now, User: reader, w: w, r: httptest.NewRequest("POST", "/comment", nil)}
-	must(t, q.post("/comment", url.Values{"root": {"1"}, "parent": {"2"}, "text": {"My reply"}}))
+	must(t, q.post("/comment", url.Values{"byline": {"named"}, "root": {"1"}, "parent": {"2"}, "text": {"My reply"}}))
 	location := w.Header().Get("Location")
 	if w.Code != http.StatusSeeOther || location != "/item/1#c112" {
 		t.Fatal("wrong comment redirect", w.Code, location)

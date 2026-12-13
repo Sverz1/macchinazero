@@ -84,6 +84,7 @@ nav a:hover {color:white;text-decoration:none}
 .ledger {width:100%;border-collapse:collapse;font-size:14px}
 .ledger :is(th,td) {text-align:left;padding:7px 5px;border-bottom:1px solid var(--line)}
 .ledger td:nth-child(2) {overflow-wrap:anywhere}
+.ledger th {white-space:nowrap}
 .ledger th,.ledger td:first-child {font-size:12px;color:var(--muted)}
 .ledger :is(th,td):nth-last-child(-n+2) {text-align:right;font-family:var(--mono)}
 .ledger .gain {color:#137053}
@@ -344,7 +345,10 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .reaction-options {font-size:10px}
 }
 .composer summary {padding:5px 0;list-style:none}
-.composer .inline {row-gap:6px}
+.stack .post-options {gap:10px 14px;margin:0}
+.post-options button {min-height:42px}
+.post-options button:disabled {cursor:not-allowed}
+.post-options button[value=anonymous] {white-space:normal}
 .composer summary::-webkit-details-marker {display:none}
 .composer .stack {margin-top:6px}
 .stack.composer {gap:8px;margin:12px 0 0}

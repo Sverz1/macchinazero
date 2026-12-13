@@ -435,14 +435,9 @@ func TestModerationAndAnonymity(t *testing.T) {
 		t.Fatal("review changed the publication time")
 	}
 	balance(t, s, "member", 3)
-	_, err = s.run(accounts, "pass", now, "moderator")
-	must(t, err)
-	pass := s.issue("pass", "", now)
 	alias := &item{Author: "ghost-abc", content: content{Title: "Anonymous post"}}
-	_, err = s.insert(alias, "", "", digest(pass), now)
+	_, err = s.insert(alias, "moderator", "", "", now)
 	must(t, err)
-	_, err = s.insert(&item{Author: "ghost-def"}, "", "", digest(pass), now)
-	refused(t, err)
 	values, err := redis.Strings(s.do("HGETALL", s.prefix+"i:"+num(alias.ID)))
 	must(t, err)
 	if strings.Contains(strings.Join(values, " "), "moderator") {

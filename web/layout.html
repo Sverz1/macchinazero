@@ -8,14 +8,14 @@
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
 <link rel="icon" href="/static/computer.svg">
-<link rel="stylesheet" href="/static/site.css?v=53">
+<link rel="stylesheet" href="/static/site.css?v=54">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=24" defer></script>
+<script src="/static/app.js?v=25" defer></script>
 {{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
 <script type="module" src="/static/preview.js?v=3"></script>
@@ -74,7 +74,6 @@
   <h1>{{.Title}}</h1>
   {{if eq .View "error"}}<p class="notice">{{.Message}}</p><p><a href="/" data-back>Go back</a></p>
   {{else if eq .View "message"}}<p>{{.Message}}</p>
-    {{if eq .Path "/submit"}}<p><a href="{{.ScopedURL "/anonymous"}}">Use an anonymous pass</a></p>{{end}}
     <a href="{{if $base}}{{$base}}{{else}}/{{end}}">Back to Top</a>
   {{else if eq .View "privacy"}}{{template "privacy" .}}
   {{else if eq .View "privacy-requests"}}{{template "privacy-requests" .}}
@@ -101,7 +100,6 @@
   {{else if eq .View "communities"}}{{template "communities" .}}
   {{else if eq .View "submit"}}{{template "submit" .}}
   {{else if eq .View "anonymous-comment"}}{{template "anonymous-comment" .}}
-  {{else if eq .View "buy-pass"}}{{template "buy-pass" .}}
   {{else if or (eq .View "recover") (eq .View "link")}}{{template "recovery" .}}
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}
   {{else if or (eq .View "edit") (eq .View "delete")}}{{template "author-form" .}}
@@ -117,7 +115,6 @@
     {{template "transactions" .}}
     {{template "pager" .}}
     <p><a href="/about#streetcred">How streetcred works</a></p>
-  {{else if eq .View "pass"}}{{template "secret" .}}
   {{else}}{{template "access" .}}{{end}}
 </section>{{end}}
 </main>
@@ -167,6 +164,17 @@
   </form>
 </dialog>
 <form hidden id="visit" data-limit="100" data-held="{{.User.Held}}" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
+{{end}}
+{{if and .User (or (and (eq .View "feed") .Items) (eq .View "thread") (eq .View "submit"))}}
+<dialog id="anonymous-post" class="panel" aria-labelledby="anonymous-title">
+  <h2 id="anonymous-title">Post anonymously?</h2>
+  <p>This costs 12 streetcred in total. You’ll get a random name. Your public profile and spending total won’t change.</p>
+  <p>You can’t edit or delete the post, earn streetcred from it or receive reply notifications.</p>
+  <form method="dialog" class="inline">
+    <button value="cancel" autofocus>Cancel</button>
+    <button value="post">Post for 12 {{template "coin"}}</button>
+  </form>
+</dialog>
 {{end}}
 <div id="toast" role="status" hidden></div>
 {{end}}

@@ -6,7 +6,7 @@
   <tbody>
   {{range .Transactions}}
     <tr>
-      <td title="{{date .Time}}">{{age $.Now .Time}}</td>
+      {{if .DayOnly}}<td title="UTC date only">{{day .Time}}</td>{{else}}<td title="{{date .Time}}">{{age $.Now .Time}}</td>{{end}}
       <td>{{.Reason}} {{if .Link}}<a href="{{.Link}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}</td>
       <td>{{if gt .Amount 0}}<b class="gain">+{{.Amount}}</b>{{else if lt .Amount 0}}<b class="spent">{{.Amount}}</b>{{else}}0{{end}}</td>
       <td>{{.Balance}}</td>

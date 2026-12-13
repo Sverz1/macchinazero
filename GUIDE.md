@@ -54,7 +54,7 @@ previous sessions. Log in at /login and check reported comments at /review.
 Sign-in persists across browser restarts. A successful signed-in HTML page
 view after at least a day renews the browser cookie and Redis record for up
 to 400 days. There is no fixed end date for returning readers. Background
-requests, feeds and anonymous redemption never extend a session. Existing
+requests, feeds and legacy pass redemption never extend a session. Existing
 30-day sessions upgrade on their next page view before they expire.
 
 Renewal preserves the CSRF token for open forms and the original login order.
@@ -278,7 +278,7 @@ withdrawing or expiring a proposal returns the held amount.
 The Lua script changing a balance prepends the actual signed amount, resulting
 balance, time, reason and a short reference to a capped Redis list per account.
 A sequence orders changes within one second. Upvote rewards omit the voter.
-The purchase of an anonymous pass has no reference to its redemption.
+Anonymous charges record the UTC day without a post reference.
 History starts at rollout. Direct administrative edits outside the app
 bypass this log. Keep it private when handling backups or retiring accounts.
 
@@ -296,8 +296,10 @@ sorted-set writer on the new database. Fix forward once writes resume.
 The account hash holds one cumulative `spent` counter. Final charges increase
 it in the same Redis script as the payment. Votes count at settlement and
 proposal holds count when the community opens. Transfers include the fee.
-Refunds, free actions and incoming payments add nothing. Deleting content
-doesn't undo its cost. Loading a profile never reads transaction history.
+Anonymous posts, refunds, free actions and incoming payments add nothing.
+Existing totals stay unchanged because subtracting old pass charges could
+identify buyers. Deleting content doesn't undo its cost. Loading a profile
+never reads transaction history.
 
 On the first upgrade, stop all old writers before starting the new binary.
 The startup migration processes members, opened communities and item metadata
@@ -307,8 +309,8 @@ before the ledger existed. For sites with at most 4,096 accounts issued, it
 also checks surviving vote hashes on live items. This bounds the size of
 each hash read. Expired votes and some older charges can be impossible to
 recover. A trailing `+` marks a lower bound on profiles with incomplete
-history. The upgrade never changes balances or reconstructs anonymous
-pass purchases from posts.
+history. The upgrade never changes balances or attributes anonymous posts
+to members.
 
 ## Reading and syndication
 
@@ -578,19 +580,29 @@ bearer token. Use HTTPS or loopback. The endpoint receives reported comment
 text. Check the provider’s retention policy before enabling it. Model labels
 are advisory. Only a moderator can hide content or dismiss a report.
 
-### Anonymous passes
+### Anonymous posting
 
-A member can buy one pass for 12 streetcred every seven days. The pass is
-a bearer secret for one story, top-level comment or reply within 30 calendar
-days (UTC). The purchase increases the public spending total. Redemption
-costs nothing extra and never looks up a session. The publish script checks
-the destination before consuming the pass, using the same single-use key
-for all three cases.
+Signed-in members can post a story, comment or reply for 12 streetcred total.
+The publish script checks the same cooldowns and daily limits as a named
+post, debits the member and publishes under a fresh random alias. The item
+stores only the alias as author. The private receipt omits the item ID,
+alias and time of day. Public spending and publication counts stay unchanged.
 
-Each submission gets a fresh random alias. It has no account link, profile
-entry, author controls, rewards or inbox. A reply still reaches a named
-parent’s author as usual. Network records, operator access, timing and the
-writing itself can still identify a person.
+Anonymous posts have no author controls, rewards or inbox. Replies to named
+parents still reach those authors. The server sees the account during
+publication. Activity records, transaction order, persistence logs, timing
+and writing style can identify a person.
+
+Pass sales have ended. Previously issued passes remain redeemable once
+until their original 30-day expiry at `/anonymous` (optionally with
+`?sub=name`) or `/anonymous/comment?parent=ID`. These legacy routes ignore
+the session and never charge again. The old receipt links to redemption
+until expiry. Anonymous activity advances the mining clock to the start
+of the UTC day if it was earlier.
+
+An older release cannot read the new `anonymous` receipts and may publish
+a new form under a real name. After enabling writes, keep the byline
+validation and receipt decoder in any rollback build.
 
 ## Product defaults
 
@@ -598,7 +610,7 @@ The launch pool contains 1,000 welcome gifts of 42 streetcred. A network
 can claim up to three in a rolling 24-hour window. The signup script claims
 a gift atomically after registration checks pass. Other registrations start
 at zero and can earn immediately through reading. Posting,
-voting, anonymous passes and founding a community have no account-age or
+voting and founding a community have no account-age or
 posting-history requirements. Costs and rate limits still apply.
 
 Mining and settled story and comment upvotes share a limit of 100 earned
@@ -629,8 +641,7 @@ subscriptions. Search and the main Comments page span all communities.
 
 On a community page or in one of its discussions, Top, New, Comments and
 Submit stay in that community. The masthead returns to Home. The submission
-URL carries the destination through login and anonymous posting. A pass
-itself carries no community or account information. At startup the server
+URL carries the destination through login and anonymous posting. At startup the server
 indexes existing comments by community once, in batches of 128.
 
 A community labelled `/name` lives at `/s/name`. That address shows the

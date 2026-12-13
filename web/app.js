@@ -273,7 +273,8 @@ function showBalance(balance) {
   const locked = Number(balance) < 1;
   for (const form of document.querySelectorAll('[data-composer]')) {
     $('textarea',form).disabled = locked;
-    $('button',form).disabled = locked;
+    $('button[value=named]',form).disabled = locked;
+    $('button[value=anonymous]',form).disabled = Number(balance) < 12;
     $('[data-locked]',form).hidden = !locked;
     $('[data-hint]',form).hidden = locked;
   }
@@ -312,6 +313,21 @@ function confirmAction(dialog, action) {
   return new Promise(resolve => {
     dialog.onclose = () => resolve(dialog.returnValue === action);
     dialog.showModal();
+  });
+}
+
+// Keep the submitter so the browser includes the anonymous choice in the
+// POST. A plain form.submit() would silently publish under the member’s name.
+const anonymousPost = $('#anonymous-post');
+if (anonymousPost?.showModal && HTMLFormElement.prototype.requestSubmit) {
+  document.addEventListener('click', async e => {
+    const button = e.target.closest('button[value=anonymous]');
+    if (!button || button.disabled) return;
+    e.preventDefault();
+    const form = button.form;
+    if (form.reportValidity() && await confirmAction(anonymousPost, 'post') && !button.disabled) {
+      form.requestSubmit(button);
+    }
   });
 }
 

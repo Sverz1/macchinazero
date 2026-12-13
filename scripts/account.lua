@@ -106,10 +106,6 @@ elseif op == 'visit' then
     if not updated then return '!Daily earning limit reached. Try again after midnight UTC.' end
     call('HSET',key,'next',now+pause,'reading',0,'last',now)
     return updated..':'..earned
-elseif op == 'pass' then
-    if balance < 12 then return '!A pass costs 12 streetcred.' end
-    if not call('SET',p..'pass:'..name,1,'NX','EXAT',(math.floor(now/86400)+7)*86400) then return '!One pass is available every seven days.' end
-    change(p,now,name,-12,'pass')
 elseif op == 'send' then
     local recipient, amount, nonce = ARGV[5], tonumber(ARGV[6]), ARGV[7]
     if not founder then return '!Only founders can send streetcred.' end

@@ -21,7 +21,6 @@
     <button>Log in and stay signed in</button>
   </form>
   <div class="inline"><a href="/join">Create an account</a>{{if .BotName}}<a href="/recover">Recover via Telegram</a>{{end}}</div>
-  {{if eq .Path "/submit"}}<a href="{{.ScopedURL "/anonymous"}}">Use an anonymous pass</a>{{end}}
 {{end}}
 {{end}}
 
@@ -43,24 +42,6 @@
   {{if eq .Offer.Action "join"}}<small>Confirm within 15 minutes to create your account.</small>
   {{else}}<small>Continue to replace your current key and sign out other sessions. {{if eq .Offer.Action "recover"}}Your Telegram code must still be valid.{{else}}Confirm within 15 minutes.{{end}}</small>{{end}}
 </main>
-{{end}}
-
-{{define "buy-pass"}}
-  <p>One pass pays for one story, comment or reply. You can buy one every seven days and use it within 30 calendar days (UTC).</p>
-  <p>Buying a pass adds 12 to your public spending total. Waiting before you post makes it harder to connect the two. Your writing and network records may still identify you.</p>
-  <p>We give the post a random name. You can’t edit or delete it, earn streetcred from votes or receive reply notifications.</p>
-  <form class="inline" method="post" action="{{.ScopedURL "/pass"}}">
-    {{template "csrf" .}}<button {{if lt .User.Balance 12}}disabled{{end}}>Buy a pass for 12 {{template "coin"}}</button>
-    {{if lt .User.Balance 12}}<small>You have {{.User.Balance}} streetcred.</small>{{end}}
-    {{if eq .Path "/submit"}}<a href="{{.ScopedURL "/anonymous"}}">Use an existing pass</a>{{end}}
-  </form>
-{{end}}
-
-{{define "secret"}}
-  <p>Copy this pass now. It works once within 30 calendar days (UTC), even while logged out. To reduce timing clues, wait before posting.</p>
-  <div class="stack"><input id="secret" readonly aria-label="Secret" value="{{.Secret}}" autocomplete="off"><button type="button" hidden data-copy>Copy</button></div>
-  <p>For a comment or reply, paste the pass into the anonymous comment form. You’ve already paid.</p>
-  <a href="{{.ScopedURL "/anonymous"}}">Post an anonymous story to {{scope .Sub}} →</a>
 {{end}}
 
 {{define "welcome"}}<span>Our first users welcome you to Macchina Zero with a gift of <strong>42 streetcred</strong>. <a href="/about#streetcred">How streetcred works</a></span>{{end}}
@@ -154,9 +135,9 @@
 {{define "submit"}}
 {{if eq .Path "/submit"}}
   <p>Share a link or start a discussion. Stories appear immediately. Check for <a href="/search">earlier submissions</a> first.</p>
-  <details><summary>Post anonymously</summary>{{template "buy-pass" .}}</details>
 {{else}}
-  <p>You’ll get a random byline. Your account is not attached to the story, and votes earn no streetcred. Your story will appear immediately.</p>
+  <p>This page accepts previously purchased passes. A pass works once within 30 calendar days of purchase. You won’t be charged again.</p>
+  <p>To comment instead, use <code>/anonymous/comment?parent=ID</code> with the story or comment number. For new anonymous posts, use the regular posting form.</p>
 {{end}}
 <form method="post" action="{{.ScopedURL .Path}}" class="stack">
   {{template "csrf" .}}
@@ -164,8 +145,18 @@
   <label>Title<input name="title" maxlength="140" required></label>
   <label>URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048"></label>
   <label>Text<textarea name="text" rows="6" maxlength="5000"></textarea></label>
-  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>{{else}}<button>Post to {{scope .Sub}} for 4 {{template "coin"}}</button>{{end}}
+  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>
+  {{else}}
+  <div class="inline post-options">
+    <button name="byline" value="named">Post to {{scope .Sub}} for 4 {{template "coin"}}</button>
+    {{template "post-anonymously" .User}}
+  </div>
+  {{end}}
 </form>
+{{end}}
+
+{{define "post-anonymously"}}
+  <button class="secondary" name="byline" value="anonymous"{{if lt .Balance 12}} disabled{{end}}><span>Post anonymously for 12</span> {{template "coin"}}</button>
 {{end}}
 
 {{define "pass-field"}}
@@ -182,7 +173,6 @@
   <form method="post" action="/anonymous/comment" class="stack" id="anonymous-comment" autocomplete="off">
     {{template "csrf" .}}<input type="hidden" name="root" value="{{.Story.ID}}"><input type="hidden" name="parent" value="{{.Target.ID}}">
     {{template "pass-field"}}
-    <small><a href="/pass" target="_blank" rel="noopener noreferrer">Buy a pass for 12 {{template "coin"}} ↗</a> in a new tab, then paste it here. No extra charge to post.</small>
     <label>Comment<textarea name="text" rows="6" maxlength="4000" required aria-describedby="format-help">{{.Draft}}</textarea></label>
     <small id="format-help">{{template "comment-help"}}</small>
     <section hidden><strong>Live preview</strong>{{template "comment-preview" ""}}</section>
@@ -197,14 +187,14 @@
     <p>Streetcred is your private balance for posting, voting and opening communities. You can earn and spend it from the moment you join. There’s no waiting period or minimum number of posts.</p>
     <p>You can earn up to <strong>{{dailyEarningLimit}} streetcred per UTC day</strong> across all communities. Mining and rewards from upvotes on stories and comments share this limit. It resets at midnight UTC. Spending doesn’t reset it. Gifts, transfers, refunds and returned holds don’t count toward it.</p>
     <p>Your <a href="/account/streetcred">private history</a> shows how much you’ve earned today and your last 1,000 transactions. The After column shows how much you could spend after each change.</p>
-    <p>Your public profile shows how much streetcred you’ve spent since joining. A plus sign after the number means some early transactions are missing. Votes count once they settle, and backing counts when the community opens. The total includes reports, pass purchases and transfers with fees. Earning more streetcred never reduces it.</p>
+    <p>Your public profile shows your streetcred spending total. A plus sign after the number means some early transactions are missing. Votes count once they settle, and backing counts when the community opens. The total includes reports and transfers with fees. Anonymous posts leave it unchanged.</p>
     <p>Our earliest users are giving away 1,000 welcome gifts of <strong>42 streetcred</strong>. To slow down automated signups, only three accounts on the same network can receive one in any 24 hours. If you miss out, you start at zero and can earn streetcred by reading.</p>
     <h3 id="mining">Earning by reading</h3>
     <p>Log in and read a feed or a discussion. After <strong>10 minutes of active reading</strong>, your browser automatically solves a small proof-of-work puzzle to earn <strong>up to 5 streetcred</strong>. A coin appears while you mine and shows how much you earned when the server confirms the proof.</p>
     <p>Time adds up across visits. Five minutes in the morning and five in the afternoon count together. The browser checks in every 30 seconds. Hidden tabs and long idle periods don’t count. Opening more tabs won’t speed things up.</p>
     <p>Mining pauses when your balance reaches <strong>100 streetcred</strong>, including any held for community proposals. Spending lets you mine again if you still have some of today’s allowance left. For example, if you’ve earned 98 today and your balance is 40, you can mine only 2 more today.</p>
     <p>Reading takes six rounds of work. Signup takes 96 rounds, or 192 after three registrations on the same network in a UTC hour.</p>
-    <p>After each reward, the wait for the next one depends on how long it’s been since you last posted a story, commented or voted. Votes count only after the 60-second undo window closes and the vote is applied. If you haven’t done any of those yet, the clock starts at signup.</p>
+    <p>After each reward, the wait for the next one depends on how long it’s been since you last posted a story, commented or voted. Votes count only after the 60-second undo window closes and the vote is applied. Anonymous posts count from the start of their UTC day. If you haven’t done any of those yet, the clock starts at signup.</p>
     <table>
       <thead><tr><th>Days since participating</th><th>Minimum time to next reward</th></tr></thead>
       <tbody>
@@ -229,7 +219,7 @@
         <tr><td>Downvote a comment</td><td>2</td></tr>
         <tr><td>Downvote a story</td><td>3</td></tr>
         <tr><td>Propose or back a community</td><td>8</td></tr>
-        <tr><td>Anonymous pass for one story, comment or reply</td><td>12</td></tr>
+        <tr><td>Anonymous story, comment or reply</td><td>12</td></tr>
         <tr><td>React, save or subscribe</td><td>Free</td></tr>
       </tbody>
     </table>
@@ -263,9 +253,9 @@
     <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment.</p>
     <p>You can delete a comment posted under your username at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3 id="anonymous">Posting anonymously</h3>
-    <p>You can <a href="/pass">buy one pass for 12 streetcred</a> every seven days. It pays for one story, comment or reply. Use it within 30 calendar days (UTC), even while logged out. Choose <strong>Anonymous for 12</strong> in the comment box or open <strong>Reply</strong> to use it under a comment.</p>
-    <p><strong>The database stores no link between an anonymous story, comment or reply and your account.</strong> Each gets a fresh random name. Your streetcred history records the pass purchase, but it never shows where you used the pass.</p>
-    <p>The purchase increases your public spending total. Waiting before you post reduces timing clues. Your writing may still identify you.</p>
+    <p>Choose <strong>Post anonymously for 12</strong> when submitting a story, comment or reply. The total price is 12 streetcred. The usual posting limits apply.</p>
+    <p>Each post gets a fresh random name. Your public spending total and post counts stay the same. Your private history shows the charge and the UTC date without a link to the post.</p>
+    <p>The server sees your account when you post. The post itself stores only the random name as its author. Timing and your writing can still identify you. <a href="/privacy">Privacy</a></p>
     <p>Anonymous posts stay off your profile. You can’t edit or delete them, earn streetcred from votes or receive replies in your inbox.</p>
     <h3><a href="/communities">Communities</a></h3>
     <p>Popular communities have at least one story in New from the past 7 days. The counts and ranking include all their posts. Unlisted communities keep their links and subscriptions.</p>
