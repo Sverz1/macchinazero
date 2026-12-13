@@ -216,6 +216,9 @@ func main() {
 	if err := db.upgrade(commentUpgrade); err != nil {
 		log.Fatal(err)
 	}
+	if err := db.upgrade(activityUpgrade); err != nil {
+		log.Fatal(err)
+	}
 	if err := db.upgrade(homeUpgrade); err != nil {
 		log.Fatal(err)
 	}

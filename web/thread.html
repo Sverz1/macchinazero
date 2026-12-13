@@ -34,9 +34,6 @@
 {{$live := eq .Item.Status "live"}}
 {{$own := and .User $live (eq .User.Name .Item.Author)}}
 <article class="comment" id="c{{.Item.ID}}"{{if $own}} data-own{{else if $live}} data-seq="{{.Item.Seq}}"{{end}}>
-  {{if and (not $live) (ne .Item.Status "deleted")}}
-  <div class="tombstone">Comment hidden by a moderator</div>
-  {{else}}
   {{if .Item.Source}}
     {{if eq .Item.Source.Status "deleted"}}<a class="source" href="{{.DiscussionLink .Item.Source}}">↳ deleted comment</a>
     {{else if eq .Item.Source.Status "discussion"}}<a class="source" href="{{.Item.Source.Link}}">{{.Item.Source.Title}}</a>
@@ -45,16 +42,9 @@
       <a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{.Item.Source.Byline}} · {{if .Item.Source.Title}}{{.Item.Source.Title}}{{else}}{{preview .Item.Source.Text}}{{end}}</a>
     {{else}}<a class="source" href="{{.Item.Source.Permalink}}">{{.Item.Source.Title}}</a>{{end}}
   {{end}}
-  {{with .Item.InReplyTo}}
-    <blockquote class="source reply-parent">
-      {{if eq .Status "deleted"}}{{template "deleted-author"}}{{template "deleted-body"}}
-      {{else if ne .Status "live"}}Parent comment hidden
-      {{else}}
-        <a href="{{.Link}}" title="{{date .Time}}">Your comment · {{age $.Now .Time}}</a>
-        <div class="body">{{body .Text}}</div>
-      {{end}}
-    </blockquote>
-  {{end}}
+  {{if and (not $live) (ne .Item.Status "deleted")}}
+  <div class="tombstone">Comment hidden by a moderator</div>
+  {{else}}
   <div class="comment-row">
     {{template "score" .}}
     <div class="comment-content">
@@ -97,7 +87,7 @@
       {{template "reaction-counts" .}}
       <div class="comment-actions">
         {{template "actions" .}}
-        {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
+        {{if .CanReply}}
           <details class="composer">
             <summary><span>Reply for 1</span> {{template "coin"}}</summary>
             {{if .User}}{{template "compose" .}}
@@ -111,6 +101,9 @@
   {{end}}
   {{if .Item.Children}}<div class="branch">
     {{range .Item.Children}}{{template "comment" (row $.Page .)}}{{end}}
+    {{if gt .Item.DirectReplies (len .Item.Children)}}
+      <a class="more-replies" href="{{.Item.Link}}">View all {{.Item.DirectReplies}} replies in context →</a>
+    {{end}}
   </div>{{end}}
 </article>
 {{end}}

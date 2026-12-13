@@ -50,6 +50,7 @@ type page struct {
 	Proposal                 *proposal
 	Latest, Since            int64
 	Closed                   bool
+	ClosedThreads            map[int64]bool
 	UnreadReplies            int
 	ShowWelcome              bool
 	Offer                    *keyOffer
@@ -455,7 +456,11 @@ func (p *page) sources(parent bool) error {
 			byID[id] = nil
 		}
 	}
-	inbox := p.Path == "/replies"
+	inbox := p.Path == "/replies" && p.Mode != "comments"
+	viewer := ""
+	if inbox {
+		viewer = p.viewer() // Parent comments now have their normal controls.
+	}
 	for _, it := range p.Items {
 		if it.Story() {
 			continue
@@ -468,7 +473,7 @@ func (p *page) sources(parent bool) error {
 		}
 	}
 	for batch := range slices.Chunk(ids, commentBatch) {
-		items, err := p.items(batch, "")
+		items, err := p.items(batch, viewer)
 		if err != nil {
 			return err
 		}
@@ -485,9 +490,12 @@ func (p *page) sources(parent bool) error {
 		} else {
 			it.Source = byID[it.Root]
 		}
-		if inbox && it.Parent != it.Root {
-			it.InReplyTo = byID[it.Parent]
-		}
+	}
+	if inbox {
+		p.groupReplies(byID)
+	}
+	if p.Path == "/replies" {
+		return p.checkReplyDeadlines(byID)
 	}
 	return nil
 }

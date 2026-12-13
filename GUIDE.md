@@ -532,10 +532,14 @@ rewards in `paid` and any progress toward the next point in
 Votes beyond the former cap receive no retroactive credit.
 
 The orange envelope opens unread replies to your comments first. Once
-caught up, it opens **To my comments**, including previously read replies.
-Only **All replies** includes responses to your stories. Each view shows the story title and
-the direct parent comment above each reply. A hidden or deleted parent
-shows only a placeholder. Opening the inbox in a visible tab
+caught up, it opens **My comments**, including unanswered signed comments.
+Each page has up to ten conversations ordered by your comment or its latest
+incoming direct reply, whichever is newer. Each shows up to three replies
+and links to the full discussion. Reactions are visible without moving a
+conversation or creating alerts. Only **All replies** includes responses
+to your stories. Unread and All replies group messages on the current page
+under their original comment. A hidden or deleted parent shows only a
+placeholder. Opening the inbox in a visible tab
 acknowledges just the IDs on that page. Other views acknowledge individual
 replies after scrolling settles. With JavaScript disabled, use the button
 to mark that page as read. The browser refreshes the count on returning to
@@ -543,9 +547,10 @@ a tab and once a minute while visible.
 
 Redis orders unread replies by publication sequence. The next page starts
 before the last sequence shown, so reading a page cannot skip older replies.
-On first startup the app builds the direct reply history, upgrades old unread
-sets and removes obsolete entries in batches of 128 comments. Stop older writers before upgrading.
-Keep all processes on the same inbox format.
+The first startup builds the activity and per-comment reply indexes in
+resumable batches of 128 item IDs. It preserves read receipts. Anonymous
+comments never enter an author’s activity index. Stop older writers before
+upgrading and keep all processes on the same inbox format.
 
 Report opens a reason picker on stories and comments. Only an explicit
 confirmation for the displayed version counts. Cancel sends nothing.

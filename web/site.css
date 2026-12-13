@@ -377,6 +377,9 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .branch {--indent:32px;margin-left:var(--indent);min-width:28rem}
 .branch .comment {padding:8px 0 0;border-bottom:0}
 .branch>.comment+.comment {padding-top:14px}
+/* Inbox branches are always one level deep. Fit them to the viewport. */
+[data-replies]~.comment .branch {min-width:0}
+.more-replies {display:block;width:fit-content;margin:6px 0 3px var(--comment-inset);font-size:13px;font-weight:500}
 /* Center the elbow's 2px stroke on the parent's vote column.
    A rule marks the return from a deeper branch. */
 .branch>.comment:first-child>.comment-row {position:relative}

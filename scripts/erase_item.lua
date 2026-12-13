@@ -20,6 +20,7 @@ if root == id then
 else
     if get('status') == 'live' then call('HINCRBY',p..'i:'..root,'count',-1) end
     removeReply(p,get('sub'),get('parent'),id)
+    call('DEL',p..'answers:'..id)
     call('HSET',item,'status','deleted')
 end
 call('ZREM',p..'check',id)

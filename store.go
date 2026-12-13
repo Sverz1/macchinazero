@@ -213,7 +213,8 @@ type item struct {
 	Children                    []*item
 	ParentAuthor                string
 	Next                        int64
-	Source, InReplyTo           *item
+	Source                      *item
+	DirectReplies               int
 }
 
 func (it *item) Story() bool     { return it.ID == it.Root }

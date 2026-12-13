@@ -18,7 +18,7 @@ var (
 	communities   = script("community", "ledger", "holds")
 	accounts      = script("account", "ledger", "earnings", "revoke")
 	sessions      = script("session", "revoke")
-	publish       = script("publish", "front", "ledger")
+	publish       = script("publish", "front", "ledger", "inbox")
 	moderate      = script("moderate", "front", "ledger", "inbox", "authority", "modlog")
 	mergeBatch    = script("merge", "front")
 	votes         = script("vote", "front", "ledger", "earnings")

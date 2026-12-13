@@ -27,7 +27,7 @@ local invite = call('GET',p..'tg:invite:'..name)
 if invite then call('DEL',p..'tg:start:'..invite) end
 revokeSessions(p,name)
 for _,prefix in ipairs({'tg:invite:','tg:pair:','tg:recover:','backup:chat:',
-        'by:','following:','saved:','replies:','direct:','unread:','alerts:','transactions:','edits:',
+        'by:','activity:','following:','saved:','replies:','direct:','unread:','alerts:','transactions:','edits:',
         'cool:story:','cool:comment:','pass:','avatar-saves:','profile-saves:'}) do
     call('DEL',p..prefix..name)
 end

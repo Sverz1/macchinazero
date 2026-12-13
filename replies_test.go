@@ -50,11 +50,11 @@ func TestRepliesAfterStoryRemoval(t *testing.T) {
 	must(t, s.upgrade(inboxUpgrade))
 	must(t, s.upgrade(inboxUpgrade))
 	body := getPage(t, q.app, "/replies", 200, session).Body.String()
-	if strings.Count(body, `data-unread="`) != 2 || strings.Count(body, `class="comment"`) != 2 || !strings.Contains(body, "data-mark-read") {
+	if strings.Count(body, `data-unread="`) != 2 || strings.Count(body, `class="comment"`) != 3 || !strings.Contains(body, "data-mark-read") {
 		t.Fatal("unread replies were buried under story responses")
 	}
 	body = getPage(t, q.app, "/replies?show=all", 200, session).Body.String()
-	if strings.Count(body, `class="comment"`) != feedSize || strings.Contains(body, `class="pager"`) {
+	if strings.Count(body, `class="comment"`) != feedSize+1 || strings.Contains(body, `class="pager"`) {
 		t.Fatal("removed replies created a phantom page")
 	}
 	getPage(t, q.app, "/replies?page=2", 303, session)
@@ -67,7 +67,7 @@ func TestRepliesAfterStoryRemoval(t *testing.T) {
 	_, err = s.run(moderate, "remove", now, "writer", root, "")
 	must(t, err)
 	must(t, s.finishModeration())
-	for _, index := range []string{"replies:writer", "direct:writer", "alerts:writer", "comments"} {
+	for _, index := range []string{"replies:writer", "direct:writer", "alerts:writer", "comments", "activity:writer", "activity:reader", "answers:" + num(parent)} {
 		count, err := redis.Int(s.do("ZCARD", s.prefix+index))
 		must(t, err)
 		if count != 0 {
@@ -100,7 +100,7 @@ func TestDirectReplyHistory(t *testing.T) {
 	}
 	root := post("writer", 0, "")
 	post("reader", root, "Story response")
-	if html := view("/replies"); !strings.Contains(html, "No replies to your comments") || strings.Contains(html, "Story response") {
+	if html := view("/replies"); !strings.Contains(html, "You haven’t commented yet") || strings.Contains(html, "Story response") {
 		t.Fatal("story-only inbox fell back to the mixed feed")
 	}
 	parent := post("writer", root, "Original comment")
@@ -119,23 +119,29 @@ func TestDirectReplyHistory(t *testing.T) {
 	must(t, err)
 	must(t, s.upgrade(inboxUpgrade))
 	must(t, s.upgrade(inboxUpgrade))
+	_, err = s.do("DEL", s.prefix+"activity:writer", s.prefix+"answers:"+num(parent))
+	must(t, err)
+	cursor, err := s.run(activityUpgrade)
+	must(t, err)
+	if cursor == "done" {
+		t.Fatal("expected a bounded backfill")
+	}
+	must(t, s.upgrade(activityUpgrade))
+	must(t, s.upgrade(activityUpgrade))
 	html := view("/replies")
-	if strings.Count(html, "Direct reply") != feedSize || strings.Contains(html, "Story response") ||
-		strings.Contains(html, "data-unread=") || !strings.Contains(html, "/replies?page=2&amp;show=comments") {
-		t.Fatal("direct history lost replies, added alerts or mixed in story responses")
+	if strings.Count(html, "Direct reply") != replyPreview || strings.Count(html, "Original comment") != 1 ||
+		strings.Contains(html, "Story response") || strings.Contains(html, "data-unread=") || !strings.Contains(html, "Self reply") ||
+		!strings.Contains(html, "View all 26 replies in context") || strings.Contains(html, "Oldest reply") {
+		t.Fatal("wrong comment grouping, count, unread state or preview after backfill")
 	}
 	post("reader", root, "Recent story response")
-	if html = view("/replies?page=2&show=comments"); !strings.Contains(html, "Oldest reply") ||
-		strings.Count(html, "reply-parent") != 1 || strings.Contains(html, "Self reply") || strings.Contains(html, "More →") {
-		t.Fatal("second page did not preserve the direct reply filter")
-	}
 	if !strings.Contains(view("/replies?show=all"), "Recent story response") {
 		t.Fatal("story response lost from All replies")
 	}
 	_, err = s.run(moderate, "remove", now, "writer", first, "")
 	must(t, err)
-	if strings.Contains(view("/replies"), "More →") {
-		t.Fatal("hidden direct reply left a phantom second page")
+	if !strings.Contains(view("/replies"), "View all 25 replies in context") {
+		t.Fatal("hidden reply still counted")
 	}
 	if loc := getPage(t, q.app, "/replies?page=2", 303, session).Header().Get("Location"); loc != "/replies?show=comments" {
 		t.Fatal("stale page switched inbox views", loc)
@@ -160,23 +166,23 @@ func TestUnreadCursorSurvivesReceipts(t *testing.T) {
 		_, err := s.insert(it, author, "", "", now)
 		must(t, err)
 	}
-	first := &page{request: q}
+	first := &page{request: q, Path: "/replies"}
 	must(t, first.replies(1, url.Values{}))
-	if len(first.Items) != feedSize || first.Next == "" {
+	if len(first.Items) != 1 || len(first.UnreadIDs()) != feedSize || first.Next == "" {
 		t.Fatal("missing next page")
 	}
 	form := url.Values{}
-	for _, it := range first.Items {
-		form.Add("id", num(it.ID))
+	for _, id := range first.UnreadIDs() {
+		form.Add("id", num(id))
 	}
 	_, err := s.insert(&item{Root: 1, Parent: 2, content: content{Text: "Later"}}, "reader", "", "", now)
 	must(t, err)
 	must(t, q.readReplies(form))
 	cursor, err := url.Parse(first.Next)
 	must(t, err)
-	second := &page{request: q}
+	second := &page{request: q, Path: "/replies"}
 	must(t, second.replies(1, cursor.Query()))
-	if len(second.Items) != 1 || second.Items[0].ID != 3 || second.Next != "" {
+	if len(second.UnreadIDs()) != 1 || second.UnreadIDs()[0] != 3 || second.Next != "" {
 		t.Fatal("older unread reply skipped")
 	}
 	n, err := q.unreadReplies()
@@ -296,12 +302,12 @@ func TestReplyParentContext(t *testing.T) {
 		if strings.Contains(html, ">parent</a>") || strings.Count(html, ">context</a>") != strings.Count(html, `class="comment-row"`) {
 			t.Errorf("%s should link each reply to its context alone", path)
 		}
-		if strings.Count(html, "reply-parent") != 3 || strings.Count(html, "data-unread=") != 3 ||
+		if strings.Count(html, `class="branch"`) != 3 || strings.Count(html, "data-unread=") != 3 ||
 			strings.Contains(html, "Direct reply to story") != strings.HasSuffix(path, "all") {
 			t.Fatal("parent context changed inbox rows or read receipts", path)
 		}
 		for _, want := range []string{"The story", parent.Link(), "<strong>complete</strong> &lt;script&gt;",
-			"Answer to parent", "Parent comment hidden", "Answer to hidden", "this comment was deleted", "Answer to deleted"} {
+			"Answer to parent", "Comment hidden by a moderator", "Answer to hidden", "this comment was deleted", "Answer to deleted"} {
 			if !strings.Contains(html, want) {
 				t.Errorf("%s missing %q", path, want)
 			}
@@ -310,5 +316,115 @@ func TestReplyParentContext(t *testing.T) {
 			strings.Contains(html, "<script>example") || strings.Index(html, parent.Link()) > strings.Index(html, "Answer to parent") {
 			t.Fatal("parent context out of order or stale", path)
 		}
+	}
+}
+
+func TestCommentActivity(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	q := authorRequest(t, s, "operator", now)
+	post := func(name string, parent int64) int64 {
+		t.Helper()
+		it := &item{Sub: "music", Parent: parent, content: content{Title: "Music", Text: "Notes"}}
+		if parent != 0 {
+			it.Root = 1
+		}
+		_, err := s.insert(it, name, "", "", now)
+		must(t, err)
+		return it.ID
+	}
+	page := func(first int64) *page {
+		t.Helper()
+		p := &page{request: q, Path: "/replies"}
+		must(t, p.replies(1, url.Values{"show": {"comments"}}))
+		if len(p.Items) != 2 || p.Items[0].ID != first || p.Items[0].Source.Title != "Music" {
+			t.Fatal("wrong community, activity order or duplicated comment")
+		}
+		return p
+	}
+	root := post("operator", 0)
+	older := post("operator", root)
+	later := post("operator", root)
+	_, err := s.run(votes, "fun", now, "bruno", older)
+	must(t, err)
+	if p := page(later); p.Items[1].Fun != 1 || len(p.UnreadIDs()) != 0 {
+		t.Fatal("reaction missing or created a notification")
+	}
+	replies := []int64{}
+	for _, name := range []string{"alice", "bruno", "carol", "elena"} {
+		replies = append(replies, post(name, older))
+	}
+	must(t, s.upgrade(activityUpgrade))
+	p := page(older)
+	if len(p.UnreadIDs()) != 3 || p.Items[0].DirectReplies != 4 || p.Items[0].Children[0].ID != replies[3] {
+		t.Fatal("expected only the three newest replies in the preview")
+	}
+	f := url.Values{}
+	for _, id := range p.UnreadIDs() {
+		f.Add("id", num(id))
+	}
+	must(t, q.readReplies(f))
+	if n, err := q.unreadReplies(); err != nil || n != 1 {
+		t.Fatal("acknowledged a reply behind the context link")
+	}
+	// A deeper descendant and an edit must not move this conversation.
+	founder(t, s, "reader")
+	newer := post("reader", later)
+	post("david", replies[3])
+	_, err = s.run(moderate, "edit", now, "operator", older, "", 0, "Notes edited", "")
+	must(t, err)
+	page(later)
+	_, err = s.run(moderate, "delete", now, "reader", newer, "", 0)
+	must(t, err)
+	page(older)
+	for _, id := range replies {
+		_, err = s.run(moderate, "remove", now, "operator", id, "")
+		must(t, err)
+	}
+	if p = page(later); len(p.Items[1].Children) != 0 || p.Items[1].DirectReplies != 0 {
+		t.Fatal("removing all replies should restore the original posting order")
+	}
+}
+
+func TestMyCommentsCursorAndDeadlines(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "writer", now)
+	root := &item{content: content{Title: "Archive"}}
+	_, err := s.insert(root, "writer", "", "", now)
+	must(t, err)
+	comment := func() {
+		t.Helper()
+		_, err := s.insert(&item{Root: root.ID, Parent: root.ID, content: content{Text: "Post"}}, "writer", "", "", now)
+		must(t, err)
+	}
+	for range conversationPage + 1 {
+		comment()
+	}
+	first := &page{request: q, Path: "/replies"}
+	must(t, first.replies(1, url.Values{}))
+	if len(first.Items) != conversationPage || first.Next == "" || first.Mode != "comments" {
+		t.Fatal("missing conversations or cursor")
+	}
+	cursor, err := url.Parse(first.Next)
+	must(t, err)
+	comment()
+	q.Now += 14 * 86400
+	last := func() row {
+		t.Helper()
+		p := &page{request: q, Path: "/replies"}
+		must(t, p.replies(1, cursor.Query()))
+		if len(p.Items) != 1 || p.Items[0].ID != 2 || p.Next != "" {
+			t.Fatal("cursor skipped or repeated a comment")
+		}
+		return row{p, p.Items[0]}
+	}
+	if last().CanReply() {
+		t.Fatal("offered a reply in a closed discussion")
+	}
+	_, err = s.run(moderate, "pin", q.Now, "writer", root.ID, "top", 0, 0)
+	must(t, err)
+	if !last().CanReply() {
+		t.Fatal("closed a pinned discussion")
 	}
 }

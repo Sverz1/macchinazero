@@ -29,15 +29,18 @@ local function publish(root, parent, sub, author)
         index('thread:'..root, seq)
         index(feedKey('comments',sub),seq)
         local recipient = get(p..'i:'..parent, 'author')
+        local direct
         if recipient and recipient ~= author and get(p..'u:'..recipient,'created') then
             index('replies:'..recipient, seq)
             -- Reading a reply clears the alert but keeps its place in
             -- the direct history, even on a very busy story.
             if parent ~= root then
+                direct = recipient
                 index('direct:'..recipient,seq)
                 index('alerts:'..recipient,seq)
             end
         end
+        trackComment(p,id,author,seq,parent,direct)
     end
     if not string.match(author, '^ghost%-') then
         index('by:'..author, seq)

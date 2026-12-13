@@ -146,6 +146,10 @@ func (r row) CanReact() bool {
 	return !r.Item.Story() && r.User != nil && r.User.Name != r.Item.Author && !r.VotingClosed()
 }
 
+func (r row) CanReply() bool {
+	return !r.Closed && !r.ClosedThreads[r.Item.Root] && (r.Item.Source == nil || r.Item.Source.Status != "discussion")
+}
+
 func domain(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {
