@@ -12,20 +12,20 @@ if field('status') ~= 'live' or (state ~= 'live' and state ~= 'discussion') then
 end
 
 -- A pending report survives edits. A checked report prevents repeats
--- only until the author changes the comment. Neither set grows per edit.
+-- only until the author edits the item. Neither set grows per edit.
 local queue, reports = p..'check', p..'reports:'..id
 local sub = field('sub')
 local onVersion = p..'reported-version:'..id
 local reasons = p..'reasons:'..id
 if op == 'report' then
-    if root == id or author == user or not call('HGET',account,'created') then
-        return '!You can only report another member’s comment.'
+    if author == user or not call('HGET',account,'created') then
+        return '!You can only report another member’s story or comment.'
     end
     if call('SISMEMBER',reports,user) == 1 or call('SISMEMBER',onVersion,user) == 1 then
         return 'reported'
     end
     if ARGV[9] and ARGV[9] ~= (field('version') or '0') then
-        return '!This comment changed. Reload and read the new version before reporting.'
+        return '!This item changed. Reload and read the new version before reporting.'
     end
     local daily = p..'report-limit:'..user..':'..math.floor(now/86400)
     if tonumber(call('GET',daily) or 0) >= 10 then return '!Daily report limit reached.' end
@@ -176,7 +176,7 @@ if not deleting then
         logDecision(p,sub,now,user,op,id,ARGV[7])
         if destination ~= sub then logDecision(p,destination,now,user,op,id,ARGV[7]) end
     elseif root == id then
-        logDecision(p,sub,now,user,'remove',id)
+        logDecision(p,sub,now,user,op,id)
     else
         logDecision(p,sub,now,user,op == 'keep' and 'keep' or 'hide',id,root)
     end

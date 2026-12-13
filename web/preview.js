@@ -1,7 +1,8 @@
 // The editor mirrors format.go locally so the next paint always shows the
 // current draft. Only the server formats published comments. All user text
 // goes through DOM text nodes, including link labels and highlighted code.
-const inlineToken = /\\[\\*>`]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f\p{Z}<>"'`()]|\([^ \t\r\n\f\p{Z}<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f\p{Z}<>"'`]+|\*+/gu;
+const inlineToken = /\\[\\*_+>`-]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f\p{Z}<>"'`()]|\([^ \t\r\n\f\p{Z}<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f\p{Z}<>"'`]+|\*+|_+/gu;
+const bullet = /^( {0,3})[-*+][ \t]+([^ \t].*)$/s;
 // Only the server's fixed language definitions supply patterns. A fence
 // in the draft can only select one of these entries by name.
 const languages = new Map();
@@ -27,21 +28,28 @@ function codeStyle(token, lang) {
   if (lang.words.has(lang.sql ? token.toLowerCase() : token)) return 'keyword';
 }
 
-// Pair delimiters before rendering so typing a lone star leaves it visible.
+const emphasisTags = new Map([
+  ['*', ['em']], ['_', ['em']], ['**', ['strong']], ['***', ['em','strong']]
+]);
+
+// Pair delimiters before rendering so incomplete markup stays visible.
 function emphasis(line, tokens) {
-  const open = [];
+  const open = new Map();
   for (const token of tokens) {
-    const n = token[0].length;
-    if (token[0][0] !== '*' || n > 2) continue;
-    const before = line.slice(0,token.index), after = line.slice(token.index+n);
-    const start = open[n];
+    const marker = token[0], tags = emphasisTags.get(marker);
+    if (!tags) continue;
+    // Two UTF-16 code units on either side cover each adjacent code point.
+    const end = token.index + marker.length;
+    const before = line.slice(Math.max(0,token.index-2),token.index), after = line.slice(end,end+2);
+    const start = open.get(marker);
     if (start && !/\p{White_Space}$/u.test(before) && !/^[\p{L}\p{M}\p{N}_]/u.test(after)) {
-      start.tag = n === 1 ? 'em' : 'strong';
-      token.close = true;
-      if (open[3-n]?.index > start.index) open[3-n] = null;
-      open[n] = null;
+      start.tags = tags;
+      token.close = tags.length;
+      for (const [key, other] of open) {
+        if (other.index >= start.index) open.delete(key);
+      }
     } else if (after && !/[\p{L}\p{M}\p{N}_]$/u.test(before) && !/^\p{White_Space}/u.test(after)) {
-      open[n] = token;
+      open.set(marker,token);
     }
   }
 }
@@ -83,9 +91,11 @@ function previewBody(text) {
       const raw = token[0];
       if (token.index > last) parent.append(line.slice(last,token.index));
       last = token.index + raw.length;
-      if (token.tag) parent = child(parent,token.tag);
-      else if (token.close) parent = parent.parentNode;
-      else if (raw[0] === '*') parent.append(raw);
+      if (token.tags) {
+        for (const tag of token.tags) parent = child(parent,tag);
+      } else if (token.close) {
+        for (let i=0; i<token.close; i++) parent = parent.parentNode;
+      } else if (raw[0] === '*' || raw[0] === '_') parent.append(raw);
       else if (raw[0] === '\\') parent.append(raw.slice(1));
       else if (raw[0] === '`') child(parent,'code').textContent = raw.slice(1,-1);
       else {
@@ -126,8 +136,27 @@ function previewBody(text) {
 
   const lines = text.replace(/\r\n/g,'\n').split('\n');
   const fence = '```';
-  let plain = false;
-  for (let i=0; i<lines.length;) {
+  let i = 0, plain = false;
+  function list(parent, parentIndent) {
+    const ul = child(parent,'ul');
+    while (i < lines.length) {
+      const match = bullet.exec(lines[i]);
+      if (!match || match[1].length <= parentIndent) break;
+      i++;
+      const li = child(ul,'li');
+      inline(li,match[2]);
+      if (parentIndent === -1 && i < lines.length) {
+        const next = bullet.exec(lines[i]);
+        if (next && next[1].length > match[1].length) list(li,match[1].length);
+      }
+    }
+  }
+  while (i < lines.length) {
+    if (bullet.test(lines[i])) {
+      list(out,-1);
+      plain = false;
+      continue;
+    }
     const line = lines[i++];
     if (line.startsWith(fence)) {
       if (line.length >= 6 && line.endsWith(fence)) code(line.slice(3,-3));

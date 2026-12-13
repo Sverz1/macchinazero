@@ -11,7 +11,7 @@ import (
 
 var (
 	profileChange = script("profile", "authority")
-	profileCounts = script("profile_counts")
+	profileCounts = script("profile_counts", "front")
 )
 
 // The published total includes both stories and comments, including replies.

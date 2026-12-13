@@ -27,10 +27,13 @@ func excerpt(text string) string {
 // Only strip tags from the trusted formatter output, where all user text
 // is already escaped. Return ordinary text for contextual template escaping.
 var formattingTags = regexp.MustCompile(`<[^>]*>`)
-var blockSpacing = strings.NewReplacer("<q>", "\n", "</q>", "\n", "<pre>", "\n", "</pre>", "\n")
+var blockSpacing = strings.NewReplacer(
+	"<q>", "\n", "</q>", "\n", "<pre>", "\n", "</pre>", "\n",
+	"<ul>", "\n", "</li>", "\n",
+)
 
 func storyPlain(raw string) string {
-	if !strings.ContainsAny(raw, "[]*\\`>") {
+	if !strings.ContainsAny(raw, "[]*_-+\\`>") {
 		return raw
 	}
 	rendered := blockSpacing.Replace(string(body(raw)))

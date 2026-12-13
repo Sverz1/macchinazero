@@ -185,9 +185,14 @@ func (p *page) moderationPreview(args url.Values) error {
 	if p.Story.Status != "live" || !p.User.CanModerate(p.Story.Sub) {
 		return missing()
 	}
+	if p.Story.Reports > 0 {
+		if err := p.reportCounts([]*item{p.Story}); err != nil {
+			return err
+		}
+	}
 	p.View, p.Title = "moderate", "Hide comment"
 	if !p.Story.Story() {
-		return p.reportCounts([]*item{p.Story})
+		return nil
 	}
 	p.Title = "Moderate story"
 	if !args.Has("target") {
@@ -269,7 +274,7 @@ func (q *request) decide(f url.Values) error {
 	return q.redirect("/review?sub=" + it.Sub)
 }
 
-var purgeBatch = script("purge", "inbox")
+var purgeBatch = script("purge", "front", "inbox")
 
 // The primary unlists the item and records the purge atomically. The body
 // can be on another Redis instance. Deleting it again as later batches

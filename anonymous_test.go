@@ -249,6 +249,11 @@ func TestOutstandingPassWithSession(t *testing.T) {
 	if strings.Contains(getPage(t, q.app, "/u/elena", 200, session).Body.String(), reply.Text) {
 		t.Fatal("anonymous reply leaked into buyer's profile")
 	}
+	must(t, s.upgrade(activityUpgrade))
+	linked, err := redis.String(s.do("ZSCORE", s.prefix+"activity:elena", reply.ID))
+	if err != redis.ErrNil || linked != "" {
+		t.Fatal("anonymous reply linked to buyer in My comments")
+	}
 	// A real member can respond to or vote for the alias, but neither
 	// operation may create a ghost account or a ghost inbox.
 	_, err = s.insert(&item{Root: story.ID, Parent: reply.ID, content: content{Text: "Thanks"}}, "operator", "", "", now)
@@ -257,7 +262,7 @@ func TestOutstandingPassWithSession(t *testing.T) {
 	must(t, err)
 	_, err = s.run(votes, "settle", now+61)
 	must(t, err)
-	for _, prefix := range []string{"u:", "by:", "alerts:", "replies:", "direct:"} {
+	for _, prefix := range []string{"u:", "by:", "activity:", "alerts:", "replies:", "direct:"} {
 		exists, err := redis.Bool(s.do("EXISTS", s.prefix+prefix+reply.Author))
 		must(t, err)
 		if exists {

@@ -56,7 +56,7 @@
   {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your balance limits.</p>{{end}}
   {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
   <p class="inline"><a href="/saved">Saved</a> <a href="/replies">Replies</a> <a href="/activity">Your posts</a>
-    {{if .User.Reviewer}}<a href="/review">To check</a>
+    {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
     <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Moderators</a>{{end}}</p>
   {{template "profile-settings" .}}
   {{if .PrivacyOperator}}<p><a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a></p>{{end}}
@@ -213,7 +213,7 @@
     <table>
       <thead><tr><th>Action</th><th>Streetcred</th></tr></thead>
       <tbody>
-        <tr><td>Comment, reply or report a comment</td><td>1</td></tr>
+        <tr><td>Comment, reply or report a story or comment</td><td>1</td></tr>
         <tr><td>Submit a story</td><td>4</td></tr>
         <tr><td>Upvote a story or comment</td><td>2</td></tr>
         <tr><td>Downvote a comment</td><td>2</td></tr>
@@ -240,7 +240,7 @@
     <p>Upvote rewards pause at a balance of 255 streetcred for regular accounts or 4,096 for site founders. A one-time grant can put you above that limit. Site founders can transfer streetcred for a 10% fee rounded up.</p>
     <p>Use React on someone else’s comment for free. Pick another reaction to switch, or the same one to remove it. Love, Fun and Insightful each add 0.25 points to the comment’s rank. WTF and Sad have no effect on ranking. All reactions leave the displayed score and streetcred unchanged.</p>
     <h2 id="rss">RSS feeds</h2>
-    <p>Home shows only stories submitted to Home. Follow <a href="/rss">new Home stories</a>, <a href="/top/rss">stories reaching the front page</a> or <a href="/comments/rss">recent comments</a> in a feed reader. Top records a story once, when it first enters the top 25. Each feed holds up to 50 entries.</p>
+    <p>Follow <a href="/rss">new Home stories</a>, <a href="/top/rss">stories reaching the front page</a> or <a href="/comments/rss">comments on Home stories</a> in a feed reader. Top records a story once, when it first enters the top 25. Each feed holds up to 50 entries.</p>
     <p>Choose [info] above the tabs for a community’s New, Top and Comments feeds. In a discussion, RSS follows just that thread. Feed readers can keep copies even after a post or comment is deleted.</p>
     <p>After you subscribe, open <strong>Communities</strong> to switch between Macchina Zero and your subscriptions. <a href="/following">Following</a> lists their newest stories together. You can export your subscriptions as an OPML file and import it into your reader. The file lists your communities and their public feeds. It contains no login keys.</p>
     <h2 id="avatars">Avatars</h2>
@@ -261,20 +261,28 @@
     <p>Popular communities have at least one story in New from the past 7 days. The counts and ranking include all their posts. Unlisted communities keep their links and subscriptions.</p>
     {{template "founding-rules" .Required}}
     <p>Streetcred held for a proposal counts toward your balance limits. Your balance shows what you can spend.</p>
-    <p>Choose a reason and select Send report to flag a comment. Cancel sends nothing. Reports cost 1 streetcred each, up to 10 per UTC day. They don’t change the score. Reports from {{.Reports}} different members put a comment on the moderators’ list. A moderator can hide it while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
+    <h3>Reporting stories and comments</h3>
+    <p>Choose Report under a story or comment, pick a reason, then select Send report. Cancel sends nothing. Each report costs 1 streetcred. You can send up to 10 per UTC day across stories and comments. Reports leave the score and visibility unchanged.</p>
+    <p>After {{.Reports}} distinct reports, the community’s moderators get an alert. They see the reasons and counts without reporters’ names. They can keep the post, hide a comment while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
     <h3>Community moderators</h3>
     <p>Choose [info], then Moderators to see the team. Moderators can edit the community’s short description in the same panel.</p>
     <p>Original founders and current moderators can nominate a member. Two different original founders must approve within seven days. A founder’s nomination counts as the first vote. You can withdraw a pending vote. You can’t nominate or vote for yourself.</p>
     <p>Local moderators handle reports and stories only in their own communities. Site founders oversee all communities, appoint Home moderators directly and can remove a moderator from any community.</p>
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
+    <h2 id="formatting">Formatting stories and comments</h2>
+    <p>Use <em>*italics*</em> or <em>_italics_</em>, <strong>**bold**</strong> or <strong><em>***both***</em></strong>. Write <code>[label](https://example.com)</code> for a link. Start a line with <code>&gt;</code> to quote.</p>
+    <p>For a bulleted list, start each line with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent a bullet by one to three spaces to nest it one level. A blank line ends the list.</p>
+    <p>Use backticks for <code>`inline code`</code>. Indent by four spaces for code or put <code>```</code> on a line before and after a block. Add a language such as <code>```go</code> for highlighting. A backslash escapes a formatting character, so <code>\* item</code> displays as <code>* item</code>.</p>
     <h2>Reading</h2>
-    <p>Each community, including Home, has its own Top and New. Top balances settled votes against age. The first eight points gradually increase the advantage a story gets from being new. New lists stories in publication order.</p>
+    <p>Each community, including Home, has its own Top, New and Comments tabs. Comments shows only replies to stories in that community. Top balances settled votes against age. The first eight points gradually increase the advantage a story gets from being new. New lists stories in publication order.</p>
     <p>Moderators can pin one story to the top of its own community. The story stays pinned when the author edits its title or text.</p>
     <p>Moderators can also keep a story off Top on Home or in its community. This hides it from Top, the Top RSS feed and Just posted. It stays in New and search, and the usual rules for comments and votes still apply. A moderator can allow it back at its normal rank.</p>
     <p>Discussions close 14 days after publication unless pinned. Removing the pin restores the original deadline. Voting always closes 14 days after each story or comment is posted.</p>
     <p>Thread ranks replies to the same parent by votes, reactions and age. Newer replies get a head start. Comments with a negative combined score come last.</p>
     <p>Newest shows replies across branches in reverse chronological order. Since last visit uses the same order and remembers your place in this browser only.</p>
-    <p>The envelope shows replies to your comments. When it turns orange, it opens unread replies first. Choose <strong>To my comments</strong> to see your full comment reply history or <strong>All replies</strong> to include responses to your stories. Opening Replies in a visible tab marks that page as read. In a discussion, only replies you scroll into view are marked as read.</p>
+    <p>The envelope turns orange for unread replies to your comments and opens <strong>Unread</strong> first. Once you’re caught up, it opens <strong>My comments</strong>. Choose <strong>All replies</strong> to include responses to your stories.</p>
+    <p><strong>My comments</strong> includes comments you signed, even those without replies. Posting a comment or receiving a direct reply moves that conversation to the top. You see the three latest replies under each comment and a link to the full discussion. Emoji reactions update the totals without changing the order or lighting up the envelope.</p>
+    <p>Opening Replies in a visible tab marks only the replies shown on that page as read. In a discussion, only replies you scroll into view are marked as read.</p>
   </section>
 {{end}}
 
@@ -307,7 +315,7 @@
 {{end}}
 {{define "otp"}}<label>Telegram code<input name="code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required></label><small>Eight digits. The code expires in five minutes.</small>{{end}}
 
-{{define "inline-help"}}<strong>**bold**</strong> · <em>*italic*</em> · <code>`code`</code> · <code>\*</code> literal star{{end}}
+{{define "inline-help"}}<strong>**bold**</strong> · <em>*italic*</em> or <em>_italic_</em> · <strong><em>***both***</em></strong> · <code>`code`</code> · <code>\*</code> literal star{{end}}
 
 {{define "comment-preview"}}<div id="comment-preview" class="body">{{body .}}</div>{{end}}
 
@@ -323,6 +331,7 @@
   <div class="stack">
     <div id="format-help">
       <small>{{template "inline-help"}}</small>
+      <small>Bullets start with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent by one to three spaces for a sublist.</small>
       <small><code>[label](https://example.com)</code> for a link</small>
       <small>Start a line with <code>&gt;</code> to quote or four spaces for code. For a code block, put <code>```</code> on a line before and after the code.</small>
       <small>For highlighting, start with <code>```python</code> or use <code>c</code>, <code>cpp</code>, <code>go</code>, <code>js</code>, <code>ts</code>, <code>java</code>, <code>rust</code>, <code>sh</code>, <code>sql</code> or <code>json</code>.</small>
@@ -366,6 +375,7 @@
   {{if .Story.Story}}
     <h2>{{.Story.Title}}</h2>
     {{if .Story.URL}}<p>{{.Story.URL}}</p>{{end}}
+    {{if .Story.Text}}<div class="body">{{body .Story.Text}}</div>{{end}}
     <p>{{.Story.Count}} comments</p>
     {{if .Target}}
       <h2>Move comments to <a href="{{.Target.Permalink}}">{{.Target.Title}}</a></h2>
@@ -378,6 +388,9 @@
         <button name="decision" value="merge">Confirm merge</button><a href="/review?id={{.Story.ID}}">Cancel</a>
       </form>
     {{else}}
+      {{if .Story.Reports}}
+        <div class="inline check">{{template "report-summary" .Story}}</div>
+      {{end}}
       <h2>{{scope .Story.Sub}} · Top</h2>
       {{with .Pin}}
         <form method="post" action="/review" class="pin-options">
@@ -415,7 +428,7 @@
     {{end}}
   {{else}}
     <div class="body">{{body .Story.Text}}</div>
-    {{range .Story.ReportCounts}}<p>{{.}}</p>{{end}}
+    {{if .Story.Reports}}<div class="inline check">{{template "report-summary" .Story}}</div>{{end}}
     <p>The comment will be hidden. Its replies will remain visible.</p>
     <form method="post" action="/review" class="inline">
       {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">

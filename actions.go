@@ -18,9 +18,9 @@ var (
 	communities   = script("community", "ledger", "holds")
 	accounts      = script("account", "ledger", "earnings", "revoke")
 	sessions      = script("session", "revoke")
-	publish       = script("publish", "front", "ledger")
+	publish       = script("publish", "front", "ledger", "inbox")
 	moderate      = script("moderate", "front", "ledger", "inbox", "authority", "modlog")
-	mergeBatch    = script("merge")
+	mergeBatch    = script("merge", "front")
 	votes         = script("vote", "front", "ledger", "earnings")
 	username      = regexp.MustCompile("^[a-z0-9][a-z0-9_]{2,15}$")
 	communityName = regexp.MustCompile("^[a-z0-9]{2,20}$")
@@ -485,14 +485,18 @@ func (q *request) vote(f url.Values) error {
 			if err != nil {
 				return err
 			}
-			if it.Status != "live" || it.Story() || it.Author == name {
-				return bad("You can only report another member’s comment.")
+			if it.Status != "live" || it.Author == name {
+				return bad("You can only report another member’s story or comment.")
 			}
-			return q.render(200, &page{request: q, View: "report", Title: "Report comment",
+			title := "Report comment"
+			if it.Story() {
+				title = "Report story"
+			}
+			return q.render(200, &page{request: q, View: "report", Title: title,
 				Return: localPath(f.Get("next")), Target: it})
 		}
 		if !validReason(f.Get("reason")) {
-			return bad("Choose a reason for reporting this comment.")
+			return bad("Choose a reason for your report.")
 		}
 		result, err = q.run(moderate, op, q.Now, name, id, q.Reports, q.model != nil, f.Get("reason"), f.Get("version"))
 	default:

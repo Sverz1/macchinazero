@@ -43,12 +43,10 @@ if not call('HGET',account,'created') then return '!Sign in first.' end
 local open = call('ZSCORE',p..'subs',sub)
 if op == 'subscribe' or op == 'unsubscribe' then
     if not open then return '!Unknown community.' end
-    local key = p..'following:'..name
     if op == 'unsubscribe' then
-        call('SREM',key,sub)
-    elseif call('SISMEMBER',key,sub) == 0 then
-        if call('SCARD',key) >= 32 then return '!You can follow up to 32 communities.' end
-        call('SADD',key,sub)
+        call('SREM',p..'following:'..name,sub)
+    elseif not subscribe(name,sub) then
+        return '!You can follow up to 32 communities.'
     end
     return 'ok'
 end

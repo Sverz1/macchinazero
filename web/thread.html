@@ -44,15 +44,6 @@
       <a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{.Item.Source.Byline}} · {{if .Item.Source.Title}}{{.Item.Source.Title}}{{else}}{{preview .Item.Source.Text}}{{end}}</a>
     {{else}}<a class="source" href="{{.Item.Source.Permalink}}">{{.Item.Source.Title}}</a>{{end}}
   {{end}}
-  {{with .Item.InReplyTo}}
-    <blockquote class="source reply-parent">
-      {{if ne .Status "live"}}{{template "placeholder-author" .}}{{template "placeholder-body" .}}
-      {{else}}
-        <a href="{{.Link}}" title="{{date .Time}}">Your comment · {{age $.Now .Time}}</a>
-        <div class="body">{{body .Text}}</div>
-      {{end}}
-    </blockquote>
-  {{end}}
   <div class="comment-row">
     {{template "score" .}}
     <div class="comment-content">
@@ -88,20 +79,13 @@
       </div>
       {{if $live}}<div class="body"{{if .Item.Unread}} data-unread="{{.Item.ID}}"{{end}}>{{body .Item.Text}}</div>
       {{else}}{{template "placeholder-body" .Item}}{{end}}
-      {{if and $live (eq .Path "/review")}}
-      <form method="post" action="/review" class="inline check">
-        {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}">
-        <strong>{{.Item.Reports}} reports</strong>{{range .Item.ReportCounts}}<span>{{.}}</span>{{end}}{{if .Item.Review}}<span>Model · {{.Item.Review}}</span>{{end}}
-        <button name="decision" value="keep">Keep</button>
-        <a href="/review?id={{.Item.ID}}">Hide comment…</a>
-      </form>
-      {{end}}
+      {{if and $live (eq .Path "/review")}}{{template "review-actions" .}}{{end}}
     </div>
     {{if $live}}
     <div class="comment-controls">
       {{template "reaction-counts" .}}
       {{template "actions" .}}
-      {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
+      {{if .CanReply}}
         <details class="composer">
           <summary><span>Reply for 1</span> {{template "coin"}}<span class="close-reply">{{if .User}}Close editor{{else}}Hide prompt{{end}}</span></summary>
           {{if .User}}{{template "compose" .}}
@@ -114,6 +98,9 @@
   </div>
   {{if .Item.Children}}<div class="branch">
     {{range .Item.Children}}{{template "comment" (row $.Page .)}}{{end}}
+    {{if gt .Item.DirectReplies (len .Item.Children)}}
+      <a class="more-replies" href="{{.Item.Link}}">View all {{.Item.DirectReplies}} replies in context →</a>
+    {{end}}
   </div>{{end}}
 </article>
 {{end}}
@@ -131,7 +118,7 @@
 </form>
 {{end}}
 
-{{define "comment-help"}}{{template "inline-help"}} · <code>[label](https://example.com)</code> · <code>&gt;</code> quote · <code>```</code> code block · <code>```python</code> highlighting{{end}}
+{{define "comment-help"}}{{template "inline-help"}} · <code>* item</code>, <code>- item</code> or <code>+ item</code> for bullets · <code>[label](https://example.com)</code> · <code>&gt;</code> quote · <code>```</code> code block · <code>```python</code> highlighting{{end}}
 
 {{define "reaction-counts"}}
 {{if .Item.ReactionCount}}
@@ -151,7 +138,7 @@
   <form method="post" action="/vote" data-inline>
     {{template "vote-fields" .}}
     {{if .CanReact}}{{template "reaction-picker" .}}{{end}}
-    {{if .Item.Reported}}<span>Reported</span>{{else}}<button name="action" value="report" data-version="{{.Item.Version}}" aria-haspopup="dialog" title="Choose a reason to report this comment">Report</button>{{end}}
+    {{template "report-button" .}}
   </form>
 {{end}}
 </div>

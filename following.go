@@ -6,30 +6,61 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-// Fetch the two header controls together. Following has already read its
+// Fetch the header controls together. Following has already read its
 // subscriptions to build the feed, so keep that same snapshot for its menu.
 func (p *page) navigation() error {
-	if p.Followed != nil {
-		n, err := p.unreadReplies()
-		p.UnreadReplies = n
-		return err
-	}
 	c := p.primary.Get()
 	defer c.Close()
+	fields := []any{&p.UnreadReplies}
 	if err := c.Send("ZCARD", p.prefix+"alerts:"+p.viewer()); err != nil {
 		return err
 	}
-	if err := c.Send("SMEMBERS", p.prefix+"following:"+p.viewer()); err != nil {
-		return err
+	if p.Followed == nil {
+		if err := c.Send("SMEMBERS", p.prefix+"following:"+p.viewer()); err != nil {
+			return err
+		}
+		fields = append(fields, &p.Followed)
+	}
+	// The global queue already includes every community. Local moderators
+	// only get counts from their own queues, including "check:" for Home.
+	if p.User.Mod {
+		if err := c.Send("ZCARD", p.prefix+"check"); err != nil {
+			return err
+		}
+		fields = append(fields, &p.PendingReviews)
+	} else {
+		for _, sub := range p.User.Moderates {
+			if err := c.Send("ZCARD", p.prefix+"check:"+sub); err != nil {
+				return err
+			}
+		}
 	}
 	values, err := redis.Values(c.Do(""))
 	if err != nil {
 		return err
 	}
-	if _, err := redis.Scan(values, &p.UnreadReplies, &p.Followed); err != nil {
+	queues, err := redis.Scan(values, fields...)
+	if err != nil {
 		return err
 	}
 	sort.Strings(p.Followed)
+	p.ReviewURL = "/review"
+	for i, reply := range queues {
+		n, err := redis.Int(reply, nil)
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			continue
+		}
+		sub := p.User.Moderates[i]
+		if p.ReviewCounts == nil {
+			p.ReviewCounts = make(map[string]int)
+			p.ReviewURL = "/review?sub=" + sub
+		}
+		p.ReviewCounts[sub] = n
+		p.PendingReviews += n
+	}
 	return nil
 }
 

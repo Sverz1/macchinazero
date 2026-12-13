@@ -15,7 +15,7 @@ for _,cid in ipairs(batch) do
     end
     -- A removed discussion hides its surviving replies. Comments already
     -- hidden or deleted were subtracted when they left the Comments feed.
-    if call('ZSCORE',p..'comments',cid) then
+    if call('ZSCORE',p..feedKey('comments',sub),cid) then
         local author = call('HGET',p..'i:'..cid,'author')
         if author and call('HGET',p..'u:'..author,'created') then
             call('HINCRBY',p..'u:'..author,'accepted',-1)

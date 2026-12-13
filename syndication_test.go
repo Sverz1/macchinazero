@@ -89,8 +89,9 @@ func TestPublicRSS(t *testing.T) {
 	}
 
 	before := readRSS(t, q.app, story.Link()+"/rss", 1)[0]
-	if before.Link != q.origin+comment.Link() || before.GUID.Permalink || before != readRSS(t, q.app, "/comments/rss", 1)[0] {
-		t.Fatal("thread and global feeds disagree")
+	readRSS(t, q.app, "/comments/rss", 0)
+	if before.Link != q.origin+comment.Link() || before.GUID.Permalink || before != readRSS(t, q.app, "/s/rss/comments/rss", 1)[0] {
+		t.Fatal("thread and community feeds disagree")
 	}
 	target := &item{content: content{Title: "Merged discussion"}}
 	_, err = s.insert(target, "writer", "", "", now)
@@ -102,6 +103,7 @@ func TestPublicRSS(t *testing.T) {
 	if redirect.Header().Get("Location") != target.Link()+"/rss" {
 		t.Fatal("wrong feed redirect")
 	}
+	readRSS(t, q.app, "/s/rss/comments/rss", 0)
 	after := readRSS(t, q.app, "/comments/rss", 1)[0]
 	comment.Root = target.ID
 	if after.GUID != before.GUID || after.Link != q.origin+comment.Link() || after != readRSS(t, q.app, target.Link()+"/rss", 1)[0] {

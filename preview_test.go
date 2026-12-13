@@ -18,6 +18,11 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 	var drafts []string
 	for _, text := range []string{
 		"*ciao* **un *po’* di più** 2 * 3 a*b \\* `a **b**` 🎈",
+		"_ciao_ ***un _po’_ di più*** foo_bar_baz __init__ \\_ok\\_",
+		"***a _b*** c_ _left* *right_ ***[go](https://a.org/a_b)***",
+		"Prima\r\n* foo\n * bar\n  + ***tre***\n- _quattro_\n\n+ [<x>](https://a.org)\nDopo",
+		"  * one\n   - two\n    - code\n> _quote_\n- `*literal*`\n\\- escaped\n+\tother",
+		"* foo\n * bar\n",
 		"*a **b* c**\n> **sì** <script>\n\n    a\r\n    b",
 		"**[Go & C](https://example.org/a_(b)?x=y&z=w)** (https://a.org/).",
 		"https://example.org/Go_(language) (https://example.org/a_(b(c))). https://example.org/a_(b!),",

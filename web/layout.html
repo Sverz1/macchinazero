@@ -31,17 +31,17 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=71">
+<link rel="stylesheet" href="/static/site.css?v=72">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=29" defer></script>
+<script src="/static/app.js?v=30" defer></script>
 {{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
-<script type="module" src="/static/preview.js?v=3"></script>
+<script type="module" src="/static/preview.js?v=5"></script>
 {{end}}
 {{if eq .View "account"}}
 <link rel="stylesheet" href="/static/avatar.css?v=2">
@@ -89,6 +89,12 @@
       {{end}}
     </div>
   </nav>
+  {{if .PendingReviews}}
+  <a class="review-alert" href="{{.ReviewURL}}">
+    <span>{{.PendingReviews}} item{{if ne .PendingReviews 1}}s{{end}} to check</span>
+    <strong>Review →</strong>
+  </a>
+  {{end}}
 </header>
 <main id="main">
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
@@ -103,7 +109,8 @@
   {{else if eq .View "privacy-requests"}}{{template "privacy-requests" .}}
   {{else if eq .View "about"}}{{template "about" .}}
   {{else if eq .View "report"}}
-    <p>{{preview .Target.Text}}</p>
+    {{if .Target.Story}}<p><strong>{{.Target.Title}}</strong>{{with .Target.URL}} ({{domain .}}){{end}}</p>{{end}}
+    {{with .Target.Text}}<p>{{preview .}}</p>{{end}}
     <form method="post" action="/vote">
       {{template "vote-fields" (row . .Target)}}
       <input type="hidden" name="version" value="{{.Target.Version}}">
@@ -148,13 +155,6 @@
     <a href="/privacy">Privacy</a>
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
   </div>
-  {{if .User}}
-  <div class="footer-account">
-    <a href="/saved">Saved</a>
-    <a href="/replies">Replies</a>
-    {{if .User.Reviewer}}<a href="/review">To check</a>{{end}}
-  </div>
-  {{end}}
   <div class="rss-links">
     <span class="rss">{{template "rss-icon"}} RSS</span>
     <a href="{{$base}}/rss" aria-label="New stories RSS">New</a>
@@ -179,6 +179,7 @@
 </dialog>
 <dialog id="report" class="panel" aria-labelledby="report-title">
   <h2 id="report-title">Report comment</h2>
+  <p data-story-title hidden></p>
   <form method="dialog">
     {{template "reason-picker" .}}
     <div class="inline">
@@ -212,7 +213,7 @@
 
 {{define "reason-picker"}}
   <input type="hidden" name="cost" value="1">
-  <p>Reporting costs <strong>1 streetcred</strong>. It alerts moderators without changing the score.</p>
+  <p>Reporting costs <strong>1 streetcred</strong> and leaves the score unchanged. Moderators are alerted after {{.Reports}} distinct report{{if ne .Reports 1}}s{{end}}.</p>
   <label>Reason
     <select name="reason" required>
       <option value="" selected disabled>Choose a reason…</option>

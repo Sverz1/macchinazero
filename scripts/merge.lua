@@ -34,8 +34,8 @@ for _,cid in ipairs(batch) do
     -- Hand off pending reports in the same step as the comment.
     local oldSub = call('HGET',c,'sub')
     if oldSub ~= sub then
-        if oldSub ~= '' then call('ZREM',p..'comments:'..oldSub,cid) end
-        if visible and sub ~= '' then call('ZADD',p..'comments:'..sub,seq,cid) end
+        call('ZREM',p..feedKey('comments',oldSub),cid)
+        if visible then call('ZADD',p..feedKey('comments',sub),seq,cid) end
         local score = call('ZSCORE',p..'check',cid)
         if score then
             call('ZREM',p..'check:'..oldSub,cid)

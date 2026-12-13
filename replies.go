@@ -6,27 +6,36 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-var inboxUpgrade = script("inbox_upgrade")
+var (
+	inboxUpgrade    = script("inbox_upgrade")
+	activityUpgrade = script("activity_upgrade", "front", "inbox")
+	conversations   = script("conversations")
+)
 
-// The envelope opens unread comment replies first. Once caught up, stay
-// in the same conversation history. Story responses are always opt-in.
+const (
+	conversationPage = 10
+	replyPreview     = 3
+)
+
+// The envelope opens unread comment replies first. Once caught up, show
+// the member's conversations. Story responses are always opt-in.
 func (p *page) replies(n int64, args url.Values) error {
 	show := args.Get("show")
 	if show == "all" {
 		p.Mode = "all"
 		return p.feed("replies:"+p.viewer(), n)
 	}
+	before := "+inf"
+	if raw := args.Get("before"); raw != "" {
+		seq, err := parseID(raw)
+		if err != nil {
+			return err
+		}
+		before = "(" + num(seq)
+	}
 	if n == 1 && (show == "" || show == "unread") {
 		// Read receipts shrink the unread index. An exclusive sequence
 		// cursor keeps the next page stable as the current page is read.
-		before := "+inf"
-		if raw := args.Get("before"); raw != "" {
-			seq, err := parseID(raw)
-			if err != nil {
-				return err
-			}
-			before = "(" + num(seq)
-		}
 		ids, err := redis.Int64s(p.do("ZREVRANGEBYSCORE", p.prefix+"alerts:"+p.viewer(), before, "-inf", "LIMIT", 0, feedSize+1))
 		if err != nil {
 			return err
@@ -45,14 +54,117 @@ func (p *page) replies(n int64, args url.Values) error {
 		}
 	}
 	p.Mode = "comments"
-	return p.feed("direct:"+p.viewer(), n)
+	if n > 1 {
+		return nil // Redirect old numbered bookmarks to the first page.
+	}
+	return p.myComments(before)
 }
 
-func (p *page) HasUnreadOnPage() bool {
-	for _, it := range p.Items {
-		if it.Unread {
-			return true
+// Fetch the bounded set of parents and replies through the normal item
+// loader. It checks story visibility, body shards and viewer-specific controls.
+func (p *page) myComments(before string) error {
+	c := p.primary.Get()
+	result, err := redis.Values(conversations.Do(c, p.prefix, p.viewer(), before, conversationPage, replyPreview))
+	c.Close()
+	if err != nil {
+		return err
+	}
+	var cursor int64
+	var ids []int64
+	var counts []int
+	if _, err := redis.Scan(result, &cursor, &ids, &counts); err != nil {
+		return err
+	}
+	if cursor > 0 {
+		p.Next = "/replies?show=comments&before=" + num(cursor)
+	}
+	items, err := p.items(ids, p.viewer())
+	if err != nil {
+		return err
+	}
+	// The script returns each parent followed by up to replyPreview IDs.
+	// Filter after splitting so a concurrent deletion cannot shift a group.
+	for _, count := range counts {
+		end := 1 + min(count, replyPreview)
+		parent := items[0]
+		parent.DirectReplies = count
+		parent.Children = liveItems(items[1:end:end])
+		items = items[end:]
+		if parent.Status == "live" || len(parent.Children) != 0 {
+			p.Items = append(p.Items, parent)
 		}
 	}
-	return false
+	return p.sources(false)
+}
+
+// Unread and All replies paginate incoming messages, not conversations.
+// Group only this page's messages under the first occurrence of each parent.
+func (p *page) groupReplies(byID map[int64]*item) {
+	groups := p.Items[:0]
+	for _, it := range p.Items {
+		if it.Parent == it.Root {
+			groups = append(groups, it)
+			continue
+		}
+		parent := byID[it.Parent]
+		if len(parent.Children) == 0 {
+			parent.Source = it.Source
+			groups = append(groups, parent)
+		}
+		it.Source = nil
+		parent.Children = append(parent.Children, it)
+	}
+	p.Items = groups
+}
+
+// A page can mix closed threads with old but still pinned discussions.
+// Check each expired story once, in one pipeline, including for its children.
+func (p *page) checkReplyDeadlines(sources map[int64]*item) error {
+	p.ClosedThreads = make(map[int64]bool)
+	var old []*item
+	for _, root := range sources {
+		if !root.Story() {
+			continue
+		}
+		if root.Status != "live" {
+			p.ClosedThreads[root.ID] = true
+		} else if p.Now-root.Time >= 14*86400 {
+			old = append(old, root)
+		}
+	}
+	if len(old) == 0 {
+		return nil
+	}
+	c := p.primary.Get()
+	defer c.Close()
+	for _, root := range old {
+		if err := c.Send("HGET", p.prefix+"pins", root.topFeed()); err != nil {
+			return err
+		}
+	}
+	if err := c.Flush(); err != nil {
+		return err
+	}
+	for _, root := range old {
+		pin, err := redis.Int64(c.Receive())
+		if err != nil && err != redis.ErrNil {
+			return err
+		}
+		p.ClosedThreads[root.ID] = pin != root.ID
+	}
+	return nil
+}
+
+// The no-JavaScript form must acknowledge exactly the same visible replies
+// as the browser, never the older replies behind a context link.
+func (p *page) UnreadIDs() []int64 {
+	var ids []int64
+	for _, it := range p.Items {
+		for _, reply := range it.Children {
+			if reply.Unread {
+				ids = append(ids, reply.ID)
+			}
+		}
+	}
+	return ids
 }

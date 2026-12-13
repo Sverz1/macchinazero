@@ -23,11 +23,25 @@ local function release(member, community, reason)
     change(p,now,member,reason == 'opened' and 0 or price,reason,community)
 end
 
+-- Manual and founding subscriptions share the same bounded menu and feed.
+local function subscribe(member, community)
+    local key = p..'following:'..member
+    if call('SCARD',key) >= 32 then
+        return call('SISMEMBER',key,community) == 1
+    end
+    call('SADD',key,community)
+    return true
+end
+
 -- A proposal has at most 101 participants. Removing it from the deadline
 -- index and settling all its holds is one indivisible operation.
 local function finish(community, reason)
     local key = p..'founders:'..community
-    for _,member in ipairs(call('LRANGE',key,0,-1)) do release(member,community,reason) end
+    for _,member in ipairs(call('LRANGE',key,0,-1)) do
+        release(member,community,reason)
+        -- A full subscription list must never block the opening vote.
+        if reason == 'opened' then subscribe(member,community) end
+    end
     call('ZREM',pending,community)
     call('ZREM',p..'proposal-votes',community)
     call('HDEL',quorum,community)

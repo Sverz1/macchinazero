@@ -10,14 +10,14 @@
   <div class="bar">
     <h1>To check</h1>
     {{if .User.Mod}}<a href="/review">All communities</a>{{if .ScopedReview}}<strong>{{scope .Sub}}</strong>{{end}}
-    {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}</a>{{end}}{{end}}
-    <span>Comments reported by at least {{.Reports}} members. They stay public until hidden.</span>
+    {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}{{with index $.ReviewCounts .}} ({{.}}){{end}}</a>{{end}}{{end}}
+    <span>Stories and comments reported by at least {{.Reports}} member{{if ne .Reports 1}}s{{end}}. Reports alone never hide a post.</span>
   </div>
 {{else if eq .Path "/replies"}}
   <div class="bar" data-replies>
     <h1>Replies</h1>
     <a href="/replies?show=unread" {{if eq .Mode "unread"}}aria-current="page"{{end}}>Unread</a>
-    <a href="/replies?show=comments" {{if eq .Mode "comments"}}aria-current="page"{{end}}>To my comments</a>
+    <a href="/replies?show=comments" {{if eq .Mode "comments"}}aria-current="page"{{end}}>My comments</a>
     <a href="/replies?show=all" {{if eq .Mode "all"}}aria-current="page"{{end}}>All replies</a>
   </div>
 {{else if .Profile}}
@@ -53,13 +53,13 @@
   <div class="bar"><h1>{{.Title}}</h1></div>
 {{end}}
 {{if not .PinID}}{{template "fresh" .}}{{end}}
-{{if and (eq .Path "/replies") .HasUnreadOnPage}}
+{{if eq .Path "/replies"}}{{with .UnreadIDs}}
   <form class="bar" method="post" action="/replies/read" data-mark-read>
-    {{template "csrf" .}}<input type="hidden" name="next" value="{{if eq .Mode "unread"}}/replies{{else}}{{.Return}}{{end}}">
-    {{range .Items}}{{if .Unread}}<input type="hidden" name="id" value="{{.ID}}">{{end}}{{end}}
+    {{template "csrf" $}}<input type="hidden" name="next" value="{{if eq $.Mode "unread"}}/replies{{else}}{{$.Return}}{{end}}">
+    {{range .}}<input type="hidden" name="id" value="{{.}}">{{end}}
     <button>Mark replies on this page as read</button>
   </form>
-{{end}}
+{{end}}{{end}}
 {{range .Items}}
   {{if .Story}}{{template "story" (row $ .)}}
     {{if eq $.PinID .ID}}{{template "fresh" $}}{{end}}
@@ -70,10 +70,10 @@
     {{else if and .Sub (eq .Mode "comments")}}No comments yet. <a href="/s/{{.Sub}}">See stories</a>
     {{else if eq .Path "/following"}}No stories here yet. <a href="/communities">Browse communities</a>
     {{else if eq .Path "/saved"}}No bookmarks yet. Use the bookmark beside a story or comment to save it here.
-    {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See replies to your comments</a>
-    {{else if and (eq .Path "/replies") (eq .Mode "comments")}}No replies to your comments yet. <a href="/replies?show=all">Include replies to your stories</a>
+    {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See my comments</a>
+    {{else if and (eq .Path "/replies") (eq .Mode "comments")}}You haven’t commented yet. <a href="/replies?show=all">See replies to your stories</a>
     {{else if eq .Path "/replies"}}Replies to your stories and comments will appear here.
-    {{else if eq .Path "/review"}}No comments to check.
+    {{else if eq .Path "/review"}}No items to check.
     {{else if eq .Path "/activity"}}You haven’t posted yet.
     {{else if or .Profile (eq .Path "/comments")}}Nothing here yet.
     {{else}}<h1>No stories yet</h1><a href="{{.ScopedURL "/submit"}}">Submit the first story</a>{{end}}
@@ -149,8 +149,36 @@
   {{if .CanDelete}}<a href="/delete?id={{.Item.ID}}">Delete</a>{{end}}
 {{end}}
 
+{{define "report-button"}}
+  {{if .Item.Reported}}<span>Reported</span>{{else}}<button name="action" value="report" data-version="{{.Item.Version}}" aria-haspopup="dialog" title="Choose a reason to report this {{if .Item.Story}}story{{else}}comment{{end}}">Report</button>{{end}}
+{{end}}
+
+{{define "story-report"}}
+  {{if and .User (ne .User.Name .Item.Author)}}
+    <form method="post" action="/vote" data-inline class="story-report">
+      {{template "vote-fields" .}}{{template "report-button" .}}
+    </form>
+  {{end}}
+{{end}}
+
+{{define "report-summary"}}
+  <strong>{{.Reports}} report{{if ne .Reports 1}}s{{end}}</strong>
+  {{range .ReportCounts}}<span>{{.}}</span>{{end}}
+  {{if .Review}}<span>Model · {{.Review}}</span>{{end}}
+{{end}}
+
+{{define "review-actions"}}
+  <form method="post" action="/review" class="inline check">
+    {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}">
+    {{template "report-summary" .Item}}
+    <button name="decision" value="keep">Keep</button>
+    <a href="/review?id={{.Item.ID}}">{{if .Item.Story}}Moderate story…{{else}}Hide comment…{{end}}</a>
+  </form>
+{{end}}
+
 {{define "story"}}
 {{$pinned := eq .PinID .Item.ID}}
+{{$review := eq .Path "/review"}}
 {{$discussion := .DiscussionLink .Item}}
 <article class="story{{if $pinned}} pinned{{end}}" id="i{{.Item.ID}}">
   {{template "score" .}}
@@ -171,14 +199,17 @@
       <a href="{{$discussion}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
       {{if .Item.Sub}}<span class="dot">·</span><a class="tag" href="/s/{{.Item.Sub}}">{{scope .Item.Sub}}</a>{{end}}
       {{template "author-actions" .}}
+      {{if not $review}}{{template "story-report" .}}{{end}}
       {{if .User.CanModerate .Item.Sub}}
         {{if .Item.OffTop}}<span>Off Top</span>{{end}}
-        <a class="mod-link" href="/review?id={{.Item.ID}}">Moderate</a>
+        {{if not $review}}<a class="mod-link" href="/review?id={{.Item.ID}}">Moderate</a>{{end}}
       {{end}}
     </div>
+    {{if and $review .Item.Text}}<p class="body">{{preview .Item.Text}}</p>{{end}}
   </div>
   <a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
   {{template "save-share" .}}
+  {{if $review}}{{template "review-actions" .}}{{end}}
 </article>
 {{end}}
 
@@ -187,5 +218,6 @@
   {{template "score" .}}
   {{if not .Item.Story}}{{template "reaction-counts" .}}{{template "actions" .}}{{end}}
   {{template "bookmark" .}}
+  {{if and .Item.Story (eq .Message "reported")}}{{template "story-report" .}}{{end}}
 </div>
 {{end}}
