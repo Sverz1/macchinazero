@@ -365,6 +365,27 @@ func TestOwnVoteArrows(t *testing.T) {
 	}
 }
 
+func TestVotedArrows(t *testing.T) {
+	a, err := newApp(nil, "https://example.test")
+	must(t, err)
+	p := &page{request: &request{app: a, User: &account{Name: "reader"}}}
+	for _, tc := range []struct{ vote, disabled string }{
+		{"up", "Downvote"}, {"down", "Upvote"},
+	} {
+		for _, undo := range []bool{true, false} {
+			it := &item{Status: "live", Author: "writer", Vote: tc.vote, Undo: undo, VoteCost: 2}
+			var out strings.Builder
+			must(t, a.pages.ExecuteTemplate(&out, "score", row{p, it}))
+			html := out.String()
+			if strings.Count(html, `<svg`) != 2 || strings.Count(html, "disabled") != 1 ||
+				!strings.Contains(html, `aria-label="`+tc.disabled+`"`) ||
+				strings.Contains(html, `value="undo"`) != undo {
+				t.Errorf("unexpected arrows for %s vote (undo %t): %s", tc.vote, undo, html)
+			}
+		}
+	}
+}
+
 func TestDownvoteConfirmation(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()

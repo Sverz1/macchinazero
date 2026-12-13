@@ -123,6 +123,11 @@
       {{end}}
     </form>
   {{end}}
+  {{if eq .Item.Vote "up"}}
+    <button type="button" disabled class="down-arrow" aria-label="Downvote">{{icon "down"}}</button>
+  {{else if eq .Item.Vote "down"}}
+    <button type="button" disabled aria-label="Upvote">{{icon "up"}}</button>
+  {{end}}
   <b>{{.Item.Score}}</b>
 </div>
 {{end}}
