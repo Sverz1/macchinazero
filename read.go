@@ -626,7 +626,7 @@ func branches(items []*item, now, focus int64) (roots []*item, deletedTarget *it
 			parent.Children = append(parent.Children, it)
 			// A reply must not disclose the author behind a tombstone.
 			if parent.Status == "live" {
-				it.ParentAuthor = parent.Author
+				it.ParentAuthor = parent.Byline()
 			}
 		} else {
 			roots = append(roots, it)

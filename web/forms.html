@@ -166,7 +166,7 @@
 {{define "anonymous-comment"}}
   <p>On <a href="{{.Story.Permalink}}">{{.Story.Title}}</a></p>
   {{if not .Target.Story}}
-    <blockquote class="reply-parent"><a href="{{.Target.Link}}">Replying to {{.Target.Author}}</a><div class="body">{{preview .Target.Text}}</div></blockquote>
+    <blockquote class="reply-parent"><a href="{{.Target.Link}}">Replying to {{.Target.Byline}}</a><div class="body">{{preview .Target.Text}}</div></blockquote>
   {{end}}
   <p>You’ll post under a random name. You can’t edit or delete this comment, earn streetcred or receive reply notifications.</p>
   {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
@@ -254,7 +254,7 @@
     <p>You can delete a comment posted under your username at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3 id="anonymous">Posting anonymously</h3>
     <p>Choose <strong>Post anonymously for 12</strong> when submitting a story, comment or reply. The total price is 12 streetcred. The usual posting limits apply.</p>
-    <p>Each post gets a fresh random name. Your public spending total and post counts stay the same. Your private history shows the charge and the UTC date without a link to the post.</p>
+    <p>Each post gets a fresh random name starting with <code>anonymous-</code>. Your public spending total and post counts stay the same. Your private history shows the charge and the UTC date without a link to the post.</p>
     <p>The server sees your account when you post. The post itself stores only the random name as its author. Timing and your writing can still identify you. <a href="/privacy">Privacy</a></p>
     <p>Anonymous posts stay off your profile. You can’t edit or delete them, earn streetcred from votes or receive replies in your inbox.</p>
     <h3><a href="/communities">Communities</a></h3>

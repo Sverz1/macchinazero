@@ -11,6 +11,32 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
+func TestAnonymousByline(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "writer", now)
+	story := &item{content: content{Title: "Story"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	comment := &item{Root: story.ID, Parent: story.ID, Author: "ghost-d7f25654db", content: content{Text: "First"}}
+	_, err = s.insert(comment, "writer", "", "", now)
+	must(t, err)
+	reply := &item{Root: story.ID, Parent: comment.ID, content: content{Text: "Second"}}
+	_, err = s.insert(reply, "writer", "", "", now)
+	must(t, err)
+	const name = "anonymous-d7f25654db"
+	for _, path := range []string{story.Permalink(), "/comments", "/comments/rss", "/anonymous/comment?parent=" + num(comment.ID)} {
+		body := getPage(t, q.app, path, 200, nil).Body.String()
+		if strings.Contains(body, comment.Author) || !strings.Contains(body, name) || strings.Contains(body, "/u/"+name) {
+			t.Fatalf("wrong anonymous byline on %s", path)
+		}
+		if path == story.Permalink() && !strings.Contains(body, "In reply to "+name) {
+			t.Fatal("wrong parent byline")
+		}
+	}
+}
+
 func TestDirectAnonymousReply(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	story := &item{Sub: "music", content: content{Title: "The story"}}

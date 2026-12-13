@@ -42,7 +42,7 @@
     {{else if eq .Item.Source.Status "discussion"}}<a class="source" href="{{.Item.Source.Link}}">{{.Item.Source.Title}}</a>
     {{else if ne .Item.Source.Status "live"}}<span class="source">Parent comment hidden</span>
     {{else if .Story}}
-      <a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{.Item.Source.Author}} · {{if .Item.Source.Title}}{{.Item.Source.Title}}{{else}}{{preview .Item.Source.Text}}{{end}}</a>
+      <a class="source" href="{{.DiscussionLink .Item.Source}}">↳ {{.Item.Source.Byline}} · {{if .Item.Source.Title}}{{.Item.Source.Title}}{{else}}{{preview .Item.Source.Text}}{{end}}</a>
     {{else}}<a class="source" href="{{.Item.Source.Permalink}}">{{.Item.Source.Title}}</a>{{end}}
   {{end}}
   {{with .Item.InReplyTo}}

@@ -179,7 +179,7 @@ func TestAnonymousPostingCommunity(t *testing.T) {
 	checkSpent(t, s, "elena", 0, false)
 	readRSS(t, q.app, "/rss", 0)
 	feed := getPage(t, q.app, "/s/music/rss", 200, nil).Body.String()
-	if !strings.Contains(feed, "<dc:creator>ghost-") || strings.Contains(feed, "elena") {
+	if !strings.Contains(feed, "<dc:creator>anonymous-") || strings.Contains(feed, "elena") {
 		t.Fatal("expected only an anonymous byline in the community feed")
 	}
 }

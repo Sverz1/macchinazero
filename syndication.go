@@ -214,10 +214,10 @@ func rssEntry(origin string, it *item, published int64) rssItem {
 	local := origin + it.Link()
 	entry := rssItem{
 		Title: it.Title, Link: local, Comments: local, GUID: rssID{true, local},
-		Date: time.Unix(published, 0).UTC().Format(time.RFC1123Z), Author: it.Author, Community: it.Sub,
+		Date: time.Unix(published, 0).UTC().Format(time.RFC1123Z), Author: it.Byline(), Community: it.Sub,
 	}
 	if !it.Story() {
-		entry.Title = it.Author + " on " + it.Source.Title
+		entry.Title = entry.Author + " on " + it.Source.Title
 		// Moving a comment during a merge changes its URL but not its identity.
 		entry.GUID = rssID{false, origin + "/comment/" + num(it.ID)}
 		entry.Comments = origin + it.Source.Link()
