@@ -18,8 +18,17 @@ func TestSocialPreviews(t *testing.T) {
 	founder(t, s, "editor")
 	a, err := newApp(s, "https://example.test")
 	must(t, err)
+	head := func(path string) string {
+		t.Helper()
+		h, _, _ := strings.Cut(getPage(t, a, path, 200, nil).Body.String(), "</head>")
+		return h
+	}
 	_, err = s.run(communities, "propose", now, "editor", "retro", 1)
 	must(t, err)
+	if h := head("/s/retro"); !strings.Contains(h, `name="robots" content="noindex"`) || strings.Contains(h, "og:") {
+		t.Fatal("pending community has a public preview")
+	}
+	getPage(t, a, "/card/s/retro.png", 404, nil)
 	_, err = s.run(communities, "back", now, "writer", "retro")
 	must(t, err)
 	it := &item{Sub: "retro", content: content{Title: "Città & <news>", Text: "Hello </script><script>bad()</script>"}}
@@ -28,11 +37,6 @@ func TestSocialPreviews(t *testing.T) {
 	reply := &item{Root: it.ID, Parent: it.ID, content: content{Text: "Only in the discussion"}}
 	_, err = s.insert(reply, "writer", "", "", now)
 	must(t, err)
-	head := func(path string) string {
-		t.Helper()
-		h, _, _ := strings.Cut(getPage(t, a, path, 200, nil).Body.String(), "</head>")
-		return h
-	}
 	for path, cardPath := range map[string]string{
 		"/":            "/static/social.png",
 		it.Permalink(): "/card/item/1.png",
@@ -62,6 +66,9 @@ func TestSocialPreviews(t *testing.T) {
 		}
 	}
 	h := head(it.Permalink() + "?focus=" + num(reply.ID))
+	if !strings.Contains(head(it.Permalink()+"?show=new"), `rel="canonical" href="`+a.origin+it.Permalink()+`"`) {
+		t.Fatal("alternate thread order changed the canonical link")
+	}
 	if h != head(it.Permalink()) || strings.Contains(h, reply.Text) || strings.Contains(h, "<script>bad") || !strings.Contains(h, "Città &amp; &lt;news&gt;") {
 		t.Fatal("comment changed or leaked into metadata")
 	}
@@ -87,6 +94,15 @@ func TestSocialPreviews(t *testing.T) {
 	_, err = s.run(moderate, "remove", now, "editor", it.ID, "")
 	must(t, err)
 	getPage(t, a, "/card/item/1.png", 404, nil)
+
+	unsupported := &item{content: content{Title: "Jazz 🎷"}}
+	_, err = s.insert(unsupported, "writer", "", "", now)
+	must(t, err)
+	h = head(unsupported.Permalink())
+	if !strings.Contains(h, `property="og:image" content="https://example.test/static/social.png"`) || !strings.Contains(h, unsupported.Title) {
+		t.Fatal("unsupported title lost its text or fallback image")
+	}
+	getPage(t, a, "/card"+unsupported.Link()+".png", 404, nil)
 }
 
 func TestPaginatedMetadata(t *testing.T) {

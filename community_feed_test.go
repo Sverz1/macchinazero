@@ -45,6 +45,13 @@ func TestCommunityNavigation(t *testing.T) {
 		t.Fatal("missing menu after first subscription")
 	}
 	change("subscribe", "home")
+	for _, path := range []string{"/", story.Permalink()} {
+		member, _, _ := strings.Cut(header(path), "</head>")
+		guest, _, _ := strings.Cut(getPage(t, q.app, path, 200, nil).Body.String(), "</head>")
+		if member != guest {
+			t.Fatalf("subscriptions changed public metadata on %s", path)
+		}
+	}
 	for _, path := range []string{"/", "/new", "/comments", "/following", "/s/music", "/s/music?show=new", story.Permalink(), "/submit?sub=music", "/account", "/communities"} {
 		head := header(path)
 		_, links, ok := strings.Cut(head, menu)
@@ -217,6 +224,8 @@ func TestCommunityComments(t *testing.T) {
 	// Each pass processes at most 128 thread positions, including tombstones.
 	must(t, s.finishModeration())
 	must(t, s.finishModeration())
+	getPage(t, q.app, "/card"+story.Link()+".png", 404, nil)
+	getPage(t, q.app, "/card"+target.Link()+".png", 200, nil)
 	check("music", 0)
 	check("home", 129)
 	_, err = s.run(moderate, "remove", now, "operator", target.ID, "")
