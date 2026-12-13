@@ -65,8 +65,8 @@ nav a:hover {color:white;text-decoration:none}
 .search .icon {width:18px;height:18px}
 
 .story {display:grid;grid-template-columns:52px minmax(0,1fr) 70px auto;gap:10px;align-items:center;padding:11px 18px 11px 11px;border-bottom:1px solid var(--line);min-height:69px}
-.story:hover {background:var(--tint)}
-.story.pinned {box-shadow:inset 3px 0 var(--active);background:var(--tint)}
+main>.story:hover,main>.story.pinned {background:var(--tint)}
+main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .pin-badge {display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;vertical-align:middle;margin:0 3px 1px 0;background:var(--sun);color:var(--night);font:700 12px/1.2 var(--mono);letter-spacing:0}
 .pin-badge .icon {width:13px;height:13px}
 .pin-options {display:grid;grid-template-columns:fit-content(45%) 1fr;align-items:center;gap:16px 20px;margin-top:16px}
@@ -273,7 +273,6 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .lead,.thread-compose {padding:0 25px 16px 73px;font-size:14px}
 .thread-compose {padding-top:16px;border-bottom:1px solid var(--line)}
 .lead .story {margin:0 -25px 0 -73px;padding-top:20px;border:0}
-.lead .story:hover {background:none}
 .lead .story h2 {font-size:20px}
 .lead .body {margin-top:7px}
 .meta .mod-link {color:var(--active)}
