@@ -293,7 +293,9 @@ func (q *request) handle() error {
 			return err
 		}
 	}
-	if sid != "" && path != "/anonymous" {
+	if path == "/anonymous" || path == "/anonymous/comment" {
+		q.w.Header().Set("X-Robots-Tag", "noindex")
+	} else if sid != "" {
 		session, err := q.session(sid)
 		if err != nil {
 			return err

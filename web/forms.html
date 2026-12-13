@@ -45,10 +45,22 @@
 </main>
 {{end}}
 
+{{define "buy-pass"}}
+  <p>One pass pays for one story, comment or reply. You can buy one every seven days and use it within 30 calendar days (UTC).</p>
+  <p>Buying a pass adds 12 to your public spending total. Waiting before you post makes it harder to connect the two. Your writing and network records may still identify you.</p>
+  <p>We give the post a random name. You can’t edit or delete it, earn streetcred from votes or receive reply notifications.</p>
+  <form class="inline" method="post" action="{{.ScopedURL "/pass"}}">
+    {{template "csrf" .}}<button {{if lt .User.Balance 12}}disabled{{end}}>Buy a pass for 12 {{template "coin"}}</button>
+    {{if lt .User.Balance 12}}<small>You have {{.User.Balance}} streetcred.</small>{{end}}
+    {{if eq .Path "/submit"}}<a href="{{.ScopedURL "/anonymous"}}">Use an existing pass</a>{{end}}
+  </form>
+{{end}}
+
 {{define "secret"}}
-  <p>Keep this single-use pass safe. Redeem it within 30 calendar days (UTC), even while logged out. To reduce timing clues, wait before posting.</p>
+  <p>Copy this pass now. It works once within 30 calendar days (UTC), even while logged out. To reduce timing clues, wait before posting.</p>
   <div class="stack"><input id="secret" readonly aria-label="Secret" value="{{.Secret}}" autocomplete="off"><button type="button" hidden data-copy>Copy</button></div>
-  <a href="{{.ScopedURL "/anonymous"}}">Post anonymously to {{scope .Sub}} →</a>
+  <p>For a comment or reply, paste the pass into the anonymous comment form. You’ve already paid.</p>
+  <a href="{{.ScopedURL "/anonymous"}}">Post an anonymous story to {{scope .Sub}} →</a>
 {{end}}
 
 {{define "welcome"}}<span>Our first users welcome you to Macchina Zero with a gift of <strong>42 streetcred</strong>. <a href="/about#streetcred">How streetcred works</a></span>{{end}}
@@ -142,21 +154,40 @@
 {{define "submit"}}
 {{if eq .Path "/submit"}}
   <p>Share a link or start a discussion. Stories appear immediately. Check for <a href="/search">earlier submissions</a> first.</p>
-  <details><summary>Post anonymously</summary>
-    <p>A pass costs 12 streetcred. Your public spending total goes up when you buy it. Waiting before you post makes it harder to link the purchase to the story. We store a random name with the story and no account link. Votes won’t earn you streetcred. Network records or your writing could still identify you.</p>
-    <form class="inline" method="post" action="{{.ScopedURL "/pass"}}">{{template "csrf" .}}<button>Buy a pass · 12</button><a href="{{.ScopedURL "/anonymous"}}">Use an existing pass</a></form>
-  </details>
+  <details><summary>Post anonymously</summary>{{template "buy-pass" .}}</details>
 {{else}}
   <p>You’ll get a random byline. Your account is not attached to the story, and votes earn no streetcred. Your story will appear immediately.</p>
 {{end}}
 <form method="post" action="{{.ScopedURL .Path}}" class="stack">
   {{template "csrf" .}}
-  {{if eq .Path "/anonymous"}}<label>Single-use pass<input name="pass" autocomplete="off" required></label>{{end}}
+  {{if eq .Path "/anonymous"}}{{template "pass-field"}}{{end}}
   <label>Title<input name="title" maxlength="140" required></label>
   <label>URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048"></label>
   <label>Text<textarea name="text" rows="6" maxlength="5000"></textarea></label>
   {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>{{else}}<button>Post to {{scope .Sub}} for 4 {{template "coin"}}</button>{{end}}
 </form>
+{{end}}
+
+{{define "pass-field"}}
+  <label>Single-use pass<input name="pass" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+{{end}}
+
+{{define "anonymous-comment"}}
+  <p>On <a href="{{.Story.Permalink}}">{{.Story.Title}}</a></p>
+  {{if not .Target.Story}}
+    <blockquote class="reply-parent"><a href="{{.Target.Link}}">Replying to {{.Target.Author}}</a><div class="body">{{preview .Target.Text}}</div></blockquote>
+  {{end}}
+  <p>You’ll post under a random name. You can’t edit or delete this comment, earn streetcred or receive reply notifications.</p>
+  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="/anonymous/comment" class="stack" id="anonymous-comment" autocomplete="off">
+    {{template "csrf" .}}<input type="hidden" name="root" value="{{.Story.ID}}"><input type="hidden" name="parent" value="{{.Target.ID}}">
+    {{template "pass-field"}}
+    <small><a href="/pass" target="_blank" rel="noopener noreferrer">Buy a pass for 12 {{template "coin"}} ↗</a> in a new tab, then paste it here. No extra charge to post.</small>
+    <label>Comment<textarea name="text" rows="6" maxlength="4000" required aria-describedby="format-help">{{.Draft}}</textarea></label>
+    <small id="format-help">{{template "comment-help"}}</small>
+    <section hidden><strong>Live preview</strong>{{template "comment-preview" ""}}</section>
+    <div class="inline"><button>Use pass and post anonymously</button><a href="{{.Target.Permalink}}">Cancel</a></div>
+  </form>
 {{end}}
 
 {{define "about"}}
@@ -198,7 +229,7 @@
         <tr><td>Downvote a comment</td><td>2</td></tr>
         <tr><td>Downvote a story</td><td>3</td></tr>
         <tr><td>Propose or back a community</td><td>8</td></tr>
-        <tr><td>Buy an anonymous posting pass</td><td>12</td></tr>
+        <tr><td>Anonymous pass for one story, comment or reply</td><td>12</td></tr>
         <tr><td>React, save or subscribe</td><td>Free</td></tr>
       </tbody>
     </table>
@@ -228,9 +259,14 @@
     <h2>Posting and moderation</h2>
     <p>In a community, Top, New, Comments and Submit stay in that community. Select the Macchina Zero logo to return to Home. From Home and other site-wide pages, Submit posts to Home. You can’t move a story after posting.</p>
     <p>In comments and story text, use <code>[label](https://example.com)</code> to give a link a name. Plain HTTP and HTTPS addresses also become links.</p>
-    <p>Stories and comments appear as soon as you post them. Members can post up to 4 stories and 60 comments per UTC day. Leave 10 minutes between stories and 30 seconds between comments. You can buy one anonymous pass per week.</p>
-    <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment. Anonymous stories aren’t linked to an account, so these controls are unavailable.</p>
-    <p>You can delete a comment at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
+    <p>Stories and comments appear as soon as you post them. Members can post up to 4 stories and 60 comments per UTC day. Leave 10 minutes between stories and 30 seconds between comments.</p>
+    <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work. You can make five edits in ten minutes and 20 in 24 hours across all your posts. You can also delete a story during that time if it has never received a comment.</p>
+    <p>You can delete a comment posted under your username at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
+    <h3 id="anonymous">Posting anonymously</h3>
+    <p>You can <a href="/pass">buy one pass for 12 streetcred</a> every seven days. It pays for one story, comment or reply. Use it within 30 calendar days (UTC), even while logged out. Choose <strong>Anonymous for 12</strong> in the comment box or open <strong>Reply</strong> to use it under a comment.</p>
+    <p><strong>The database stores no link between an anonymous story, comment or reply and your account.</strong> Each gets a fresh random name. Your streetcred history records the pass purchase, but it never shows where you used the pass.</p>
+    <p>The purchase increases your public spending total. Waiting before you post reduces timing clues. Your writing may still identify you.</p>
+    <p>Anonymous posts stay off your profile. You can’t edit or delete them, earn streetcred from votes or receive replies in your inbox.</p>
     <h3><a href="/communities">Communities</a></h3>
     <p>Popular communities have at least one story in New from the past 7 days. The counts and ranking include all their posts. Unlisted communities keep their links and subscriptions.</p>
     {{template "founding-rules" .Required}}

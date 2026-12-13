@@ -84,7 +84,7 @@ end
 if anonymous then
     -- The signed pass was purchased separately. Never pass an account name
     -- into this branch, even for logged-in browsers.
-    if user ~= '' or not story then return '!Invalid anonymous submission.' end
+    if user ~= '' or not string.match(alias, '^ghost%-[0-9a-f]+$') then return '!Invalid anonymous submission.' end
     if not call('SET', p..'used:'..ticket, 1, 'NX', 'EX', 2678400) then return '!Pass already spent.' end
     author = alias
 else

@@ -390,7 +390,7 @@ Only a palette identifier and 256 hex digits describe an avatar. The server
 validates that format and constructs inline SVG from constant colors and
 integer coordinates. It never accepts a photo, SVG file or custom color.
 The default remains username-derived. Restoring it deletes the user hash's
-`avatar` field. Anonymous stories keep their separate generated aliases.
+`avatar` field. Anonymous stories and comments use generated aliases.
 
 A moderator can use **Moderate avatar** on a profile to remove the drawing
 and lock editing, or later unlock it. Redis checks roles, locks and the
@@ -409,7 +409,7 @@ Deleted comments disappear from the thread unless a reply needs a
 placeholder. It shows a shared ghost avatar, the label `deleted comment`,
 the original posting time and the settled score with voting disabled.
 When a linked comment has no surviving replies, the browser can ask
-the server to explain its deletion above the comments. Anonymous stories
+the server to explain its deletion above the comments. Anonymous stories and comments
 have no account owner and therefore no author controls.
 
 The comment editor previews changes beside the source, or below it on
@@ -474,7 +474,7 @@ Use the forms so roster indexes, permissions and guest caches stay in sync.
 The first startup indexes existing reports in batches of 128. Stop older
 writers before upgrading. No member receives new privileges during upgrade.
 
-All submissions publish immediately, including anonymous stories. A named
+All submissions publish immediately, including anonymous stories and comments. A named
 story costs 4 streetcred and a comment costs 1. Posting limits, cooldowns,
 duplicate checks and the 14-day window for unpinned discussions still apply. The always-open
 comment box and nested replies lock at a zero balance.
@@ -494,7 +494,7 @@ Older votes without a recorded price are refunded at their original cost of 2.
 
 Each voter can reward the same author twice per UTC day across stories and
 comments. Once the voter reaches that limit, further votes still affect the
-score but do not advance rewards. Anonymous stories earn nothing. Each
+score but do not advance rewards. Anonymous stories and comments earn nothing. Each
 qualifying comment upvote pays 1 streetcred.
 
 A named story earns 1 streetcred for each of the first four qualifying
@@ -580,11 +580,17 @@ are advisory. Only a moderator can hide content or dismiss a report.
 
 ### Anonymous passes
 
-An anonymous pass costs 12 streetcred. Issuance and redemption are separate,
-and redemption does not look up the session. A random alias replaces the
-author. No account link is saved on the story. Network records, operator
-access, timing and the writing itself can still identify a person. A pass is a
-bearer secret and can be used once within 30 calendar days (UTC).
+A member can buy one pass for 12 streetcred every seven days. The pass is
+a bearer secret for one story, top-level comment or reply within 30 calendar
+days (UTC). The purchase increases the public spending total. Redemption
+costs nothing extra and never looks up a session. The publish script checks
+the destination before consuming the pass, using the same single-use key
+for all three cases.
+
+Each submission gets a fresh random alias. It has no account link, profile
+entry, author controls, rewards or inbox. A reply still reaches a named
+parent’s author as usual. Network records, operator access, timing and the
+writing itself can still identify a person.
 
 ## Product defaults
 

@@ -160,6 +160,10 @@ func (q *request) read(path string) error {
 		if p.Proposals, err = p.communityRows(""); err != nil {
 			return err
 		}
+	case "/anonymous/comment":
+		if err := p.anonymousComment(args.Get("parent")); err != nil {
+			return err
+		}
 	case "/submit", "/anonymous":
 		sub, err := q.postingCommunity(nil)
 		if err != nil {
@@ -179,11 +183,13 @@ func (q *request) read(path string) error {
 				p.Message = "A story costs 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
-	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators":
+	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators", "/pass":
 		if q.User == nil {
 			return q.loginRedirect()
 		}
 		switch path {
+		case "/pass":
+			p.View, p.Title = "buy-pass", "Buy an anonymous pass"
 		case "/account":
 			p.View, p.Title = "account", "Account"
 			p.Query = args.Get("saved")
@@ -487,12 +493,55 @@ func (p *page) sources(parent bool) error {
 	return nil
 }
 
-func (p *page) thread(root *item, args url.Values) error {
-	p.View, p.Title, p.Story = "thread", root.Title, root
+// The pass form needs only its parent and story. The publish script
+// rechecks both and the deadline before spending the pass.
+func (p *page) anonymousComment(raw string) error {
+	id, err := parseID(raw)
+	if err != nil {
+		return err
+	}
+	parent, err := p.get(id, "")
+	if err != nil {
+		return err
+	}
+	if parent.Status != "live" {
+		return missing()
+	}
+	p.View, p.Title, p.Target = "anonymous-comment", "Anonymous comment", parent
+	root := parent
+	if !parent.Story() {
+		p.Title = "Anonymous reply"
+		root, err = p.get(parent.Root, "")
+		if err != nil {
+			return err
+		}
+		if !root.Story() || root.Status != "live" {
+			return missing()
+		}
+	}
+	if err := p.discussion(root); err != nil {
+		return err
+	}
+	if p.Closed {
+		return bad("This discussion is closed.")
+	}
+	return nil
+}
+
+func (p *page) discussion(root *item) error {
+	p.Story = root
 	if err := p.loadPins(root, false); err != nil {
 		return err
 	}
 	p.Closed = root.Status == "discussion" || p.PinID == 0 && p.Now-root.Time >= 14*86400
+	return nil
+}
+
+func (p *page) thread(root *item, args url.Values) error {
+	p.View, p.Title = "thread", root.Title
+	if err := p.discussion(root); err != nil {
+		return err
+	}
 	key := p.prefix + "thread:" + num(root.ID)
 	var err error
 	p.Latest, err = redis.Int64(p.do("GET", p.prefix+"published"))

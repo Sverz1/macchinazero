@@ -140,6 +140,21 @@ function previewBody(text) {
   return out;
 }
 
+// An anonymous comment is final. Let the writer check it locally before
+// spending the pass. Neither the draft nor the pass goes to a preview API.
+const anonymous = document.getElementById('anonymous-comment');
+if (anonymous) {
+  const field = anonymous.elements.text;
+  const preview = document.getElementById('comment-preview');
+  function update() {
+    preview.parentElement.hidden = !field.value.trim();
+    preview.replaceChildren(previewBody(field.value.replace(/^\n+|\n+$/g,'')));
+  }
+  field.addEventListener('input',update);
+  window.addEventListener('pageshow',update);
+  update();
+}
+
 const editor = document.getElementById('edit-comment');
 if (editor) {
   const field = editor.elements.text;

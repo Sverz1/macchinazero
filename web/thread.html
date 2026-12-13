@@ -18,7 +18,7 @@
   {{if .Closed}}<p>This discussion is closed.</p>
   {{else if .User}}{{template "compose" (row . .Story)}}
   {{else}}<div class="stack composer"><textarea aria-label="Comment" rows="3" disabled placeholder="Log in to comment"></textarea>
-    <a href="/login?next={{.Return}}">Log in to comment</a></div>{{end}}
+    <div class="inline"><a href="/login?next={{.Return}}">Log in to comment</a>{{template "anonymous-link" .Story}}</div></div>{{end}}
 </div>
 <section class="comments"{{if not .Mode}} data-discussion{{end}}>
 {{range .Items}}{{template "comment" (row $ .)}}{{else}}
@@ -105,8 +105,11 @@
       <div class="comment-actions">
         {{template "actions" .}}
         {{if and (not .Closed) (not (and .Item.Source (eq .Item.Source.Status "discussion")))}}
-          {{if .User}}<details class="composer"><summary><span>Reply for 1</span> {{template "coin"}}</summary>{{template "compose" .}}</details>
-          {{else}}<a class="reply" href="/login?next={{.Item.Link}}"><span>Reply for 1</span> {{template "coin"}}</a>{{end}}
+          <details class="composer">
+            <summary><span>Reply for 1</span> {{template "coin"}}</summary>
+            {{if .User}}{{template "compose" .}}
+            {{else}}<div class="inline"><a href="/login?next={{.Item.Link}}">Log in to reply</a>{{template "anonymous-link" .Item}}</div>{{end}}
+          </details>
         {{end}}
       </div>
     </div>
@@ -119,15 +122,22 @@
 </article>
 {{end}}
 
+{{define "anonymous-link"}}<a rel="nofollow" href="/anonymous/comment?parent={{.ID}}">Anonymous for 12 {{template "coin"}}</a>{{end}}
+
 {{define "compose"}}
 <form method="post" action="/comment" class="stack composer" data-composer>
   {{template "csrf" .}}<input type="hidden" name="root" value="{{.Item.Root}}"><input type="hidden" name="parent" value="{{.Item.ID}}">
   <textarea name="text" aria-label="Comment" rows="3" maxlength="4000" required {{if lt .User.Balance 1}}disabled{{end}} placeholder="Add to the discussion…"></textarea>
   <small data-locked {{if ge .User.Balance 1}}hidden{{end}}>You need 1 streetcred to comment. {{if .DailyLimitReached}}You can earn more after midnight UTC.{{else}}Keep reading to earn it.{{end}}</small>
-  <small data-hint {{if lt .User.Balance 1}}hidden{{end}}>{{template "inline-help"}} · <code>[label](https://example.com)</code> · <code>&gt;</code> quote · <code>```</code> code block · <code>```python</code> highlighting</small>
-  <button {{if lt .User.Balance 1}}disabled{{end}}><span>Post comment for 1</span> {{template "coin"}}</button>
+  <small data-hint {{if lt .User.Balance 1}}hidden{{end}}>{{template "comment-help"}}</small>
+  <div class="inline">
+    <button {{if lt .User.Balance 1}}disabled{{end}}><span>Post comment for 1</span> {{template "coin"}}</button>
+    {{template "anonymous-link" .Item}}
+  </div>
 </form>
 {{end}}
+
+{{define "comment-help"}}{{template "inline-help"}} · <code>[label](https://example.com)</code> · <code>&gt;</code> quote · <code>```</code> code block · <code>```python</code> highlighting{{end}}
 
 {{define "reaction-counts"}}
 {{if .Item.ReactionCount}}

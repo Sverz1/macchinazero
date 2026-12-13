@@ -163,6 +163,18 @@ func (q *request) post(path string, f url.Values) error {
 	if path == "/anonymous" {
 		return q.submit(f, true)
 	}
+	if path == "/anonymous/comment" {
+		err := q.comment(f, true)
+		// A mistyped or spent pass shouldn't cost the writer their draft.
+		// Redisplay only for the same, still-open discussion. Never echo the pass.
+		if refusal, ok := err.(*problem); ok && refusal.code == 400 {
+			p := &page{request: q, Path: path, Message: refusal.message, Draft: f.Get("text")}
+			if p.anonymousComment(f.Get("parent")) == nil && num(p.Story.ID) == f.Get("root") {
+				return q.render(refusal.code, p)
+			}
+		}
+		return err
+	}
 	if name == "" {
 		switch path {
 		case "/join":
@@ -248,7 +260,7 @@ func (q *request) post(path string, f url.Values) error {
 	case "/submit":
 		return q.submit(f, false)
 	case "/comment":
-		return q.comment(f)
+		return q.comment(f, false)
 	case "/edit", "/delete", "/edit/preview":
 		return q.changeItem(path, f)
 	case "/replies/read":
@@ -357,25 +369,14 @@ func (q *request) submit(f url.Values, anonymous bool) error {
 	if err != nil {
 		return err
 	}
-	var duplicate, pass string
+	var duplicate string
 	if it.URL != "" {
 		duplicate, err = linkKey(it.URL)
 		if err != nil {
 			return err
 		}
 	}
-	if anonymous {
-		raw := strings.TrimSpace(f.Get("pass"))
-		if _, ok := q.check(raw, "pass", "", q.Now, 30*86400); !ok {
-			return bad("Invalid or expired pass.")
-		}
-		pass = digest(raw)
-		it.Author = "ghost-" + digest(token())[:10]
-	}
-	if _, err := q.insert(it, q.viewer(), duplicate, pass, q.Now); err != nil {
-		return err
-	}
-	return q.redirect(it.Permalink())
+	return q.publishItem(it, duplicate, f, anonymous)
 }
 
 func commentText(f url.Values) (string, error) {
@@ -386,8 +387,7 @@ func commentText(f url.Values) (string, error) {
 	return text, nil
 }
 
-func (q *request) comment(f url.Values) error {
-	name := q.viewer()
+func (q *request) comment(f url.Values, anonymous bool) error {
 	root, err := parseID(f.Get("root"))
 	if err != nil {
 		return err
@@ -401,10 +401,27 @@ func (q *request) comment(f url.Values) error {
 		return err
 	}
 	it := &item{Root: root, Parent: parent, content: content{Text: text}}
-	if _, err := q.insert(it, name, "", "", q.Now); err != nil {
+	return q.publishItem(it, "", f, anonymous)
+}
+
+// The route chooses the byline. An empty or misplaced pass must never
+// turn an anonymous submission into a signed one.
+func (q *request) publishItem(it *item, duplicate string, f url.Values, anonymous bool) error {
+	var pass string
+	if anonymous {
+		raw := strings.TrimSpace(f.Get("pass"))
+		if _, ok := q.check(raw, "pass", "", q.Now, 30*86400); !ok || q.User != nil {
+			return bad("Invalid or expired pass.")
+		}
+		pass = digest(raw)
+		it.Author = "ghost-" + digest(token())[:10]
+	} else if f.Has("pass") {
+		return bad("Use the anonymous form to redeem a pass.")
+	}
+	if _, err := q.insert(it, q.viewer(), duplicate, pass, q.Now); err != nil {
 		return err
 	}
-	return q.redirect(it.Link())
+	return q.redirect(it.Permalink())
 }
 
 func (q *request) unreadReplies() (int, error) {

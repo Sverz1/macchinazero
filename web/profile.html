@@ -51,7 +51,7 @@
     <li>You’ll lose {{.User.Balance}} {{template "coin"}}, {{.Counts.Saved}} bookmarks and {{.Counts.Following}} subscriptions.{{if .User.Held}} Your open proposals will be cancelled and other backers refunded. Your backing will be withdrawn.{{end}}</li>
     <li>You’ll be signed out on every device. Your access key and any linked recovery chat will stop working.</li>
   </ul>
-  <p>Anonymous posts can’t be linked back to your account. Other people’s quotes, downloads and RSS copies may remain. See <a href="/privacy#deletion">what happens to backups</a>.</p>
+  <p>Anonymous stories and comments remain because they have no account link. Other people’s quotes, downloads and RSS copies may remain. See <a href="/privacy#deletion">what happens to backups</a>.</p>
   <details><summary>Download your data first</summary>{{template "export-data" .}}</details>
   <form method="post" class="stack" action="/account/delete">
     {{template "csrf" .}}

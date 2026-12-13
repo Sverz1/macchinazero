@@ -8,7 +8,7 @@
 <title>{{.Title}} · Macchina Zero</title>
 {{with .Canonical}}<link rel="canonical" href="{{.}}">{{end}}
 <link rel="icon" href="/static/computer.svg">
-<link rel="stylesheet" href="/static/site.css?v=52">
+<link rel="stylesheet" href="/static/site.css?v=53">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -16,9 +16,9 @@
 <script src="/static/sky.js?v=2"></script>
 {{end}}
 <script src="/static/app.js?v=24" defer></script>
-{{if eq .View "edit-comment"}}
+{{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
-<script type="module" src="/static/preview.js?v=2"></script>
+<script type="module" src="/static/preview.js?v=3"></script>
 {{end}}
 {{if eq .View "account"}}
 <link rel="stylesheet" href="/static/avatar.css?v=2">
@@ -100,6 +100,8 @@
   {{else if .Proposal}}{{template "community" .}}
   {{else if eq .View "communities"}}{{template "communities" .}}
   {{else if eq .View "submit"}}{{template "submit" .}}
+  {{else if eq .View "anonymous-comment"}}{{template "anonymous-comment" .}}
+  {{else if eq .View "buy-pass"}}{{template "buy-pass" .}}
   {{else if or (eq .View "recover") (eq .View "link")}}{{template "recovery" .}}
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}
   {{else if or (eq .View "edit") (eq .View "delete")}}{{template "author-form" .}}

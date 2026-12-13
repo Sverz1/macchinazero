@@ -55,10 +55,10 @@ nav a:hover {color:white;text-decoration:none}
 /* Center the letters alongside pixel art without font-specific offsets.
    Leave room for descenders where long account names are clipped. */
 .submit span,.login>span,.balance [data-balance],.author>span:not(.mod-badge),.profile h1>span:first-of-type,
-.discussion span,.composer button>span,.composer summary>span,.reply>span {text-box:trim-both cap alphabetic}
+.discussion span,.composer button>span,.composer summary>span {text-box:trim-both cap alphabetic}
 .login>span {overflow:hidden;text-overflow:ellipsis;padding-block:.3em}
 .coin {flex:none;vertical-align:middle;image-rendering:pixelated}
-.balance,.composer button,.composer summary,.reply {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.balance,.composer button,.composer summary,.composer .inline a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .balance {flex:none;color:#8ce4bb;font-variant-numeric:tabular-nums}
 .search {justify-content:center;min-width:28px}
 .search .icon {width:18px;height:18px}
@@ -210,7 +210,10 @@ label input,label select,label textarea {margin-top:5px}
 .editor button {min-width:calc(5ch + 30px)}
 .editor button:disabled {background:var(--line);color:var(--muted);box-shadow:none;opacity:1;cursor:default}
 .editor textarea {font-family:var(--mono);font-size:15px;tab-size:4}
-#format-help {display:grid;gap:6px}
+#edit-comment #format-help {display:grid;gap:6px}
+#anonymous-comment section {width:100%;padding:12px;background:var(--tint)}
+#anonymous-comment section>strong {font-size:14px}
+#anonymous-comment .inline {margin:0}
 .editor .body {border-top:1px solid var(--border);padding-top:10px;max-height:60vh;overflow:auto}
 @media(max-width:850px) {
   #edit-comment {grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
@@ -312,7 +315,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 /* Count the bookmark's clickable padding toward the gap between icons. */
 .actions .bookmark {width:40px;margin-inline:-12px}
 .comment-controls .composer[open] {flex-basis:100%}
-.composer,.reply {font-size:13px}
+.composer {font-size:13px}
 .actions button {padding:6px 0;min-height:34px}
 .actions button:hover,.actions button[aria-pressed=true] {color:var(--active);background:var(--tint)}
 .reaction-counts {display:flex;flex-wrap:wrap;gap:2px 9px;font:600 12px var(--mono)}
@@ -340,7 +343,8 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .reaction-picker summary {justify-content:center;min-width:28px}
   .reaction-options {font-size:10px}
 }
-.composer summary,.reply {padding:5px 0;list-style:none}
+.composer summary {padding:5px 0;list-style:none}
+.composer .inline {row-gap:6px}
 .composer summary::-webkit-details-marker {display:none}
 .composer .stack {margin-top:6px}
 .stack.composer {gap:8px;margin:12px 0 0}
@@ -431,7 +435,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
   .branch-label {display:none}
   .comment-controls {column-gap:9px}
   .actions .bookmark {width:32px;margin-inline:-8px}
-  .comment-controls button,.reaction-picker summary,.comment-controls .composer summary,.comment-controls .reply {min-height:44px}
+  .comment-controls button,.reaction-picker summary,.comment-controls .composer summary,.composer .inline a {min-height:44px}
   .fresh {align-items:start;gap:6px;flex-direction:column;padding:10px 15px}
   .just-posted {padding-right:48px}
   .just-posted button {top:0;right:0;transform:none;width:44px;height:44px}

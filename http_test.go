@@ -464,7 +464,7 @@ func TestLongThreadNewest(t *testing.T) {
 	must(t, err)
 	w := httptest.NewRecorder()
 	q := &request{app: a, Now: now, User: reader, w: w, r: httptest.NewRequest("POST", "/comment", nil)}
-	must(t, q.comment(url.Values{"root": {"1"}, "parent": {"2"}, "text": {"My reply"}}))
+	must(t, q.post("/comment", url.Values{"root": {"1"}, "parent": {"2"}, "text": {"My reply"}}))
 	location := w.Header().Get("Location")
 	if w.Code != http.StatusSeeOther || location != "/item/1#c112" {
 		t.Fatal("wrong comment redirect", w.Code, location)
