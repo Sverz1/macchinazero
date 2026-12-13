@@ -100,7 +100,7 @@
 
 {{define "mod-badge"}}<span class="mod-badge" title="{{.}}">MOD</span>{{end}}
 
-{{define "author"}}{{if .Anonymous}}<span class="author">{{avatar .Author .Avatar}} <span>{{.Author}}</span></span>{{else}}<a class="author" href="/u/{{.Author}}">{{avatar .Author .Avatar}} <span>{{.Author}}</span>{{if .Mod}}{{template "mod-badge" "Moderator in this community"}}{{end}}</a>{{end}}{{end}}
+{{define "author"}}{{if .Anonymous}}<span class="author">{{avatar .Author .Avatar}} <span>{{.Byline}}</span></span>{{else}}<a class="author" href="/u/{{.Author}}">{{avatar .Author .Avatar}} <span>{{.Author}}</span>{{if .Mod}}{{template "mod-badge" "Moderator in this community"}}{{end}}</a>{{end}}{{end}}
 
 {{define "vote-fields"}}
 {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}"><input type="hidden" name="next" value="{{.Return}}">

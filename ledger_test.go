@@ -146,7 +146,7 @@ func TestStreetcredTransfersAndHolds(t *testing.T) {
 	}
 }
 
-func TestHistoryRetentionAndAnonymousPass(t *testing.T) {
+func TestHistoryRetentionAndAnonymousCharge(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
 	key := founder(t, s, "writer")
@@ -158,16 +158,14 @@ func TestHistoryRetentionAndAnonymousPass(t *testing.T) {
 		_, err = s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}, "writer", "", "", now)
 		must(t, err)
 	}
-	_, err = s.run(accounts, "pass", now, "writer")
-	must(t, err)
-	_, err = s.insert(&item{Author: "ghost-123", content: content{Title: "Anonymous"}}, "", "", token(), now)
+	_, err = s.insert(&item{Author: "ghost-123", content: content{Title: "Anonymous"}}, "writer", "", "", now)
 	must(t, err)
 	n, err := redis.Int(s.do("LLEN", s.prefix+"transactions:writer"))
 	must(t, err)
 	got := history(t, q)
-	checkSpent(t, s, "writer", 4+ledgerLimit+1+12, false)
+	checkSpent(t, s, "writer", 4+ledgerLimit+1, false)
 	if n != ledgerLimit || len(got) != ledgerLimit || got[0].Link != "" || got[0].Amount != -12 || got[0].Label != "" {
-		t.Fatal("history unbounded or pass linked to a story")
+		t.Fatal("history unbounded or private charge linked to a story")
 	}
 	for i := 1; i < len(got); i++ {
 		if got[i].Balance+got[i-1].Amount != got[i-1].Balance {
@@ -187,7 +185,7 @@ func TestHistoryRetentionAndAnonymousPass(t *testing.T) {
 	_, err = s.do("HDEL", s.prefix+"u:writer", "spent")
 	must(t, err)
 	must(t, s.upgrade(spentUpgrade))
-	checkSpent(t, s, "writer", 4+ledgerLimit+1+12, true)
+	checkSpent(t, s, "writer", 4+ledgerLimit+1, true)
 }
 
 func TestSpentUpgrade(t *testing.T) {

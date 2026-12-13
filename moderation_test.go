@@ -287,7 +287,7 @@ func TestComposerAndModeratorControls(t *testing.T) {
 		strings.Contains(unlocked, "<details class=\"composer\"") {
 		t.Fatal("top-level composer is closed or disabled")
 	}
-	must(t, q.post("/comment", url.Values{"root": {"1"}, "parent": {"1"}, "text": {"Hello"}}))
+	must(t, q.post("/comment", url.Values{"byline": {"named"}, "root": {"1"}, "parent": {"1"}, "text": {"Hello"}}))
 	balance(t, s, "newcomer", 0)
 	q.User, err = s.lookup("editor")
 	must(t, err)

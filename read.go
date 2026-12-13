@@ -183,13 +183,11 @@ func (q *request) read(path string) error {
 				p.Message = "A story costs 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
-	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators", "/pass":
+	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators":
 		if q.User == nil {
 			return q.loginRedirect()
 		}
 		switch path {
-		case "/pass":
-			p.View, p.Title = "buy-pass", "Buy an anonymous pass"
 		case "/account":
 			p.View, p.Title = "account", "Account"
 			p.Query = args.Get("saved")
@@ -628,7 +626,7 @@ func branches(items []*item, now, focus int64) (roots []*item, deletedTarget *it
 			parent.Children = append(parent.Children, it)
 			// A reply must not disclose the author behind a tombstone.
 			if parent.Status == "live" {
-				it.ParentAuthor = parent.Author
+				it.ParentAuthor = parent.Byline()
 			}
 		} else {
 			roots = append(roots, it)

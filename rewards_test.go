@@ -223,10 +223,8 @@ func TestNewAccountPrivileges(t *testing.T) {
 	must(t, err)
 	_, err = s.run(votes, "down", now, "member", post.ID, 3)
 	must(t, err)
-	_, err = s.run(accounts, "pass", now, "member")
+	_, err = s.insert(&item{Author: "ghost-abc", content: content{Title: "A first post"}}, "member", "", "", now)
 	must(t, err)
-	_, err = s.run(accounts, "pass", now+1, "member")
-	refused(t, err)
 	_, err = s.run(communities, "propose", now, "writer", "demo", 2)
 	must(t, err)
 	_, err = s.run(communities, "back", now, "member", "demo", 2)
@@ -277,7 +275,11 @@ func TestSharedDailyEarnings(t *testing.T) {
 	if got := run(accounts, "visit", now+602, writer, now+600); got != "41:2" {
 		t.Fatalf("expected a partial award, got %s", got)
 	}
-	run(accounts, "pass", now+603, writer)
+	// Simulated time has passed the story cooldown. Redis uses wall time.
+	_, err = s.do("DEL", s.prefix+"cool:story:"+writer)
+	must(t, err)
+	_, err = s.insert(&item{Author: "ghost-abc", content: content{Title: "Another story"}}, writer, "", "", now+603)
+	must(t, err)
 	if run(accounts, "reading", now+1203, writer) != "full" {
 		t.Fatal("spending reopened the daily allowance")
 	}

@@ -32,11 +32,13 @@ func (q *request) DailyLimitReached() bool { return q.EarnedToday() >= dailyEarn
 type transaction struct {
 	Time, Amount, Balance int64
 	Reason, Label, Link   string
+	DayOnly               bool
 }
 
 var transactionNames = map[string]string{
 	"founder": "Founder grant", "welcome": "Welcome gift", "mined": "Mined by reading",
-	"story": "Submitted", "comment": "Posted", "pass": "Anonymous pass",
+	"story": "Submitted", "comment": "Posted",
+	"anonymous": "Posted anonymously", "pass": "Anonymous pass",
 	"up": "Upvoted", "down": "Downvoted", "reward": "Upvote received on",
 	"refund": "Refund for", "undo": "Undid vote on", "report": "Reported",
 	"sent": "Sent (fee included) to", "received": "Received from",
@@ -91,8 +93,12 @@ func (p *page) decodeTransactions(rows []string) error {
 			return fmt.Errorf("invalid ledger entry")
 		}
 		t := transaction{Time: number(f[1]), Amount: number(f[2]), Balance: number(f[3]), Reason: transactionNames[f[4]]}
+		t.DayOnly = f[4] == "anonymous"
 		ref := f[5]
 		switch {
+		case f[4] == "pass" && p.Now <= t.Time/86400*86400+30*86400:
+			// Only past buyers need the old redemption page.
+			t.Label, t.Link = "Use an existing pass", "/anonymous"
 		case ref == "":
 		case ref == "[deleted]":
 			t.Label = ref

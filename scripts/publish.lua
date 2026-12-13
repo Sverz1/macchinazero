@@ -52,8 +52,11 @@ end
 if op ~= 'submit' then return '!Unknown submission operation.' end
 local root, parent, sub, duplicate, ticket, alias = unpack(ARGV, 6)
 local story = root == id
-local anonymous = ticket ~= ''
-local author = user
+local anonymous = alias ~= ''
+if anonymous and not string.match(alias, '^ghost%-[0-9a-f]+$') then
+    return '!Invalid anonymous submission.'
+end
+local author = anonymous and alias or user
 if story then
     if sub ~= '' and not call('ZSCORE', p..'subs', sub) then return '!Choose an open community.' end
     if duplicate ~= '' and call('EXISTS', p..'url:'..duplicate) == 1 then
@@ -81,17 +84,15 @@ else
     end
 end
 
-if anonymous then
-    -- The signed pass was purchased separately. Never pass an account name
-    -- into this branch, even for logged-in browsers.
-    if user ~= '' or not string.match(alias, '^ghost%-[0-9a-f]+$') then return '!Invalid anonymous submission.' end
+if ticket ~= '' then
+    -- Honor outstanding passes once, without a second charge.
+    if user ~= '' or not anonymous then return '!Invalid anonymous submission.' end
     if not call('SET', p..'used:'..ticket, 1, 'NX', 'EX', 2678400) then return '!Pass already spent.' end
-    author = alias
 else
     local created = get(account,'created')
     if not created then return '!Sign in first.' end
     local founder = get(account,'founder') == '1'
-    local cost = story and 4 or 1
+    local cost = anonymous and 12 or (story and 4 or 1)
     local balance = tonumber(get(account,'balance'))
     if balance < cost then return '!Not enough streetcred.' end
     if not founder then
@@ -105,8 +106,18 @@ else
         call('INCR', daily)
         call('EXPIRE', daily, 86400)
     end
-    change(p,now,user,-cost,story and 'story' or 'comment',id)
-    call('HSET', account, 'active', now)
+    if anonymous then
+        -- No item reference or exact posting time in the private receipt
+        -- or mining activity marker. Never move a later marker backwards.
+        local day = now - now%86400
+        change(p,day,user,-cost,'anonymous')
+        if tonumber(get(account,'active') or created) < day then
+            call('HSET',account,'active',day)
+        end
+    else
+        change(p,now,user,-cost,story and 'story' or 'comment',id)
+        call('HSET',account,'active',now)
+    end
 end
 if duplicate ~= '' then
     call('HSET', item, 'duplicate', duplicate)

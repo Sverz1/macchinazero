@@ -219,6 +219,14 @@ type item struct {
 func (it *item) Story() bool     { return it.ID == it.Root }
 func (it *item) Anonymous() bool { return strings.HasPrefix(it.Author, "ghost-") }
 
+// Keep the stored marker and avatar seed stable for old and new posts.
+func (it *item) Byline() string {
+	if suffix, ok := strings.CutPrefix(it.Author, "ghost-"); ok {
+		return "anonymous-" + suffix
+	}
+	return it.Author
+}
+
 func (it *item) DownvoteCost() int {
 	if it.Story() {
 		return 3

@@ -11,7 +11,153 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-func TestAnonymousReplyWithSession(t *testing.T) {
+func TestAnonymousByline(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "writer", now)
+	story := &item{content: content{Title: "Story"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	comment := &item{Root: story.ID, Parent: story.ID, Author: "ghost-d7f25654db", content: content{Text: "First"}}
+	_, err = s.insert(comment, "writer", "", "", now)
+	must(t, err)
+	reply := &item{Root: story.ID, Parent: comment.ID, content: content{Text: "Second"}}
+	_, err = s.insert(reply, "writer", "", "", now)
+	must(t, err)
+	const name = "anonymous-d7f25654db"
+	for _, path := range []string{story.Permalink(), "/comments", "/comments/rss", "/anonymous/comment?parent=" + num(comment.ID)} {
+		body := getPage(t, q.app, path, 200, nil).Body.String()
+		if strings.Contains(body, comment.Author) || !strings.Contains(body, name) || strings.Contains(body, "/u/"+name) {
+			t.Fatalf("wrong anonymous byline on %s", path)
+		}
+		if path == story.Permalink() && !strings.Contains(body, "In reply to "+name) {
+			t.Fatal("wrong parent byline")
+		}
+	}
+}
+
+func TestDirectAnonymousReply(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	story := &item{Sub: "music", content: content{Title: "The story"}}
+	_, err := s.insert(story, "alice", "", "", now)
+	must(t, err)
+	parent := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Parent"}}
+	_, err = s.insert(parent, "bruno", "", "", now)
+	must(t, err)
+
+	q := authorRequest(t, s, "elena", now)
+	must(t, q.login("elena", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	body := getPage(t, q.app, story.Permalink(), 200, session).Body.String()
+	if strings.Count(body, `name="byline" value="anonymous"`) != 2 || strings.Contains(body, "/pass") {
+		t.Fatal("expected a direct option for the story and reply")
+	}
+	form := url.Values{
+		"root": {num(story.ID)}, "parent": {num(parent.ID)}, "text": {"A quiet reply"},
+		"csrf": {q.CSRF}, "byline": {"anonymous"},
+	}
+	post := func(want int) string {
+		t.Helper()
+		r := httptest.NewRequest("POST", q.origin+"/comment", strings.NewReader(form.Encode()))
+		r.Header.Set("Origin", q.origin)
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.AddCookie(session)
+		w := httptest.NewRecorder()
+		q.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("got %d, want %d", w.Code, want)
+		}
+		return w.Header().Get("Location")
+	}
+	form.Set("csrf", "wrong")
+	post(403)
+	form.Set("csrf", q.CSRF)
+	for _, values := range [][]string{nil, {""}, {"other"}, {"anonymous", "named"}} {
+		form["byline"] = values
+		post(400)
+	}
+	form.Set("byline", "anonymous")
+	form.Set("pass", "")
+	post(400)
+	form.Del("pass")
+	balance(t, s, "elena", q.User.Balance)
+	location := post(303)
+	_, id, _ := strings.Cut(location, "#c")
+	reply, err := s.get(number(id), "bruno")
+	must(t, err)
+	if !reply.Anonymous() || reply.Parent != parent.ID || !reply.Unread || reply.Sub != story.Sub || reply.Text != form.Get("text") {
+		t.Fatal("wrong byline, thread or parent alert")
+	}
+	form.Set("byline", "named")
+	post(400) // Both modes share a cooldown.
+	_, err = s.do("DEL", s.prefix+"cool:comment:elena")
+	must(t, err)
+	form.Set("parent", num(story.ID))
+	form.Set("byline", "anonymous")
+	_, id, _ = strings.Cut(post(303), "#c")
+	second, err := s.get(number(id), "elena")
+	must(t, err)
+	if !second.Anonymous() || second.Author == reply.Author || second.Parent != story.ID {
+		t.Fatal("expected a fresh anonymous top-level comment")
+	}
+	balance(t, s, "elena", q.User.Balance-24)
+	checkSpent(t, s, "elena", 0, false)
+	for _, row := range history(t, q)[:2] {
+		if row.Reason != "Posted anonymously" || row.Link != "" || row.Label != "" || row.Amount != -12 || !row.DayOnly || row.Time%86400 != 0 {
+			t.Fatal("incorrect or identifying anonymous receipt")
+		}
+	}
+	member, err := s.lookup("elena")
+	must(t, err)
+	if member.Accepted != 0 || member.Stories != 0 || strings.Contains(getPage(t, q.app, "/u/elena", 200, nil).Body.String(), reply.Text) {
+		t.Fatal("anonymous posts appeared on public profile")
+	}
+}
+
+// A stale page in a second tab must not publish by name or overdraw the
+// account. A story and comment have independent cooldowns.
+func TestAnonymousLastCredits(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	story := &item{content: content{Title: "Story"}}
+	_, err := s.insert(story, "alice", "", "", now)
+	must(t, err)
+	name := "elena"
+	setBalance := func(n int) {
+		_, err := s.do("HSET", s.prefix+"u:"+name, "balance", n)
+		must(t, err)
+	}
+	setBalance(11)
+	_, err = s.insert(&item{Author: "ghost-abc", content: content{Title: "Too expensive"}}, name, "", "", now)
+	refused(t, err)
+	balance(t, s, name, 11)
+	setBalance(12)
+	done := make(chan error, 2)
+	for _, it := range []*item{
+		{Author: "ghost-abc", content: content{Title: "Story"}},
+		{Author: "ghost-def", Root: story.ID, Parent: story.ID, content: content{Text: "Comment"}},
+	} {
+		go func() {
+			_, err := s.insert(it, name, "", "", now)
+			done <- err
+		}()
+	}
+	first, second := <-done, <-done
+	if first != nil {
+		first, second = second, first
+	}
+	must(t, first)
+	refused(t, second)
+	balance(t, s, name, 0)
+	checkSpent(t, s, name, 0, false)
+	n, err := redis.Int(s.do("GET", s.prefix+"published"))
+	must(t, err)
+	if n != 2 {
+		t.Fatalf("expected the original story and one anonymous post, got %d items", n)
+	}
+}
+
+func TestOutstandingPassWithSession(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	story := &item{Sub: "music", content: content{Title: "The story"}}
 	_, err := s.insert(story, "alice", "", "", now)
@@ -24,10 +170,14 @@ func TestAnonymousReplyWithSession(t *testing.T) {
 	before := q.User.Balance
 	must(t, q.login("elena", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
-	q.w = httptest.NewRecorder()
-	must(t, q.post("/pass", nil))
-	_, secret, _ := strings.Cut(q.w.(*httptest.ResponseRecorder).Body.String(), `aria-label="Secret" value="`)
-	pass, _, _ := strings.Cut(secret, `"`)
+	// Simulate a pass issued before direct posting replaced purchases.
+	pass := s.issue("pass", "", now/86400*86400)
+	p := &page{request: q}
+	must(t, p.decodeTransactions([]string{"1:" + num(now) + ":-12:30:pass:"}))
+	if p.Transactions[0].Link != "/anonymous" {
+		t.Fatal("missing redemption link for a previous purchase")
+	}
+	getPage(t, q.app, "/pass", 404, session)
 	refused(t, q.post("/pass", nil))
 	purchased, err := redis.StringMap(s.do("HGETALL", s.prefix+"u:elena"))
 	must(t, err)
@@ -79,8 +229,8 @@ func TestAnonymousReplyWithSession(t *testing.T) {
 		!reply.Unread || reply.Link() != location || reply.Text != form.Get("text") {
 		t.Fatal("anonymous reply lost its byline, destination or alert")
 	}
-	balance(t, s, "elena", before-12)
-	checkSpent(t, s, "elena", 12, false)
+	balance(t, s, "elena", before)
+	checkSpent(t, s, "elena", 0, false)
 	redeemed, err := redis.StringMap(s.do("HGETALL", s.prefix+"u:elena"))
 	must(t, err)
 	if !maps.Equal(purchased, redeemed) {
@@ -92,9 +242,6 @@ func TestAnonymousReplyWithSession(t *testing.T) {
 		if strings.Contains(strings.Join(fields, " "), secret) {
 			t.Fatal("anonymous comment stored buyer or pass data")
 		}
-	}
-	if got := history(t, q); got[0].Amount != -12 || got[0].Link != "" {
-		t.Fatal("redemption linked to purchase")
 	}
 	if strings.Contains(getPage(t, q.app, "/u/elena", 200, session).Body.String(), reply.Text) {
 		t.Fatal("anonymous reply leaked into buyer's profile")
