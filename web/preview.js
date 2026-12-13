@@ -1,7 +1,7 @@
 // The editor mirrors format.go locally so the next paint always shows the
 // current draft. Only the server formats published comments. All user text
 // goes through DOM text nodes, including link labels and highlighted code.
-const inlineToken = /\\[\\*>`]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f<>"'`()]|\([^ \t\r\n\f<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f<>"'`]+|\*+/g;
+const inlineToken = /\\[\\*>`]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f\p{Z}<>"'`()]|\([^ \t\r\n\f\p{Z}<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f\p{Z}<>"'`]+|\*+/gu;
 // Only the server's fixed language definitions supply patterns. A fence
 // in the draft can only select one of these entries by name.
 const languages = new Map();
@@ -46,6 +46,19 @@ function emphasis(line, tokens) {
   }
 }
 
+function bareURL(token) {
+  let depth = 0, end = 0;
+  for (let i = 0; i < token.length; i++) {
+    if (token[i] === '(') depth++;
+    else if (token[i] === ')') {
+      if (!depth) continue;
+      depth--;
+    } else if ('.,;!'.includes(token[i])) continue;
+    end = i + 1;
+  }
+  return token.slice(0,end);
+}
+
 function validLink(raw) {
   const host = raw.split(/[/?#]/,4)[2];
   if (!host || /[@%]/.test(host) || /[\\\p{Cc}\p{Bidi_Control}]/u.test(raw) ||
@@ -77,7 +90,7 @@ function previewBody(text) {
       else if (raw[0] === '`') child(parent,'code').textContent = raw.slice(1,-1);
       else {
         const cut = raw[0] === '[' ? raw.indexOf('](') : -1;
-        const href = cut < 0 ? raw.replace(/[.,;!)]+$/,'') : raw.slice(cut+2,-1);
+        const href = cut < 0 ? bareURL(raw) : raw.slice(cut+2,-1);
         const label = cut < 0 ? href : raw.slice(1,cut);
         if (links-- > 0 && label.trim() && validLink(href)) {
           const a = child(parent,'a');

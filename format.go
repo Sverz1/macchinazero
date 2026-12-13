@@ -69,13 +69,13 @@ func body(text string) template.HTML {
 
 // Consume a labelled link as one token, before looking for bare URLs or
 // emphasis inside it. Allow a balanced pair of parentheses in a URL path.
-const urlChar = "[^\\s<>\"'`()]"
+const urlChar = "[^\\s\\p{Z}<>\"'`()]"
 
 var inlineToken = regexp.MustCompile(
 	"\\\\[\\\\*>`]|" +
 		"`[^`]+`|" +
 		`\[[^\[\]]+\]\(https?://(?:` + urlChar + `|\(` + urlChar + `*\))+\)|` +
-		"https?://[^\\s<>\"'`]+|" +
+		"https?://[^\\s\\p{Z}<>\"'`]+|" +
 		`\*+`)
 
 func word(r rune) bool {
@@ -116,6 +116,27 @@ func emphasis(line string, tokens [][]int) []string {
 	return tags
 }
 
+// Leave sentence punctuation outside a bare link, but keep a closing
+// parenthesis when its opener is part of the URL.
+func bareURL(token string) string {
+	depth, end := 0, 0
+	for i := 0; i < len(token); i++ {
+		switch token[i] {
+		case '(':
+			depth++
+		case ')':
+			if depth == 0 {
+				continue
+			}
+			depth--
+		case '.', ',', ';', '!':
+			continue
+		}
+		end = i + 1
+	}
+	return token[:end]
+}
+
 func (f *formatter) inline(line string) {
 	tokens := inlineToken.FindAllStringIndex(line, -1)
 	tags := emphasis(line, tokens)
@@ -143,7 +164,7 @@ func (f *formatter) inline(line string) {
 				f.literal(token)
 			}
 		default:
-			raw := strings.TrimRight(token, ".,;!)")
+			raw := bareURL(token)
 			if f.link(raw, raw) {
 				token = token[len(raw):]
 			}

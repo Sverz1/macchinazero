@@ -743,8 +743,9 @@ the same rules using DOM text nodes. The first 16 link candidates per body share
 budget. Further links stay visible as plain text.
 
 * Use `[label](https://example.com)` for a named link. Labels are plain
-  text. Bare HTTP and HTTPS URLs also become links. Links inside code
-  stay literal.
+  text. Bare HTTP and HTTPS URLs also become links. In
+  `(https://example.org/Go_(language)).`, the link includes the parentheses
+  around `language`. Links inside code stay literal.
 * Use `**bold**` and `*italic*` on one line. Unmatched stars, multiplication
   and stars inside words stay literal. Escape punctuation with a backslash
   before a star, greater-than sign, backtick or another backslash.

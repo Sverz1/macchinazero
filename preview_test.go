@@ -20,6 +20,8 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		"*ciao* **un *po’* di più** 2 * 3 a*b \\* `a **b**` 🎈",
 		"*a **b* c**\n> **sì** <script>\n\n    a\r\n    b",
 		"**[Go & C](https://example.org/a_(b)?x=y&z=w)** (https://a.org/).",
+		"https://example.org/Go_(language) (https://example.org/a_(b(c))). https://example.org/a_(b!),",
+		"https://example.org/a\u00a0e altro https://example.org/\u202f!",
 		"[x](javascript:alert(1)) [<img>](https://x@y.org) [ ](https://a.org)",
 		fence + "C\n#include <math.h>\nint x=42; /* hi */\nchar c='a'; // <\n" + fence + "\nend",
 		fence + "Go\nfunc test() { return `// <b>\nfoo` }",
