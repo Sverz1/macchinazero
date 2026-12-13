@@ -20,7 +20,7 @@ var (
 	sessions      = script("session", "revoke")
 	publish       = script("publish", "front", "ledger")
 	moderate      = script("moderate", "front", "ledger", "inbox", "authority", "modlog")
-	mergeBatch    = script("merge")
+	mergeBatch    = script("merge", "front")
 	votes         = script("vote", "front", "ledger", "earnings")
 	username      = regexp.MustCompile("^[a-z0-9][a-z0-9_]{2,15}$")
 	communityName = regexp.MustCompile("^[a-z0-9]{2,20}$")

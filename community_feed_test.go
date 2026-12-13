@@ -183,6 +183,9 @@ func TestCommunityComments(t *testing.T) {
 	}
 	story := &item{Sub: "music", content: content{Title: "Original"}}
 	target := &item{Sub: "home", content: content{Title: "Duplicate"}}
+	main := &item{content: content{Title: "Main story"}}
+	add(main)
+	add(&item{Root: main.ID, Parent: main.ID, content: content{Text: "Only on Home"}})
 	add(story)
 	add(target)
 	add(&item{Root: target.ID, Parent: target.ID, content: content{Text: "Other discussion"}})
@@ -193,22 +196,56 @@ func TestCommunityComments(t *testing.T) {
 	}
 	check := func(sub string, count int) {
 		t.Helper()
-		n, err := redis.Int(s.do("ZCARD", s.prefix+"comments:"+sub))
+		key := s.prefix + "comments"
+		if sub != "" {
+			key += ":" + sub
+		}
+		n, err := redis.Int(s.do("ZCARD", key))
 		must(t, err)
 		if n != count {
 			t.Fatalf("%s comments = %d, want %d", sub, n, count)
 		}
 	}
+	checkHome := func() {
+		t.Helper()
+		check("", 1)
+		body := getPage(t, q.app, "/comments", 200, nil).Body.String()
+		if !strings.Contains(body, "Only on Home") || strings.Contains(body, "Other discussion") ||
+			strings.Contains(body, "In the community") || strings.Contains(body, "/comments?page=2") {
+			t.Fatal("Home Comments includes another community or has a spurious next page")
+		}
+		readRSS(t, q.app, "/comments/rss", 1)
+	}
+	checkHome()
 	check("music", 129)
-	// Simulate an existing site, including a restart during the backfill.
-	_, err := s.do("DEL", s.prefix+"comments:music", s.prefix+"comments:home")
+	// Older sites copied comments to their community but kept them in the
+	// global feed. Also cover a missing index and a restart mid-upgrade.
+	for _, sub := range []string{"music", "home"} {
+		rows, err := redis.Int64s(s.do("ZRANGE", s.prefix+"comments:"+sub, 0, -1, "WITHSCORES"))
+		must(t, err)
+		for i := 0; i < len(rows); i += 2 {
+			_, err = s.do("ZADD", s.prefix+"comments", rows[i+1], rows[i])
+			must(t, err)
+		}
+	}
+	_, err := s.do("SET", s.prefix+"upgrade:community-comments", "done")
+	must(t, err)
+	_, err = s.do("DEL", s.prefix+"comments:music")
 	must(t, err)
 	_, err = s.run(commentUpgrade)
 	must(t, err)
 	check("music", 128)
 	must(t, s.upgrade(commentUpgrade))
+	must(t, s.upgrade(commentUpgrade))
+	checkHome()
 	check("music", 129)
 	check("home", 1)
+	must(t, s.upgrade(profileCounts))
+	user, err := s.lookup("operator")
+	must(t, err)
+	if user.Comments() != 131 {
+		t.Fatalf("profile lost community comments during upgrade: %d", user.Comments())
+	}
 	body := getPage(t, q.app, "/s/music?show=comments", 200, nil).Body.String()
 	if strings.Contains(body, "Other discussion") || strings.Count(body, "In the community") != feedSize ||
 		!strings.Contains(body, `href="/s/music?page=2&amp;show=comments"`) ||
@@ -233,6 +270,12 @@ func TestCommunityComments(t *testing.T) {
 	must(t, s.finishModeration())
 	must(t, s.finishModeration())
 	check("home", 0)
+	checkHome()
+	user, err = s.lookup("operator")
+	must(t, err)
+	if user.Comments() != 1 {
+		t.Fatalf("profile still counts comments in a removed discussion: %d", user.Comments())
+	}
 }
 
 func TestAnonymousPostingCommunity(t *testing.T) {

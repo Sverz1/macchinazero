@@ -357,7 +357,7 @@ via HTML alternate links. A reader may retain its own copy after removal.
 | --- | --- |
 | New Home stories | `/rss` |
 | First appearances on Home Top | `/top/rss` |
-| Recent comments across the site | `/comments/rss` |
+| Recent comments on Home stories | `/comments/rss` |
 | Community New and Top | `/s/NAME/rss` and `/s/NAME/top/rss` |
 | Community comments | `/s/NAME/comments/rss` |
 | Replies to one story | `/item/ID/rss` |
@@ -665,13 +665,14 @@ those indexes before serving requests. Each community keeps its own stories,
 pins and rankings. Following combines the latest stories from up to 32
 subscriptions. After the first subscription, Communities opens a menu with
 Macchina Zero, Following, the member’s subscriptions and a link to the
-public directory. Unlisted communities stay in the menu. Search and the
-main Comments page span all communities.
+public directory. Unlisted communities stay in the menu. Search spans all
+communities. Each Comments tab and its RSS feed stay within that community.
 
 On a community page or in one of its discussions, Top, New, Comments and
 Submit stay in that community. The masthead returns to Home. The submission
-URL carries the destination through login and anonymous posting. At startup the server
-indexes existing comments by community once, in batches of 128.
+URL carries the destination through login and anonymous posting. Stop older
+writers before upgrading. At startup the server partitions the old site-wide
+Comments index once, in batches of 128, leaving only Home comments in it.
 
 A community labelled `/name` lives at `/s/name`. That address shows the
 community, its pending proposal or an invitation to start one.

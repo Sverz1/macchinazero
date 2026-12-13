@@ -17,7 +17,7 @@ for i=1,#members,2 do
     for _,id in ipairs(ids) do
         if call('HGET',p..'i:'..id,'root') == id then
             total, stories = total+1, stories+1
-        elseif call('ZSCORE',p..'comments',id) then
+        elseif call('ZSCORE',p..feedKey('comments',call('HGET',p..'i:'..id,'sub')),id) then
             total = total+1
         end
     end
