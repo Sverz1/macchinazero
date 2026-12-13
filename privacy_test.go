@@ -36,6 +36,10 @@ func TestPublicProfile(t *testing.T) {
 	f = url.Values{"action": {"lock"}, "version": {"1"}, "name": {"alice"}}
 	refused(t, q.changeProfile(f))
 	must(t, mod.changeProfile(f))
+	locked := getPage(t, q.app, "/u/alice", 200, nil).Body.String()
+	if strings.Contains(locked, "alert(1)") || strings.Contains(locked, "example.org/studio") {
+		t.Fatal("moderated profile still exposes the bio or website")
+	}
 	_, err := s.run(profileChange, "save", "alice", "alice", "Return", "", "2")
 	refused(t, err)
 	f.Set("action", "unlock")
@@ -156,6 +160,10 @@ func TestAccountErasure(t *testing.T) {
 		t.Fatal("erased story title survived in the discussion URL")
 	}
 	html := getPage(t, q.app, root.Link(), 200, nil).Body.String()
+	head, _, _ := strings.Cut(html, "</head>")
+	if !strings.Contains(head, `name="robots" content="noindex"`) || strings.Contains(head, "og:") || strings.Contains(head, "ld+json") {
+		t.Fatal("deleted story still advertises a public preview")
+	}
 	for _, want := range []string{"Discussion of a deleted story", "this comment was deleted", "Another member", "Keep this reply"} {
 		if !strings.Contains(html, want) {
 			t.Fatal("lost thread", want)
