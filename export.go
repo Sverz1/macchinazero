@@ -8,7 +8,7 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-type accountStats struct{ Posts, Saved, Following int64 }
+type accountStats struct{ Posts, Saved, Following, SubscribedStories int64 }
 
 func (p *page) accountCounts() error {
 	for _, v := range []struct {
@@ -18,6 +18,7 @@ func (p *page) accountCounts() error {
 		{"ZCARD", "by:", &p.Counts.Posts},
 		{"ZCARD", "saved:", &p.Counts.Saved},
 		{"SCARD", "following:", &p.Counts.Following},
+		{"ZCARD", "subscriptions:", &p.Counts.SubscribedStories},
 	} {
 		n, err := redis.Int64(p.do(v.cmd, p.prefix+v.key+p.viewer()))
 		if err != nil {
@@ -40,7 +41,7 @@ type accountExport struct {
 	NewTab                                                 bool
 	Following                                              []string
 	Moderates, Founds                                      []string
-	Bookmarks, UnreadReplies                               []int64
+	Bookmarks, UnreadReplies, SubscribedStories            []int64
 	Streetcred                                             []transaction
 }
 
@@ -78,6 +79,10 @@ func (q *request) exportAccount(f url.Values) error {
 		data.StoryTitles = "external"
 	}
 	data.Bookmarks, err = redis.Int64s(q.do("ZREVRANGE", q.prefix+"saved:"+u.Name, 0, 999))
+	if err != nil {
+		return err
+	}
+	data.SubscribedStories, err = redis.Int64s(q.do("ZREVRANGE", q.prefix+"subscriptions:"+u.Name, 0, -1))
 	if err != nil {
 		return err
 	}

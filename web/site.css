@@ -148,7 +148,12 @@ footer a:hover,footer .link:hover {color:var(--active)}
 .footer-controls {grid-area:1 / 2 / span 2;justify-content:flex-end}
 .rss-links {grid-column:1;column-gap:14px}
 .rss {display:inline-flex;align-items:center;gap:5px;font:600 13px var(--mono)}
-.thread-tabs .rss {margin-left:auto}
+.view-tabs {display:contents}
+.thread-follow {display:flex;align-items:center;gap:14px;margin-left:auto}
+.thread-follow button {font-weight:600}
+.manage-stories {margin-left:auto}
+.subscription-row {display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px;border-bottom:1px solid var(--line);font-size:14px}
+.subscription-row a {overflow-wrap:anywhere;font-weight:600}
 .empty {padding:56px 24px;text-align:center;color:var(--muted)}
 .empty h1 {margin-bottom:10px}
 
@@ -501,7 +506,11 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .story .score {margin-top:-4px}
   .panel,.bar {padding:17px 14px;gap:12px}
   .bar h1 {width:100%}
-  .bar.thread-tabs {font-size:13px}
+  .bar.thread-tabs,.bar[data-replies] {font-size:13px}
+  .thread-tabs h1,.bar[data-replies] h1 {width:auto}
+  .view-tabs {display:flex;align-items:center;gap:12px;flex-wrap:wrap;order:1;flex-basis:100%}
+  [data-replies] .view-tabs {column-gap:10px}
+  .subscription-row {padding:14px}
   .lead,.thread-compose {padding:0 14px 14px}
   .thread-compose {padding-top:14px}
   .lead .story {margin:0 -14px}

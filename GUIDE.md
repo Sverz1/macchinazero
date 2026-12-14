@@ -662,14 +662,23 @@ caught up, it opens **My comments**, including unanswered signed comments.
 Each page has up to ten conversations ordered by your comment or its latest
 incoming direct reply, whichever is newer. Each shows up to three replies
 and links to the full discussion. Reactions are visible without moving a
-conversation or creating alerts. Only **All replies** includes responses
-to your stories. Unread and All replies group messages on the current page
+conversation or creating alerts. **All replies** includes responses to
+your stories and posts you subscribe to. Unread and All replies group messages on the current page
 under their original comment. A hidden or deleted parent shows only a
 placeholder. Opening the inbox in a visible tab
 acknowledges just the IDs on that page. Other views acknowledge individual
 replies after scrolling settles. With JavaScript disabled, use the button
 to mark that page as read. The browser refreshes the count on returning to
 a tab and once a minute while visible.
+
+Choose **Subscribe** beside RSS above the comments on another member’s
+post. Future top-level comments from others appear in **Subscribed**
+and **All replies**, newest first. They leave the orange envelope and
+**Unread** unchanged. Choose **Unsubscribe** on the story or go to
+**Subscribed → Manage subscriptions** to remove those responses from
+both tabs. Subscribing again starts fresh. Subscriptions are private
+and apply to the selected post only. A merge ends updates on the source
+post. Subscribe to the destination to follow its discussion.
 
 Redis orders unread replies by publication sequence. The next page starts
 before the last sequence shown, so reading a page cannot skip older replies.

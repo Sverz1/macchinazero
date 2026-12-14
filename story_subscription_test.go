@@ -1,0 +1,165 @@
+package main
+
+import (
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gomodule/redigo/redis"
+)
+
+func TestStorySubscriptions(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	key := founder(t, s, "reader")
+	founder(t, s, "author")
+	q := authorRequest(t, s, "reader", now)
+	must(t, q.login("reader", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	view := func(path string) string { return getPage(t, q.app, path, 200, session).Body.String() }
+	add := func(user string, root, parent int64, text string) *item {
+		t.Helper()
+		it := &item{Root: root, Parent: parent, content: content{Text: text}}
+		if root == 0 {
+			it.Title = text
+		}
+		_, err := s.insert(it, user, "", "", now)
+		must(t, err)
+		return it
+	}
+	story := add("author", 0, 0, "Watch this")
+	mine := add("reader", 0, 0, "My own post")
+	old := add("author", story.ID, story.ID, "Earlier comment")
+	action := func(it *item, op string) error {
+		q.w = httptest.NewRecorder()
+		return q.post("/story/subscribe", url.Values{"id": {num(it.ID)}, "action": {op}, "next": {it.Link()}})
+	}
+	const subscribed = "/replies?show=subscribed"
+	const all = "/replies?show=all"
+	if !strings.Contains(view(story.Permalink()), `value="subscribe"`) || strings.Contains(view(mine.Permalink()), "/story/subscribe") ||
+		strings.Contains(getPage(t, q.app, story.Permalink(), 200, nil).Body.String(), "/story/subscribe") {
+		t.Fatal("incorrect subscription controls")
+	}
+	refused(t, action(mine, "subscribe"))
+	refused(t, action(old, "subscribe"))
+	refused(t, action(story, "unexpected"))
+	must(t, action(story, "subscribe"))
+	if !strings.Contains(view(story.Permalink()), `value="unsubscribe"`) || !strings.Contains(view(subscribed+"&manage=1"), "Watch this") {
+		t.Fatal("missing unsubscribe control or quiet subscribed story")
+	}
+	first := add("author", story.ID, story.ID, "Another top level")
+	must(t, action(story, "subscribe")) // Double click must preserve the boundary.
+	add("author", story.ID, first.ID, "Nested response")
+	own := add("reader", story.ID, story.ID, "My comment here")
+	add("author", mine.ID, mine.ID, "Response to my story")
+	add("author", story.ID, story.ID, "Latest top level")
+	count, err := q.unreadReplies()
+	must(t, err)
+	if count != 0 {
+		t.Fatal("subscription created alerts")
+	}
+	add("author", story.ID, own.ID, "Direct response to me")
+	for _, path := range []string{subscribed, all} {
+		body := view(path)
+		if strings.Contains(body, "Earlier comment") || strings.Contains(body, "Nested response") ||
+			strings.Count(body, "Another top level") != 1 || strings.Count(body, "Latest top level") != 1 ||
+			strings.Index(body, "Latest top level") > strings.Index(body, "Another top level") {
+			t.Fatalf("wrong subscribed comments on %s", path)
+		}
+		for _, text := range []string{"Direct response to me", "Response to my story", "My comment here", `data-unread="`} {
+			if strings.Contains(body, text) != (path == all) {
+				t.Fatalf("wrong visibility of %q on %s", text, path)
+			}
+		}
+	}
+	if body := view("/replies?show=unread"); !strings.Contains(body, "Direct response to me") || strings.Contains(body, "Latest top level") {
+		t.Fatal("normal direct reply alerts changed")
+	}
+	_, err = s.run(moderate, "remove", now, "reader", first.ID, "")
+	must(t, err)
+	if strings.Contains(view(subscribed), "Another top level") {
+		t.Fatal("hidden reply still listed")
+	}
+	must(t, action(story, "unsubscribe"))
+	if body := view(all); strings.Contains(body, "Latest top level") || !strings.Contains(body, "Direct response to me") {
+		t.Fatal("unsubscribing removed the wrong replies")
+	}
+	must(t, action(story, "subscribe"))
+	if strings.Contains(view(subscribed), "Latest top level") {
+		t.Fatal("resubscribing replayed old replies")
+	}
+	q.Now += 15 * 86400
+	must(t, action(story, "unsubscribe"))
+	refused(t, action(story, "subscribe"))
+	must(t, q.decide(pinForm("pin", "top", story.ID, 0)))
+	must(t, action(story, "subscribe"))
+
+	q.w = httptest.NewRecorder()
+	must(t, q.exportAccount(url.Values{"key": {key}}))
+	if !strings.Contains(q.w.(*httptest.ResponseRecorder).Body.String(), `"SubscribedStories":[1]`) {
+		t.Fatal("account export omitted the subscribed story")
+	}
+	must(t, s.retireAccount(q.User, q.Now, ""))
+	n, err := redis.Int(s.do("EXISTS", s.prefix+"subscriptions:reader"))
+	must(t, err)
+	if n != 0 {
+		t.Fatal("retirement left private subscriptions behind")
+	}
+	refused(t, action(story, "subscribe"))
+}
+
+func TestStorySubscriptionPages(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "reader")
+	founder(t, s, "author")
+	q := authorRequest(t, s, "reader", now)
+	for i := 1; i <= 34; i++ {
+		_, err := s.insert(&item{content: content{Title: "Post " + num(int64(i))}}, "author", "", "", now)
+		must(t, err)
+		_, err = s.run(storySubscription, "subscribe", now, "reader", i)
+		must(t, err)
+	}
+	for i := int64(1); i <= 34; i++ {
+		_, err := s.insert(&item{Root: i, Parent: i, content: content{Text: "Reply " + num(i)}}, "author", "", "", now)
+		must(t, err)
+	}
+	// The first raw page is entirely our own replies.
+	for range feedSize + 1 {
+		_, err := s.insert(&item{Root: 1, Parent: 1, content: content{Text: "Mine"}}, "reader", "", "", now)
+		must(t, err)
+	}
+	_, err := s.run(moderate, "merge", now, "reader", 1, "", 2)
+	must(t, err)
+	_, err = s.run(mergeBatch, 1)
+	must(t, err)
+	_, err = s.run(moderate, "remove", now, "reader", 3, "")
+	must(t, err)
+	must(t, s.finishModeration())
+	for _, mode := range []string{"subscribed", "all"} {
+		path := "/replies?show=" + mode
+		var seen []int64
+		for path != "" {
+			p := &page{request: q, Path: "/replies"}
+			p.r = httptest.NewRequest("GET", path, nil)
+			must(t, p.replies(1, p.r.URL.Query()))
+			for _, it := range p.Items {
+				if it.Author != "author" || it.Root == 3 || (len(seen) > 0 && it.ID >= seen[len(seen)-1]) {
+					t.Fatal("wrong reply order or merged/removed response")
+				}
+				seen = append(seen, it.ID)
+			}
+			path = p.Next
+		}
+		if len(seen) != 33 {
+			t.Fatalf("%s returned %d replies", mode, len(seen))
+		}
+	}
+	n, err := redis.Int(s.do("ZCARD", s.prefix+"responses:3"))
+	must(t, err)
+	if n != 0 {
+		t.Fatal("removed story retained subscription responses")
+	}
+}

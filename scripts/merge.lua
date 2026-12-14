@@ -23,6 +23,9 @@ for _,cid in ipairs(batch) do
     if not call('HGET',c,'bodyroot') then call('HSET',c,'bodyroot',id) end
     if call('HGET',c,'parent') == id then
         call('HSET',c,'parent',target)
+        if call('ZREM',p..'responses:'..id,cid) == 1 and visible then
+            call('ZADD',p..'responses:'..target,seq,cid)
+        end
         if oldAuthor ~= newAuthor then
             call('ZREM',p..'replies:'..oldAuthor,cid)
             if visible and call('HGET',p..'u:'..newAuthor,'created') and call('HGET',c,'author') ~= newAuthor then

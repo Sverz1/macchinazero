@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/gomodule/redigo/redis"
@@ -187,47 +188,60 @@ func (p *page) following() error {
 		}
 		max = "(" + num(n)
 	}
-	ids, err := p.followingIDs(max)
+	var feeds []sequenceFeed
+	for _, sub := range p.Followed {
+		feeds = append(feeds, sequenceFeed{"new:" + sub, "-inf"})
+	}
+	ids, err := p.newestIDs(feeds, max)
 	if err != nil {
 		return err
 	}
-	p.Items, err = p.items(ids, p.viewer())
+	if len(ids) > feedSize {
+		ids = ids[:feedSize]
+		p.Next = "/following?before=" + num(ids[feedSize-1].seq)
+	}
+	p.Items, err = p.items(itemIDs(ids), p.viewer())
 	p.Items = liveItems(p.Items)
 	return err
 }
 
-// Release the pipeline connection before loading the stories.
-func (p *page) followingIDs(max string) ([]int64, error) {
-	c := p.primary.Get()
+type sequenceFeed struct{ key, min string }
+type feedEntry struct{ id, seq int64 }
+
+func itemIDs(entries []feedEntry) []int64 {
+	ids := make([]int64, len(entries))
+	for i, entry := range entries {
+		ids[i] = entry.id
+	}
+	return ids
+}
+
+// Merge only the leading rows of each stream. Limit the pipeline size
+// and retain one page plus a lookahead even for long subscription lists.
+func (s *store) newestIDs(feeds []sequenceFeed, before string) ([]feedEntry, error) {
+	c := s.primary.Get()
 	defer c.Close()
-	for _, sub := range p.Followed {
-		err := c.Send("ZREVRANGEBYSCORE", p.prefix+"new:"+sub, max, "-inf", "WITHSCORES", "LIMIT", 0, feedSize+1)
-		if err != nil {
+	var entries []feedEntry
+	for batch := range slices.Chunk(feeds, 32) {
+		for _, feed := range batch {
+			if err := c.Send("ZREVRANGEBYSCORE", s.prefix+feed.key, before, feed.min, "WITHSCORES", "LIMIT", 0, feedSize+1); err != nil {
+				return nil, err
+			}
+		}
+		if err := c.Flush(); err != nil {
 			return nil, err
 		}
-	}
-	if err := c.Flush(); err != nil {
-		return nil, err
-	}
-	type entry struct{ id, seq int64 }
-	var posts []entry
-	for range p.Followed {
-		records, err := redis.Int64s(c.Receive())
-		if err != nil {
-			return nil, err
+		for range batch {
+			records, err := redis.Int64s(c.Receive())
+			if err != nil {
+				return nil, err
+			}
+			for i := 0; i < len(records); i += 2 {
+				entries = append(entries, feedEntry{records[i], records[i+1]})
+			}
 		}
-		for i := 0; i < len(records); i += 2 {
-			posts = append(posts, entry{records[i], records[i+1]})
-		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].seq > entries[j].seq })
+		entries = entries[:min(len(entries), feedSize+1)]
 	}
-	sort.Slice(posts, func(i, j int) bool { return posts[i].seq > posts[j].seq })
-	if len(posts) > feedSize {
-		posts = posts[:feedSize]
-		p.Next = "/following?before=" + num(posts[feedSize-1].seq)
-	}
-	ids := make([]int64, len(posts))
-	for i, post := range posts {
-		ids[i] = post.id
-	}
-	return ids, nil
+	return entries, nil
 }

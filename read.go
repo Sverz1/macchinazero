@@ -56,7 +56,8 @@ type page struct {
 	Proposals                []proposal
 	Proposal                 *proposal
 	Latest, Since            int64
-	Closed                   bool
+	Closed, Subscribed       bool
+	ManageSubscriptions      bool
 	ClosedThreads            map[int64]bool
 	UnreadReplies            int
 	ShowWelcome              bool
@@ -228,6 +229,9 @@ func (q *request) read(path string) error {
 				return err
 			}
 			if pageNo > 1 && len(p.Items) == 0 {
+				if p.ManageSubscriptions {
+					return q.redirect("/replies?show=subscribed&manage=1")
+				}
 				return q.redirect("/replies?show=" + p.Mode)
 			}
 		case "/account/streetcred":
@@ -558,6 +562,13 @@ func (p *page) thread(root *item, args url.Values) error {
 	p.View, p.Title = "thread", root.Title
 	if err := p.discussion(root); err != nil {
 		return err
+	}
+	if p.User != nil && root.Author != p.viewer() {
+		_, err := redis.Int64(p.do("ZSCORE", p.prefix+"subscriptions:"+p.viewer(), root.ID))
+		if err != nil && err != redis.ErrNil {
+			return err
+		}
+		p.Subscribed = err == nil
 	}
 	key := p.prefix + "thread:" + num(root.ID)
 	var err error

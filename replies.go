@@ -7,9 +7,10 @@ import (
 )
 
 var (
-	inboxUpgrade    = script("inbox_upgrade")
-	activityUpgrade = script("activity_upgrade", "front", "inbox")
-	conversations   = script("conversations")
+	storySubscription = script("story_subscription", "front")
+	inboxUpgrade      = script("inbox_upgrade")
+	activityUpgrade   = script("activity_upgrade", "front", "inbox")
+	conversations     = script("conversations")
 )
 
 const (
@@ -21,10 +22,6 @@ const (
 // the member's conversations. Story responses are always opt-in.
 func (p *page) replies(n int64, args url.Values) error {
 	show := args.Get("show")
-	if show == "all" {
-		p.Mode = "all"
-		return p.feed("replies:"+p.viewer(), n)
-	}
 	before := "+inf"
 	if raw := args.Get("before"); raw != "" {
 		seq, err := parseID(raw)
@@ -32,6 +29,19 @@ func (p *page) replies(n int64, args url.Values) error {
 			return err
 		}
 		before = "(" + num(seq)
+	}
+	if show == "all" || show == "subscribed" {
+		p.Mode = show
+		if show == "subscribed" && args.Has("manage") {
+			p.ManageSubscriptions = true
+			ids, err := redis.Int64s(p.do("ZREVRANGE", p.prefix+"subscriptions:"+p.viewer(), (n-1)*feedSize, n*feedSize))
+			if err != nil {
+				return err
+			}
+			p.Items, err = p.items(p.paginate(ids, feedSize, n), "")
+			return err
+		}
+		return p.storyReplies(before, n)
 	}
 	if n == 1 && (show == "" || show == "unread") {
 		// Read receipts shrink the unread index. An exclusive sequence
@@ -58,6 +68,55 @@ func (p *page) replies(n int64, args url.Values) error {
 		return nil // Redirect old numbered bookmarks to the first page.
 	}
 	return p.myComments(before)
+}
+
+// A subscription starts after the last committed publication. Top-level
+// comments are disjoint from the reader's own inbox because authors
+// already receive responses to their stories and cannot subscribe again.
+func (p *page) storyReplies(before string, n int64) error {
+	subs, err := redis.Int64s(p.do("ZREVRANGE", p.prefix+"subscriptions:"+p.viewer(), 0, -1, "WITHSCORES"))
+	if err != nil {
+		return err
+	}
+	var feeds []sequenceFeed
+	if p.Mode == "all" {
+		if len(subs) == 0 && before == "+inf" {
+			return p.feed("replies:"+p.viewer(), n)
+		}
+		feeds = append(feeds, sequenceFeed{"replies:" + p.viewer(), "-inf"})
+	}
+	if n > 1 {
+		return nil // Merged feeds use sequence cursors instead of page numbers.
+	}
+	for i := 0; i < len(subs); i += 2 {
+		feeds = append(feeds, sequenceFeed{"responses:" + num(subs[i]), "(" + num(subs[i+1])})
+	}
+	// Refill after skipping self-replies and unavailable stories so they
+	// can't make an empty page or hide earlier replies behind a gap.
+	for len(feeds) > 0 && len(p.Items) <= feedSize {
+		entries, err := p.newestIDs(feeds, before)
+		if err != nil {
+			return err
+		}
+		items, err := p.items(itemIDs(entries), p.viewer())
+		if err != nil {
+			return err
+		}
+		for _, it := range items {
+			if it.Status == "live" && it.Author != p.viewer() {
+				p.Items = append(p.Items, it)
+			}
+		}
+		if len(entries) <= feedSize {
+			break
+		}
+		before = "(" + num(entries[len(entries)-1].seq)
+	}
+	if len(p.Items) > feedSize {
+		p.Items = p.Items[:feedSize]
+		p.Next = "/replies?show=" + p.Mode + "&before=" + num(p.Items[feedSize-1].Seq)
+	}
+	return p.sources(false)
 }
 
 // Fetch the bounded set of parents and replies through the normal item

@@ -7,12 +7,24 @@
 </section>
 <div id="comments" class="bar thread-tabs" data-thread="{{.Story.ID}}" data-latest="{{.Latest}}" data-since="{{.Since}}">
   <h1>{{.Story.Count}} {{if eq .Story.Count 1}}comment{{else}}comments{{end}}</h1>
-  <a href="{{.Path}}#comments" {{if not .Mode}}aria-current="page"{{end}}>Thread</a>
-  <a href="{{.Path}}?show=new#comments" {{if and .Mode (not .Since)}}aria-current="page"{{end}}>Newest</a>
-  <a data-since-link {{if .Since}}aria-current="page"{{else}}hidden{{end}} href="{{.Path}}?show=new&amp;since={{.Since}}#comments">Since last visit</a>
-  <button type="button" class="link" data-jump hidden>Next new ↓</button>
-  <button type="button" class="link" data-open-all hidden>Open all threads</button>
-  <a class="rss" href="{{.Story.Link}}/rss" title="Follow replies to this story">{{template "rss-icon"}} RSS</a>
+  <div class="view-tabs">
+    <a href="{{.Path}}#comments" {{if not .Mode}}aria-current="page"{{end}}>Thread</a>
+    <a href="{{.Path}}?show=new#comments" {{if and .Mode (not .Since)}}aria-current="page"{{end}}>Newest</a>
+    <a data-since-link {{if .Since}}aria-current="page"{{else}}hidden{{end}} href="{{.Path}}?show=new&amp;since={{.Since}}#comments">Since last visit</a>
+    <button type="button" class="link" data-jump hidden>Next new ↓</button>
+    <button type="button" class="link" data-open-all hidden>Open all threads</button>
+  </div>
+  <div class="thread-follow">
+    {{if and .User (ne .User.Name .Story.Author) (or .Subscribed (not .Closed))}}
+      <form method="post" action="/story/subscribe">
+        {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">
+        <input type="hidden" name="next" value="{{.Return}}">
+        {{if .Subscribed}}<button class="link" name="action" value="unsubscribe" title="Stop receiving replies to this post">Unsubscribe</button>
+        {{else}}<button class="link" name="action" value="subscribe" title="Receive new top-level comments in All replies and Subscribed">Subscribe</button>{{end}}
+      </form>
+    {{end}}
+    <a class="rss" href="{{.Story.Link}}/rss" title="Follow replies to this story">{{template "rss-icon"}} RSS</a>
+  </div>
 </div>
 <div class="thread-compose">
   {{if .Closed}}<p>This discussion is closed.</p>

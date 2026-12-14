@@ -22,6 +22,7 @@ local function removeReply(p,sub,parent,id)
         redis.call('ZREM',p..'activity:'..author,id)
     end
     if not parent then return end
+    redis.call('ZREM',p..'responses:'..parent,id)
     local recipient = redis.call('HGET',p..'i:'..parent,'author')
     if not recipient then return end
     redis.call('ZREM',p..'replies:'..recipient,id)

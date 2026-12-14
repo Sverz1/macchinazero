@@ -28,6 +28,8 @@ local function publish(root, parent, sub, author)
     else
         call('HINCRBY', p..'i:'..root, 'count', 1)
         index('thread:'..root, seq)
+        -- One stream per story, independent of how many readers follow it.
+        if parent == root then index('responses:'..root,seq) end
         index(feedKey('comments',sub),seq)
         local recipient = get(p..'i:'..parent, 'author')
         local direct

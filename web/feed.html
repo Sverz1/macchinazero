@@ -16,9 +16,16 @@
 {{else if eq .Path "/replies"}}
   <div class="bar" data-replies>
     <h1>Replies</h1>
-    <a href="/replies?show=unread" {{if eq .Mode "unread"}}aria-current="page"{{end}}>Unread</a>
-    <a href="/replies?show=comments" {{if eq .Mode "comments"}}aria-current="page"{{end}}>My comments</a>
-    <a href="/replies?show=all" {{if eq .Mode "all"}}aria-current="page"{{end}}>All replies</a>
+    <div class="view-tabs">
+      <a href="/replies?show=unread" {{if eq .Mode "unread"}}aria-current="page"{{end}}>Unread</a>
+      <a href="/replies?show=comments" {{if eq .Mode "comments"}}aria-current="page"{{end}}>My comments</a>
+      <a href="/replies?show=subscribed" {{if eq .Mode "subscribed"}}aria-current="page"{{end}}>Subscribed</a>
+      <a href="/replies?show=all" {{if eq .Mode "all"}}aria-current="page"{{end}}>All replies</a>
+    </div>
+    {{if eq .Mode "subscribed"}}
+      {{if .ManageSubscriptions}}<a class="manage-stories" href="/replies?show=subscribed">Back to replies</a>
+      {{else}}<a class="manage-stories" href="/replies?show=subscribed&amp;manage=1">Manage subscriptions</a>{{end}}
+    {{end}}
   </div>
 {{else if .Profile}}
   <div class="bar profile">
@@ -61,7 +68,16 @@
   </form>
 {{end}}{{end}}
 {{range .Items}}
-  {{if .Story}}{{template "story" (row $ .)}}
+  {{if $.ManageSubscriptions}}
+    <form method="post" action="/story/subscribe" class="subscription-row">
+      {{template "csrf" $}}<input type="hidden" name="id" value="{{.ID}}">
+      <input type="hidden" name="next" value="{{$.Return}}">
+      {{if eq .Status "live"}}<a href="{{.Permalink}}">{{.Title}}</a>
+      {{else if .Into}}<a href="{{.Link}}">Merged story #{{.ID}}</a>
+      {{else}}<span>Unavailable story #{{.ID}}</span>{{end}}
+      <button class="link" name="action" value="unsubscribe">Unsubscribe</button>
+    </form>
+  {{else if .Story}}{{template "story" (row $ .)}}
     {{if eq $.PinID .ID}}{{template "fresh" $}}{{end}}
   {{else}}{{(row $ .).CommentHTML}}{{end}}
 {{else}}
@@ -72,7 +88,9 @@
     {{else if eq .Path "/saved"}}No bookmarks yet. Use the bookmark beside a story or comment to save it here.
     {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See my comments</a>
     {{else if and (eq .Path "/replies") (eq .Mode "comments")}}You haven’t commented yet. <a href="/replies?show=all">See replies to your stories</a>
-    {{else if eq .Path "/replies"}}Replies to your stories and comments will appear here.
+    {{else if .ManageSubscriptions}}You’re not subscribed to any posts. Choose <strong>Subscribe</strong> above a post’s comments.
+    {{else if and (eq .Path "/replies") (eq .Mode "subscribed")}}New top-level comments on posts you subscribe to will appear here.
+    {{else if eq .Path "/replies"}}Replies to your stories, comments and subscribed posts will appear here.
     {{else if eq .Path "/review"}}No items to check.
     {{else if eq .Path "/activity"}}You haven’t posted yet.
     {{else if or .Profile (eq .Path "/comments")}}Nothing here yet.

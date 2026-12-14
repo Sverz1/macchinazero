@@ -272,6 +272,15 @@ func (q *request) post(path string, f url.Values) error {
 		return q.transfer(f)
 	case "/community/description":
 		return q.changeDescription(f)
+	case "/story/subscribe":
+		id, err := parseID(f.Get("id"))
+		if err != nil {
+			return err
+		}
+		if _, err := q.run(storySubscription, f.Get("action"), q.Now, name, id); err != nil {
+			return err
+		}
+		return q.redirect(localPath(f.Get("next")))
 	case "/subscribe":
 		sub, op := f.Get("sub"), f.Get("action")
 		if !communityName.MatchString(sub) || (op != "subscribe" && op != "unsubscribe") {
