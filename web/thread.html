@@ -41,7 +41,10 @@
 
 {{define "composer-fields"}}<textarea name="text" aria-label="Comment" rows="3" maxlength="4000" required {{if lt .User.Balance 1}}disabled{{end}} placeholder="Add to the discussion…"></textarea>
   <small data-locked {{if ge .User.Balance 1}}hidden{{end}}>You need 1 streetcred to comment. {{if .DailyLimitReached}}You can earn more after midnight UTC.{{else}}Keep reading to earn it.{{end}}</small>
-  <small data-hint {{if lt .User.Balance 1}}hidden{{end}}>{{template "comment-help"}}</small>
+  <details data-hint {{if lt .User.Balance 1}}hidden{{end}}>
+    <summary>Formatting help</summary>
+    <small>{{template "comment-help"}}</small>
+  </details>
   <div class="inline post-options">
     <button name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Comment for 1</span> {{template "coin"}}</button>
     {{template "post-anonymously" .}}

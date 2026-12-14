@@ -404,8 +404,9 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .composer summary {position:relative;padding:5px 0;list-style:none}
 /* Reserve the reply price's width so the row doesn't wrap when the label changes. */
 .composer summary .close-reply {display:none;position:absolute;left:0}
-.composer[open] summary>:not(.close-reply) {visibility:hidden}
-.composer[open] summary .close-reply {display:block}
+.composer[open]>summary>:not(.close-reply) {visibility:hidden}
+.composer[open]>summary .close-reply {display:block}
+.composer [data-hint] small {display:block}
 .stack .post-options {gap:10px 14px;margin:0}
 .post-options button {min-height:42px}
 .post-options button:disabled {cursor:not-allowed}
