@@ -334,13 +334,12 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .comment-row .score {align-self:start;grid-row:1/3;grid-template-rows:26px 14px 26px;margin-top:-3px}
 /* Only the byline wraps. Keep the branch control on the first line. */
 .comment-heading {display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}
-.comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px}
+.comment .meta {flex:1;min-width:0;margin:0;min-height:28px;gap:2px 12px;font-size:12px}
 .comment-links {display:flex;align-items:center;gap:inherit;flex-wrap:wrap}
 .comment .meta .parent-link {display:flex;align-items:center;gap:3px;color:var(--active);font-weight:500;overflow-wrap:anywhere}
 .parent-link .icon {width:1em;height:1em}
 .comment .author {font-weight:650;color:var(--ink);overflow-wrap:anywhere}
 .comment .mod-badge {white-space:nowrap}
-.comment .meta a:not(.author) {font-size:12px}
 .source {display:block;font-size:13px;margin:0 0 8px var(--vote-column);overflow-wrap:anywhere}
 .body {max-width:76ch;white-space:pre-wrap;overflow-wrap:anywhere;font:16px/1.55 system-ui,sans-serif}
 .body ul,.body ol {margin:0}
