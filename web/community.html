@@ -63,11 +63,42 @@
         {{with .Description}}<span>{{.}}</span>{{end}}
         <strong>[info]</strong>
       </summary>
-      <div>
-        <p>Opened {{date .Opened}} · {{if .User.FounderOf .Sub}}<a href="/founders?sub={{.Sub}}">Manage founders</a> · {{end}}<a href="/moderators?sub={{.Sub}}">Admins</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
-        <p>Founders {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if eq $name $.Creator}}(creator){{end}} {{end}}</p>
-        {{if .Originals}}<p>Original creator and backers · {{range $i, $name := .Originals}}{{if $i}} · {{end}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a href="/u/{{$name}}">{{$name}}</a>{{end}}{{if not $i}} (creator){{end}}{{end}}</p>{{end}}
-        <p><span class="rss">{{template "rss-icon"}} RSS</span> · <a href="/s/{{.Sub}}/rss">New</a> · <a href="/s/{{.Sub}}/top/rss">Top</a> · <a href="/s/{{.Sub}}/comments/rss">Comments</a></p>
+      <div class="sub-details">
+        <div class="sub-info-row">
+          <strong>Founders</strong>
+          <span>Opened {{date .Opened}}</span>
+        </div>
+        <ul class="sub-founders">
+          {{range $i, $name := .Founders}}
+            <li>
+              {{if eq $name "[deleted]"}}[deleted]{{else}}
+                <a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>
+              {{end}}
+              {{if eq $name $.Creator}}<small>[creator]</small>{{end}}
+            </li>
+          {{else}}<li>No current founders</li>{{end}}
+        </ul>
+        {{if .Originals}}
+          <div class="sub-originals">
+            <strong>Original creator and backers</strong>
+            {{range $i, $name := .Originals}}
+              <span>{{if eq $name "[deleted]"}}[deleted]{{else}}<a href="/u/{{$name}}">{{$name}}</a>{{end}}{{if not $i}} <small>[creator]</small>{{end}}</span>
+            {{end}}
+          </div>
+        {{end}}
+        <div class="sub-info-row">
+          <div class="sub-links">
+            {{if .User.FounderOf .Sub}}<a href="/founders?sub={{.Sub}}">Manage founders</a>{{end}}
+            <a href="/moderators?sub={{.Sub}}">Admins</a>
+            <a href="/modlog?sub={{.Sub}}">Moderation log</a>
+          </div>
+          <div class="sub-links">
+            <span class="rss">{{template "rss-icon"}} RSS</span>
+            <a href="/s/{{.Sub}}/rss">New</a>
+            <a href="/s/{{.Sub}}/top/rss">Top</a>
+            <a href="/s/{{.Sub}}/comments/rss">Comments</a>
+          </div>
+        </div>
         {{if .User.CanModerate .Sub}}
           <form class="description-editor" method="post" action="/community/description">
             {{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
