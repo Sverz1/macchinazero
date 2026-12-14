@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http"
 	"net/url"
 	"strings"
 )
@@ -60,7 +61,7 @@ func (p *page) authorForm(path, rawID string) error {
 
 func (q *request) afterEdit(it *item) error {
 	if it.Story() {
-		return q.redirect(it.Permalink())
+		return q.storySaved(it, http.StatusNoContent)
 	}
 	return q.redirect("/edit?id=" + num(it.ID) + "&saved=" + num(it.Version))
 }

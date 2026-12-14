@@ -6,7 +6,7 @@
   </div>
   <div class="writer-bar expanded">
     <img src="/static/computer.svg" width="30" height="27" alt="">
-    <span>Writing in <b>{{scope .Sub}}</b></span>
+    <span>{{if eq .View "edit"}}Editing in{{else}}Writing in{{end}} <b>{{scope .CurrentSub}}</b></span>
     <button type="button" class="link" id="leave-writer">Compact view ↙</button>
   </div>
 {{end}}
@@ -19,7 +19,11 @@
       <button type="button" class="link" id="draft-options">Draft options ▾</button>
     </div>
     <small data-review-count></small>
-    <button type="button" class="expanded" id="review-story">Review post · <span data-review-price></span> {{template "coin"}}<span data-review-extra hidden></span></button>
+    {{if eq .View "edit"}}
+      <button type="button" class="expanded" id="review-story">Review changes{{template "edit-charge" .StoryForm}}</button>
+    {{else}}
+      <button type="button" class="expanded" id="review-story">Review post · <span data-review-price></span> {{template "coin"}}<span data-review-extra hidden></span></button>
+    {{end}}
   </div>
 {{end}}
 
@@ -34,13 +38,13 @@
   <form method="dialog" class="inline"><button>Close</button></form>
 </dialog>
 <dialog class="panel" id="draft-menu" aria-labelledby="draft-title">
-  <h2 id="draft-title">Draft in {{scope .Sub}}</h2>
-  <p>This browser can keep one draft per community for 30 days. Anyone using this browser may be able to read it, even if you plan to post anonymously. Logging out removes drafts on this device.</p>
+  <h2 id="draft-title">Draft in {{scope .CurrentSub}}</h2>
+  <p>{{if eq .View "edit"}}Edits are saved separately for this story. You can reopen the editor for 24 hours after posting.{{else}}This browser can keep one new draft per community for 30 days.{{end}} Anyone using this browser may be able to read it. Logging out removes drafts on this device.</p>
   <p>Turning off autosave removes this copy and keeps the editor open. Download a copy before leaving or clearing browser data.</p>
   <form method="dialog" class="inline">
     <button value="download">Download Markdown</button>
     <button value="autosave" class="secondary">Disable autosave</button>
-    <button value="discard" class="danger">Discard draft</button>
+    <button value="discard" class="danger">{{if eq .View "edit"}}Discard changes{{else}}Discard draft{{end}}</button>
     <button value="cancel">Close</button>
   </form>
 </dialog>

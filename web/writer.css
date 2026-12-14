@@ -30,6 +30,8 @@
 #writing .writer-bar button.link {color:#e4e0fa;margin-left:auto;font:14px system-ui;flex:none}
 .writing .story-title,.writing .story-url,.writing .story-fields,.writing .story-meter {padding-inline:var(--side)}
 .writing .story-title input {font-size:19px;font-weight:630;letter-spacing:-.02em}
+.writing .edit-note {display:none}
+.writing small.story-url {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .writing .story-fields {flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;min-height:12em}
 .writing .story-entry,.writing .story-preview {min-height:0;display:flex;flex-direction:column}
 .writing .story-tools {min-height:25px;margin-bottom:8px}
@@ -92,5 +94,5 @@
   #writing[data-view=review] .post-options {gap:10px}
 }
 @media(max-width:365px) {
-  #writing #review-story [data-review-extra] {display:block;border:0;margin:3px 0 0;padding:0}
+  #writing #review-story :is([data-review-extra],[data-extension]) {display:block;border:0;margin:3px 0 0;padding:0}
 }

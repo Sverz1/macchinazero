@@ -186,16 +186,17 @@ func TestWritingModeReceipt(t *testing.T) {
 		}
 	}
 	f := url.Values{"title": {"New text story"}, "text": {strings.Repeat("x", 5001)}, "byline": {"named"}, "price": {"4"}}
+	path := "/submit"
 	send := func(code int) *httptest.ResponseRecorder {
 		t.Helper()
-		r := httptest.NewRequest("POST", q.origin+"/submit", strings.NewReader(f.Encode()))
+		r := httptest.NewRequest("POST", q.origin+path, strings.NewReader(f.Encode()))
 		r.AddCookie(cookie)
 		r.Header.Set("Origin", q.origin)
 		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		r.Header.Set("X-Fragment", "story")
 		w := httptest.NewRecorder()
 		q.app.ServeHTTP(w, r)
-		if w.Code != code || (code != 201 && w.Header().Get("Location") != "") {
+		if w.Code != code || (code >= 400 && w.Header().Get("Location") != "") {
 			t.Fatalf("got %d, want %d", w.Code, code)
 		}
 		return w
@@ -212,4 +213,29 @@ func TestWritingModeReceipt(t *testing.T) {
 		t.Fatal("acknowledge a successful insert with only its permalink")
 	}
 	balance(t, s, "writer", 4090)
+
+	path = "/edit"
+	p.Sub, p.View, p.Target = "", "edit", &item{ID: 1}
+	editSlot := p.DraftKey()
+	p.Target.ID++
+	if editSlot == slot || editSlot == p.DraftKey() {
+		t.Fatal("an edit must have its own draft per story")
+	}
+	doc := getPage(t, q.app, "/edit?id=1", 200, cookie).Body.String()
+	if !strings.Contains(doc, `data-draft-key="`+editSlot+`"`) || !strings.Contains(doc, "Review changes") ||
+		!strings.Contains(doc, "Expand editor") || strings.Contains(doc, `name="byline"`) {
+		t.Fatal("edits need the full editor and must preserve the byline")
+	}
+	f = url.Values{"csrf": {f.Get("csrf")}, "id": {"1"}, "version": {"0"}, "title": {"Updated story"},
+		"text": {strings.Repeat("x", 20001)}, "price": {"0"}}
+	if w := send(400); !strings.Contains(w.Body.String(), "2 extra streetcred") {
+		t.Fatal("confirm the extra charge before saving")
+	}
+	f.Set("price", "2")
+	if w := send(204); w.Header().Get("Location") != "/item/1/updated_story" || w.Body.Len() != 0 {
+		t.Fatal("acknowledge a successful edit with only its permalink")
+	}
+	f.Set("title", "An older draft")
+	send(400)
+	balance(t, s, "writer", 4088)
 }

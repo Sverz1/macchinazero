@@ -80,12 +80,31 @@ func (s *store) loadArticle(it *item) error {
 }
 
 func (q *request) storyRequest() bool {
-	return q.r.Method == "POST" && q.r.URL.Path == "/submit" && q.r.Header.Get("X-Fragment") == "story"
+	path := q.r.URL.Path
+	return q.r.Method == "POST" && (path == "/submit" || path == "/edit") && q.r.Header.Get("X-Fragment") == "story"
 }
 
-// Scope local drafts to this account and community, independently of session
-// renewal. No draft identifier or content is sent back while writing.
+// The expanded editor clears a draft only after the server confirms the
+// write. A normal form submission still redirects to the discussion.
+func (q *request) storySaved(it *item, status int) error {
+	if !q.storyRequest() {
+		return q.redirect(it.Permalink())
+	}
+	q.w.Header().Set("Location", it.Permalink())
+	q.w.WriteHeader(status)
+	return nil
+}
+
+func (p *page) WritingMode() bool {
+	return p.User != nil && (p.View == "edit" || (p.View == "submit" && p.Path == "/submit"))
+}
+
+// Scope new drafts to a community and edits to a story. Both belong to
+// the account independently of session renewal.
 func (p *page) DraftKey() string {
+	if p.View == "edit" {
+		return p.sign("edit-draft", p.User.Name, num(p.User.Serial)+"."+num(p.Target.ID))
+	}
 	return p.sign("draft", p.User.Name, num(p.User.Serial)+"."+p.Sub)
 }
 
@@ -97,7 +116,7 @@ type storyForm struct {
 }
 
 func (p *page) StoryForm() storyForm {
-	f := storyForm{Tiers: storyTiers[:], Writer: p.Path == "/submit" && p.User != nil}
+	f := storyForm{Tiers: storyTiers[:], Writer: p.WritingMode()}
 	if p.Target != nil {
 		f.content = p.Target.content
 		f.Paid = max(baseStoryPrice, p.Target.storyPaid)

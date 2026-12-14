@@ -1,17 +1,22 @@
-// Only the expanded Submit form opts into draft storage. A quick link in
-// the compact form must never overwrite or clear a half-written article.
+// Only the expanded editor opts into draft storage. A quick submission
+// in the compact form must never overwrite a half-written article.
 const byID = id => document.getElementById(id);
 
 function drafts(form, open, close) {
   const {title, url, text} = form.elements;
+  const version = form.elements.version?.value;
+  const editing = version !== undefined;
   const key = 'mz:draft:' + form.dataset.draftKey;
   const bar = form.querySelector('.draft-bar');
   const status = byID('draft-status');
   const offer = byID('draft-offer');
   const menu = byID('draft-menu');
   const toggle = menu.querySelector('[value=autosave]');
-  const fields = () => ({title:title.value, url:url.value, text:text.value});
-  const empty = () => !title.value && !url.value && !text.value;
+  const fields = () => ({title:title.value, url:url.value, text:text.value, version});
+  // Opening a published story alone should never save a copy locally.
+  const empty = () => editing
+    ? title.value === title.defaultValue && text.value === text.defaultValue
+    : !title.value && !url.value && !text.value;
   let active = false, autosave = true, dirty = false, last = null, timer;
   let logout;
   try { logout = localStorage.getItem('mz:logged-out'); } catch {}
@@ -86,7 +91,10 @@ function drafts(form, open, close) {
       const draft = read();
       offer.hidden = !draft;
       if (draft) {
-        offer.querySelector('small').textContent = (draft.title || 'Untitled') + ' · ' + new Date(draft.time).toLocaleString();
+        const stale = editing && draft.version !== version;
+        offer.querySelector('small').textContent = stale ? 'The published story has changed since this draft.' :
+          (draft.title || 'Untitled') + ' · ' + new Date(draft.time).toLocaleString();
+        byID('resume-draft').textContent = stale ? 'Download draft' : 'Resume';
       }
     } catch { offer.hidden = true; }
   }
@@ -99,7 +107,7 @@ function drafts(form, open, close) {
     if (resume) {
       last = resume.raw;
       title.value = resume.title;
-      url.value = resume.url;
+      if (!editing) url.value = resume.url;
       text.value = resume.text;
       saved(resume.time);
       form.dispatchEvent(new Event('balance'));
@@ -113,10 +121,12 @@ function drafts(form, open, close) {
   }
 
   byID('resume-draft').onclick = () => {
-    if (!empty() && !confirm('Replace the current form with the saved draft?')) return;
     let draft;
     try { draft = read(); } catch {}
     if (!draft) return showOffer();
+    // Never submit an old draft under a newer version number.
+    if (editing && draft.version !== version) return download(draft);
+    if (!empty() && !confirm('Replace the current form with the saved draft?')) return;
     start(draft);
     open();
   };
@@ -128,8 +138,8 @@ function drafts(form, open, close) {
     } catch { offer.querySelector('small').textContent = 'Could not remove the draft.'; }
   };
 
-  function download() {
-    const source = [title.value && '# ' + title.value, url.value, text.value].filter(Boolean).join('\n\n');
+  function download(draft = fields()) {
+    const source = [draft.title && '# ' + draft.title, draft.url, draft.text].filter(Boolean).join('\n\n');
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([source], {type:'text/markdown;charset=utf-8'}));
     link.download = 'macchinazero.md';
@@ -168,11 +178,12 @@ function drafts(form, open, close) {
         }
         break;
       case 'discard':
-        if (!confirm('Discard this draft and clear the form?')) return;
+        if (!confirm(editing ? 'Discard these changes and restore the original story?' : 'Discard this draft and clear the form?')) return;
         remove();
         active = dirty = false;
         autosave = bar.hidden = true;
-        title.value = url.value = text.value = '';
+        if (editing) form.reset();
+        else title.value = url.value = text.value = '';
         form.dispatchEvent(new Event('balance'));
         close();
         showOffer();
@@ -220,6 +231,7 @@ function drafts(form, open, close) {
 // views never replaces the textarea or the server-supplied community.
 export function setup(form, storyPreview) {
   const {title, url, text} = form.elements;
+  const editing = !!form.elements.version;
   const expand = byID('expand');
   const leave = byID('leave-writer');
   const review = byID('review-story');
@@ -268,8 +280,10 @@ export function setup(form, storyPreview) {
     form.classList.toggle('has-url',!!url.value);
     const reviewMode = mode === 'review';
     leave.textContent = mode === 'write' ? 'Compact view ↙' : 'Back to writing';
-    form.querySelector('.compact-label').hidden = reviewMode;
-    form.querySelector('.review-label').hidden = !reviewMode;
+    if (!editing) {
+      form.querySelector('.compact-label').hidden = reviewMode;
+      form.querySelector('.review-label').hidden = !reviewMode;
+    }
     if (mode === 'write') {
       const field = title.value ? text : title;
       field.focus({preventScroll:true});
@@ -293,8 +307,10 @@ export function setup(form, storyPreview) {
     if (form.dataset.view === 'write') offset = text.scrollTop;
     delete form.dataset.view;
     document.documentElement.classList.remove('writing');
-    form.querySelector('.compact-label').hidden = false;
-    form.querySelector('.review-label').hidden = true;
+    if (!editing) {
+      form.querySelector('.compact-label').hidden = false;
+      form.querySelector('.review-label').hidden = true;
+    }
     error.hidden = true;
     text.scrollTop = offset;
     expand.focus();
@@ -337,25 +353,25 @@ export function setup(form, storyPreview) {
     frame = requestAnimationFrame(update);
   });
 
-  // Preserve the draft (and its exact byline choice on the request) on any
-  // error. The server acknowledges the insert before we clear local storage.
+  // Only clear the matching draft once the server confirms the write.
   form.addEventListener('submit',async event => {
     if (!draft.active) return;
     event.preventDefault();
     if (sending) return;
     if (form.dataset.view && form.dataset.view !== 'review') return showReview();
     const button = event.submitter;
-    if (!button || button.name !== 'byline' || button.disabled) return;
+    if (!button || button.disabled || (editing ? !button.hasAttribute('data-story-button') : button.name !== 'byline')) return;
     const body = new URLSearchParams(new FormData(form));
-    body.set('byline',button.value);
+    if (!editing) body.set('byline',button.value);
     draft.save();
     sending = form.inert = true;
     error.hidden = true;
-    const unknown = 'Could not confirm publication. Check New before trying again.';
+    const unknown = editing ? 'Could not confirm the save. Check the story before trying again.' :
+      'Could not confirm publication. Check New before trying again.';
     try {
       const result = await fetch(form.action,{method:'POST',body,headers:{'X-Fragment':'story'},redirect:'error'});
       const path = result.headers.get('Location');
-      if (result.status === 201 && path?.startsWith('/item/')) {
+      if (result.status === (editing ? 204 : 201) && path?.startsWith('/item/')) {
         try { draft.published(); }
         catch { alert('Published. Clear site data to remove the draft on this device.'); }
         location.replace(path);

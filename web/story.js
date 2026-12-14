@@ -49,12 +49,12 @@
     if (named) {
       form.elements.price.value = charge;
       named.disabled = over || short;
+      if (review) review.disabled = over;
       for (const price of form.querySelectorAll('[data-charge],[data-review-price]')) price.textContent = charge;
       if (paid) {
-        named.querySelector('[data-extension]').hidden = !charge;
+        for (const extra of form.querySelectorAll('[data-extension]')) extra.hidden = !charge;
       } else {
         const increase = tier.price - tiers[0].price;
-        if (review) review.disabled = over;
         for (const extra of form.querySelectorAll('[data-extra],[data-review-extra]')) {
           extra.hidden = !increase;
           extra.textContent = 'Includes ' + increase + ' for length';

@@ -132,25 +132,39 @@
 {{end}}
 {{define "account-name"}}<a class="author" href="/u/{{.User.Name}}">{{avatar .User.Name .User.Avatar}} <span>{{.User.Name}}</span></a>{{end}}
 
-{{define "submit"}}
+{{define "story-form"}}
+{{$editing := eq .View "edit"}}
 {{if eq .Path "/submit"}}
   <p>Share a link or leave the URL empty to write a story. Check for <a href="/search">earlier submissions</a> first.</p>
-{{else}}
+{{else if eq .Path "/anonymous"}}
   <p>This page accepts previously purchased passes. A pass works once within 30 calendar days of purchase. You won’t be charged again.</p>
   <p>To comment instead, use <code>/anonymous/comment?parent=ID</code> with the story or comment number. For new anonymous posts, use the regular posting form.</p>
 {{end}}
 {{$form := .StoryForm}}
 {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
-<form method="post" action="{{.ScopedURL .Path}}" class="stack story-form"{{if $form.Writer}} id="writing" data-draft-key="{{.DraftKey}}" autocomplete="off"{{end}}>
+<form method="post" action="{{if $editing}}/edit{{else}}{{.ScopedURL .Path}}{{end}}" class="stack story-form"{{if $form.Writer}} id="writing" data-draft-key="{{.DraftKey}}" autocomplete="off"{{end}}>
   {{if $form.Writer}}{{template "writer-head" .}}{{end}}
   {{template "csrf" .}}
   {{if eq .Path "/anonymous"}}{{template "pass-field"}}{{end}}
   <label class="story-title">Title<input name="title" maxlength="140" required value="{{$form.Title}}"></label>
-  <label class="story-url">URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048" value="{{$form.URL}}"></label>
-  {{template "story-text" $form}}
-  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>
+  {{if $editing}}
+    <input type="hidden" name="id" value="{{.Target.ID}}">
+    <input type="hidden" name="version" value="{{.Target.Version}}">
+    <input type="hidden" name="url" disabled value="{{.Target.URL}}">
+    {{with .Target.URL}}<small class="story-url">{{.}}</small>{{end}}
   {{else}}
-  {{template "writer-foot" .}}
+    <label class="story-url">URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048" value="{{$form.URL}}"></label>
+  {{end}}
+  {{template "story-text" $form}}
+  {{if $form.Writer}}{{template "writer-foot" .}}{{end}}
+  {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>
+  {{else if $editing}}
+    <small class="edit-note">{{if .PinID}}This story will stay pinned after you save. {{end}}You can edit for 24 hours after posting. Changes are marked as edited.</small>
+    <div class="inline post-options">
+      <button data-story-button>Save changes{{template "edit-charge" $form}}</button>
+      <a href="{{.Target.Permalink}}">Cancel</a>
+    </div>
+  {{else}}
   <div class="inline post-options">
     <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}><span class="compact-label">Post to {{scope .Sub}}</span><span class="review-label" hidden>Post as {{.User.Name}}</span> for <span data-charge>{{$form.Charge}}</span> {{template "coin"}}<span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
     {{template "post-anonymously" .}}
@@ -159,6 +173,8 @@
 </form>
 {{if $form.Writer}}{{template "writer-dialogs" .}}{{end}}
 {{end}}
+
+{{define "edit-charge"}}<span data-extension {{if not .Charge}}hidden{{end}}> +<span data-charge>{{.Charge}}</span> {{template "coin"}} for length</span>{{end}}
 
 {{define "story-text"}}
   <div class="story-fields">
@@ -317,8 +333,8 @@
     <p>Local moderators handle reports and stories only in their own communities. Site founders oversee all communities, appoint Home moderators directly and can remove a moderator from any community.</p>
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
     <h2 id="writing-stories">Writing a story</h2>
-    <p>On <a href="/submit">Submit</a>, choose <strong>Expand editor</strong> to write with a live preview. On a phone, switch between Write and Preview. Review post shows the full story. Check the community, price and byline before you publish.</p>
-    <p>Writing mode saves one draft per community in this browser for 30 days. Return to Submit in the same community to resume it. You can still post a quick link in the compact form. Under <strong>Draft options</strong> you can download Markdown, disable autosave or discard the draft.</p>
+    <p>On <a href="/submit">Submit</a> or Edit story, choose <strong>Expand editor</strong> for a live preview that scrolls with your text. On a phone, switch between Write and Preview. Review the full story and any extra charge before publishing or saving changes.</p>
+    <p>Writing mode keeps one new draft per community in this browser for 30 days. Return to Submit in the same community to resume it. Edits to published stories are saved separately. Reopen Edit story within 24 hours of posting to resume an edit. Under <strong>Draft options</strong> you can download Markdown, disable autosave or discard the draft.</p>
     <p>Anyone with access to this browser may be able to read a local draft, even if you intend to post anonymously. Turning autosave off removes the saved copy. Logging out clears drafts on this device. Download a copy before switching devices.</p>
     <h2 id="formatting">Formatting stories and comments</h2>
     <p>Use <em>*italics*</em> or <em>_italics_</em>, <strong>**bold**</strong> or <strong><em>***both***</em></strong>. Write <code>[label](https://example.com)</code> for a link. Start a line with <code>&gt;</code> to quote.</p>
@@ -398,33 +414,19 @@
 </form>
 {{end}}
 
-{{define "author-form"}}
-  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
-  <form method="post" action="{{.Path}}" class="stack{{if eq .View "edit"}} story-form{{end}}">
-    {{template "csrf" .}}<input type="hidden" name="id" value="{{.Target.ID}}">
-    <input type="hidden" name="version" value="{{.Target.Version}}">
-    {{if eq .View "edit"}}
-      {{$form := .StoryForm}}
-      <label>Title<input name="title" value="{{$form.Title}}" maxlength="140" required></label>
-      {{if .Target.URL}}<small>{{.Target.URL}}</small>{{end}}
-      {{template "story-text" $form}}
-      {{if .PinID}}<small>This story will stay pinned after you save.</small>{{end}}
-      <small>You can edit for 24 hours after posting. Changes are marked as edited.</small>
-      <div class="inline post-options">
-        <button data-story-button>Save changes<span data-extension {{if not $form.Charge}}hidden{{end}}> · +<span data-charge>{{$form.Charge}}</span> {{template "coin"}} for length</span></button>
-        <a href="{{.Target.Permalink}}">Cancel</a>
-      </div>
-    {{else}}
-      {{if .Target.Story}}
-        <strong>{{.Target.Title}}</strong>
-        <p>You can only delete a story before its first comment. This can’t be undone.</p>
-      {{else}}
-        <div class="body">{{body .Target.Text}}</div>
-        <p>Your name and comment will disappear. If there are replies, the posting time and score will stay visible under <strong>deleted comment</strong>. This can’t be undone.</p>
-      {{end}}
-      <div class="inline"><button name="confirm" value="yes">{{.Title}}</button><a href="{{.Target.Permalink}}">Cancel</a></div>
-    {{end}}
-  </form>
+{{define "delete"}}
+<form method="post" action="/delete" class="stack">
+  {{template "csrf" .}}<input type="hidden" name="id" value="{{.Target.ID}}">
+  <input type="hidden" name="version" value="{{.Target.Version}}">
+  {{if .Target.Story}}
+    <strong>{{.Target.Title}}</strong>
+    <p>You can only delete a story before its first comment. This can’t be undone.</p>
+  {{else}}
+    <div class="body">{{body .Target.Text}}</div>
+    <p>Your name and comment will disappear. If there are replies, the posting time and score will stay visible under <strong>deleted comment</strong>. This can’t be undone.</p>
+  {{end}}
+  <div class="inline"><button name="confirm" value="yes">{{.Title}}</button><a href="{{.Target.Permalink}}">Cancel</a></div>
+</form>
 {{end}}
 
 {{define "moderate"}}

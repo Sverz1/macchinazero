@@ -410,13 +410,7 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid 
 	if _, err := q.insert(it, q.viewer(), duplicate, pass, q.Now); err != nil {
 		return err
 	}
-	if q.storyRequest() {
-		// Only acknowledge after the same atomic publication as a plain POST.
-		q.w.Header().Set("Location", it.Permalink())
-		q.w.WriteHeader(http.StatusCreated)
-		return nil
-	}
-	return q.redirect(it.Permalink())
+	return q.storySaved(it, http.StatusCreated)
 }
 
 func (q *request) unreadReplies() (int, error) {
