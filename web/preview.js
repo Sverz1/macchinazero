@@ -307,4 +307,4 @@ function storyPreview(container) {
 }
 
 const writing = document.getElementById('writing');
-if (writing) import('./writer.js?v=1').then(module => module.setup(writing,storyPreview));
+if (writing) import('./writer.js?v=2').then(module => module.setup(writing,storyPreview));

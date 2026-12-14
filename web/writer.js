@@ -228,7 +228,23 @@ export function setup(form, storyPreview) {
   const render = storyPreview(byID('article-preview'));
   const mobile = matchMedia('(max-width: 850px)');
   const draft = drafts(form,open,compact);
-  let frame, sending = false, offset = 0, previewOffset = 0, liveOffset = 0;
+  let frame, sending = false, offset = 0, previewOffset = 0;
+
+  // Markdown and line wrapping give the two panes different heights. If
+  // only the preview overflows, use the caret as a guide instead.
+  function progress() {
+    const range = text.scrollHeight - text.clientHeight;
+    if (range <= 0) return text.selectionEnd / Math.max(1,text.textLength);
+    return Math.max(0,Math.min(1,text.scrollTop / range));
+  }
+
+  function scrollPreview(fraction) {
+    reader.scrollTop = fraction * (reader.scrollHeight - reader.clientHeight);
+  }
+
+  function followEditor() {
+    if (form.dataset.view === 'write' && !mobile.matches) scrollPreview(progress());
+  }
 
   function update() {
     cancelAnimationFrame(frame);
@@ -237,23 +253,15 @@ export function setup(form, storyPreview) {
       reader.querySelector('h1').textContent = title.value.trim();
       reader.querySelector('small').textContent = url.value.trim();
     }
-    const source = text.value.trim();
     // An oversized paste is still recoverable, but don't build its DOM.
-    if (text.validity.customError) {
-      render('Shorten the story to continue previewing.');
-      return;
-    }
-    render(source);
-    if (form.dataset.view === 'write' && text.selectionEnd === text.value.length) {
-      reader.scrollTop = reader.scrollHeight;
-    }
+    render(text.validity.customError ? 'Shorten the story to continue previewing.' : text.value.trim());
+    followEditor();
   }
 
   function view(mode) {
-    if (form.dataset.view === 'write') {
-      offset = text.scrollTop;
-      liveOffset = reader.scrollTop;
-    }
+    // Measure before switching tabs hides the textarea on a phone.
+    const position = mode === 'preview' && mobile.matches ? progress() : null;
+    if (form.dataset.view === 'write') offset = text.scrollTop;
     if (form.dataset.view === 'preview') previewOffset = reader.scrollTop;
     form.dataset.view = mode;
     document.documentElement.classList.add('writing');
@@ -262,15 +270,16 @@ export function setup(form, storyPreview) {
     leave.textContent = mode === 'write' ? 'Compact view ↙' : 'Back to writing';
     form.querySelector('.compact-label').hidden = reviewMode;
     form.querySelector('.review-label').hidden = !reviewMode;
-    update();
     if (mode === 'write') {
       const field = title.value ? text : title;
       field.focus({preventScroll:true});
       text.scrollTop = offset;
-      reader.scrollTop = liveOffset;
+      update();
     } else {
+      update();
       reader.focus({preventScroll:true});
-      reader.scrollTop = reviewMode ? 0 : previewOffset;
+      if (position !== null) scrollPreview(position);
+      else reader.scrollTop = reviewMode ? 0 : previewOffset;
     }
   }
 
@@ -316,9 +325,14 @@ export function setup(form, storyPreview) {
   byID('show-write').onclick = () => view('write');
   review.onclick = showReview;
   mobile.addEventListener('change',update);
-  form.addEventListener('input',() => {
+  // Scrolling never reparses the draft. The preview can be scrolled on
+  // its own without moving the editor or disturbing the selection.
+  text.addEventListener('scroll',followEditor);
+  if (window.ResizeObserver) new ResizeObserver(followEditor).observe(text);
+  form.addEventListener('input',event => {
     error.hidden = true;
-    if (form.dataset.view !== 'write' || mobile.matches) return;
+    // Clearing the URL can make a long draft valid again.
+    if (event.target === title || form.dataset.view !== 'write' || mobile.matches) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(update);
   });
