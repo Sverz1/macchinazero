@@ -18,12 +18,12 @@ func TestPublicModerationLog(t *testing.T) {
 	const music = "?sub=music"
 	getPage(t, a, "/modlog?sub=unknown", 404, nil)
 	getPage(t, a, "/modlog?sub=admin", 404, nil)
-	_, err = s.run(changeRole, "nominate", now, "alice", "music", "david", 0)
+	_, err = s.adminDecision("nominate", now, "alice", "music", "david", 0)
 	must(t, err)
 	if strings.Contains(view(music), "david") {
 		t.Fatal("private nomination leaked")
 	}
-	_, err = s.run(changeRole, "approve", now, "bruno", "music", "david", 1)
+	_, err = s.adminDecision("approve", now, "bruno", "music", "david", 1)
 	must(t, err)
 	root := &item{Sub: "music", content: content{Title: "Original title"}}
 	_, err = s.insert(root, "operator", "", "", now)
@@ -39,15 +39,17 @@ func TestPublicModerationLog(t *testing.T) {
 	must(t, err)
 	_, err = s.run(moderate, "remove", now, "david", comment.ID)
 	must(t, err)
-	_, err = s.run(changeRole, "remove", now, "operator", "music", "david", 2)
+	_, err = s.adminDecision("remove", now, "alice", "music", "david", 2)
+	must(t, err)
+	_, err = s.adminDecision("approve", now, "bruno", "music", "david", 3)
 	must(t, err)
 	page := view(music)
-	for _, want := range []string{"appointed", "/u/bruno", "/u/david", "as moderator", "kept", "hid <a", "/item/1#c2"} {
+	for _, want := range []string{"appointed", "removed as admin", "/u/david", "as admin", "kept", "hid <a", "/item/1#c2"} {
 		if !strings.Contains(page, want) {
 			t.Fatalf("missing public entry %q", want)
 		}
 	}
-	for _, private := range []string{"elena", "alice", "carol", "Reported body", "Original title", "spam"} {
+	for _, private := range []string{"elena", "alice", "bruno", "carol", "Reported body", "Original title", "spam"} {
 		if strings.Contains(page, private) {
 			t.Fatalf("leaked %q", private)
 		}

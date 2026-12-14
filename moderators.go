@@ -10,21 +10,24 @@ import (
 
 var (
 	changeRole    = script("moderators", "authority", "ballots", "modlog")
-	readRoles     = script("moderator_list", "authority")
+	readRoles     = script("moderator_list", "authority", "ballots")
 	reviewUpgrade = script("review_upgrade")
 )
 
 // The empty community is Home. "mod:" is its local grant, distinct from
-// the original "mod" flag reserved for a site founder.
-func moderatedCommunities(fields map[string]string) []string {
-	var subs []string
-	for field := range fields {
+// the original "mod" flag reserved for a Home founder.
+func communityRoles(fields map[string]string) (moderates, founds []string) {
+	for field, value := range fields {
 		if sub, ok := strings.CutPrefix(field, "mod:"); ok {
-			subs = append(subs, sub)
+			moderates = append(moderates, sub)
+			if value == "founder" && sub != "" {
+				founds = append(founds, sub)
+			}
 		}
 	}
-	slices.Sort(subs)
-	return subs
+	slices.Sort(moderates)
+	slices.Sort(founds)
+	return moderates, founds
 }
 
 func (u *account) Reviewer() bool {
@@ -35,119 +38,111 @@ func (u *account) CanModerate(sub string) bool {
 	return u != nil && (u.Mod || slices.Contains(u.Moderates, sub))
 }
 
+func (u *account) FounderOf(sub string) bool {
+	if u == nil {
+		return false
+	}
+	if sub == "" {
+		return u.Mod
+	}
+	return slices.Contains(u.Founds, sub)
+}
+
 type nomination struct {
-	Name, Proposer, Voter string
-	Expires               int64
+	Name                        string
+	Expires                     int64
+	Removal, Proposed, Approved bool
+	Approvals                   int
 }
 
 type moderatorList struct {
-	Names, SiteFounders  []string
-	Pending              []nomination
-	Version              int64
-	CanVote, CanNominate bool
+	Names, Founders []string
+	Pending         []nomination
+	Version         int64
+	CanVote         bool
 }
 
-func (p *page) CanManageModerators() bool {
-	return p.User != nil && (p.User.CanModerate(p.Sub) || slices.Contains(p.Founders, p.viewer()))
+func (b *moderatorList) Required() int { return len(b.Founders)/2 + 1 }
+
+func (b *moderatorList) Proposed(name string) bool {
+	return slices.ContainsFunc(b.Pending, func(n nomination) bool { return n.Name == name })
+}
+
+func (s *store) adminSeed(user, sub string) string {
+	return s.sign("admin-approval", user, sub)
+}
+
+func (p *page) adminBoard(sub string) (*moderatorList, error) {
+	c := p.primary.Get()
+	rows, err := redis.Values(readRoles.Do(c, p.prefix, sub, p.viewer(), p.Now, p.adminSeed(p.viewer(), sub)))
+	c.Close()
+	if err != nil {
+		return nil, err
+	}
+	b := &moderatorList{}
+	var pending []any
+	if _, err = redis.Scan(rows, &b.Version, &b.Names, &b.Founders, &pending); err != nil {
+		return nil, err
+	}
+	b.CanVote = slices.Contains(b.Founders, p.viewer())
+	if err := redis.ScanSlice(pending, &b.Pending); err != nil {
+		return nil, err
+	}
+	slices.SortFunc(b.Pending, func(a, b nomination) int { return strings.Compare(a.Name, b.Name) })
+	return b, nil
 }
 
 func (p *page) moderatorPage(args url.Values) error {
-	p.View, p.Title = "moderators", "Moderators"
-	p.Sub = args.Get("sub")
-	if p.Sub != "" {
-		if err := p.community(p.Sub); err != nil {
-			return err
-		}
-		if p.Proposal != nil {
-			return missing()
-		}
-		p.Title = "Moderators of " + communityLabel(p.Sub)
-	} else {
-		p.Title = "Home moderators"
+	if err := p.roleScope(args); err != nil {
+		return err
 	}
-	b := &moderatorList{CanVote: slices.Contains(p.Founders, p.viewer())}
-	b.CanNominate = b.CanVote || (p.Sub != "" && p.User.CanModerate(p.Sub)) || p.User.Mod
-	p.Board = b
-	if p.User.Mod {
-		var err error
-		p.Subs, err = redis.Strings(p.do("ZREVRANGE", p.prefix+"subs", 0, 499))
-		if err != nil {
-			return err
-		}
-		slices.Sort(p.Subs)
-	}
-	c := p.primary.Get()
-	roles, err := redis.Values(readRoles.Do(c, p.prefix, p.Sub))
-	c.Close()
+	p.View, p.Title = "moderators", "Admins of "+communityLabel(p.Sub)
+	b, err := p.adminBoard(p.Sub)
 	if err != nil {
 		return err
 	}
-	if _, err := redis.Scan(roles, &b.Version, &b.Names, &b.SiteFounders); err != nil {
-		return err
-	}
-	if !b.CanNominate {
+	p.Board = b
+	if !args.Has("name") {
 		return nil
 	}
-
-	if b.Pending, err = p.nominations(); err != nil {
+	if !b.CanVote {
+		return missing()
+	}
+	name := strings.ToLower(strings.TrimSpace(args.Get("name")))
+	if !username.MatchString(name) || name == p.viewer() {
+		return bad("Choose another member.")
+	}
+	p.Profile, err = p.lookup(name)
+	if err != nil {
 		return err
 	}
-	if args.Has("name") {
-		name := strings.ToLower(strings.TrimSpace(args.Get("name")))
-		if !username.MatchString(name) {
-			return bad("Enter an existing username.")
+	if (p.Profile.Mod && args.Get("remove") != "1") || slices.Contains(b.Founders, name) || b.Proposed(name) {
+		return bad("Choose a member without founder privileges or an open proposal here.")
+	}
+	if args.Get("remove") == "1" {
+		if !slices.Contains(b.Names, name) {
+			return missing()
 		}
-		p.Profile, err = p.lookup(name)
-		if err != nil {
-			return err
+		p.Mode = "remove"
+	} else {
+		if slices.Contains(b.Names, name) {
+			return bad("This member is already an admin here.")
 		}
-		if p.Profile.Mod || name == p.viewer() {
-			return bad("Choose another member.")
-		}
-		if args.Get("remove") == "1" {
-			if !p.User.Mod || !slices.Contains(b.Names, name) {
-				return missing()
-			}
-			p.Mode = "remove"
-		} else {
-			if slices.Contains(b.Names, name) {
-				return bad("This member already moderates here.")
-			}
-			p.Mode = "nominate"
-		}
+		p.Mode = "nominate"
 	}
 	return nil
 }
 
-// Only the community's founders and moderators can see nominations.
-// Keep the roster separate so it can also be shown to other members.
-func (p *page) nominations() ([]nomination, error) {
-	if !p.CanManageModerators() || p.Sub == "" {
-		return nil, nil
-	}
-	var pending []nomination
-	rows, err := redis.StringMap(p.do("HGETALL", p.prefix+"ballots:"+p.Sub))
-	if err != nil {
-		return nil, err
-	}
-	for name, row := range rows {
-		proposer, rest, _ := strings.Cut(row, ":")
-		voter, expiry, _ := strings.Cut(rest, ":")
-		if end := number(expiry); end > p.Now {
-			pending = append(pending, nomination{name, proposer, voter, end})
-		}
-	}
-	slices.SortFunc(pending, func(a, b nomination) int { return strings.Compare(a.Name, b.Name) })
-	return pending, nil
+func (s *store) adminDecision(op string, now int64, user, sub, name string, version any) (string, error) {
+	return s.run(changeRole, op, now, user, sub, name, version, s.adminSeed(user, sub))
 }
 
 func (q *request) changeModerator(f url.Values) error {
 	sub, name := f.Get("sub"), f.Get("name")
-	if !f.Has("sub") || (sub != "" && !validCommunity(sub)) || !username.MatchString(name) {
+	if !q.validRoleScope(f) || !username.MatchString(name) {
 		return bad("Invalid community or member.")
 	}
-	_, err := q.run(changeRole, f.Get("action"), q.Now, q.viewer(), sub, name, f.Get("version"))
-	if err != nil {
+	if _, err := q.adminDecision(f.Get("action"), q.Now, q.viewer(), sub, name, f.Get("version")); err != nil {
 		return err
 	}
 	return q.redirect("/moderators?sub=" + sub)

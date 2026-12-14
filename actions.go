@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	communities   = script("community", "ledger", "holds")
+	communities   = script("community", "ledger", "founding_team", "holds")
 	accounts      = script("account", "ledger", "earnings", "revoke")
 	sessions      = script("session", "revoke")
 	publish       = script("publish", "front", "ledger", "inbox")
@@ -41,7 +41,7 @@ type account struct {
 	Spent                            int64
 	SpentPartial                     bool
 	Founder, Mod, Linked             bool
-	Moderates                        []string
+	Moderates, Founds                []string
 	Headline                         string
 	NewTab                           bool
 	Welcome, WelcomePending          bool
@@ -58,6 +58,7 @@ func (s *store) lookup(name string) (*account, error) {
 	if m["created"] == "" {
 		return nil, missing()
 	}
+	moderates, founds := communityRoles(m)
 	return &account{Name: name, Serial: number(m["serial"]), Bio: m["bio"], Website: m["website"], ProfileLocked: m["profile_locked"] == "1", ProfileVersion: number(m["profile_version"]),
 		Avatar: m["avatar"], AvatarLocked: m["avatar_locked"] == "1", keyHash: m["key"], Created: number(m["created"]),
 		Balance: number(m["balance"]), Held: number(m["held"]), Accepted: number(m["accepted"]),
@@ -66,7 +67,7 @@ func (s *store) lookup(name string) (*account, error) {
 		Spent: number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
 		Welcome: m["welcome"] == "42", WelcomePending: m["welcome_pending"] == "1",
 		Headline: m["headline"], NewTab: m["tab"] == "new",
-		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderatedCommunities(m),
+		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderates, Founds: founds,
 		Founder: m["founder"] == "1", Linked: m["telegram"] != ""}, nil
 }
 

@@ -14,11 +14,29 @@ local function revokeSessions(p,name)
     redis.call('DEL',key)
 end
 
--- A new access key invalidates the nominee's consent. The subject of a
--- removal vote must not be able to stop it by rotating their key.
+-- Home keeps the original keys, including any vote open at upgrade.
+-- The empty scope is distinct from a community literally named /home.
+local function electionKeys(p,sub)
+    local suffix = sub == '' and '' or ':'..sub
+    return p..'founder-election'..suffix, p..'founder-round'..suffix
+end
+
+local function closeElection(p,sub)
+    local ballot = electionKeys(p,sub)
+    local name = redis.call('HGET',ballot,'candidate')
+    if name then redis.call('ZREM',p..'founder-invites:'..name,sub) end
+    redis.call('ZREM',p..'founder-due',sub)
+    redis.call('DEL',ballot)
+end
+
+-- Only additions create invitations. Changing keys must not stop a removal.
 local function cancelInvitation(p,name)
-    local ballot = p..'founder-election'
-    if redis.call('HGET',ballot,'candidate') == name and redis.call('HGET',ballot,'removal') ~= '1' then
-        redis.call('DEL',ballot)
+    local key = p..'founder-invites:'..name
+    for _,sub in ipairs(redis.call('ZRANGE',key,0,20)) do
+        local ballot = electionKeys(p,sub)
+        if redis.call('HGET',ballot,'candidate') == name and redis.call('HGET',ballot,'removal') ~= '1' then
+            closeElection(p,sub)
+        end
     end
+    redis.call('DEL',key)
 end

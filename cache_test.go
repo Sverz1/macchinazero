@@ -109,7 +109,7 @@ func TestGuestCacheScopes(t *testing.T) {
 	// The same slug survives this edit. All three feeds carry the title.
 	act("edit", first.ID, "first", 0, "First!", "first")
 	check("/", "/new", "/comments", "/rss", "/top/rss", "/comments/rss", first.Permalink(), "/item/1/rss")
-	_, err = writer.run(changeRole, "nominate", now, "operator", "", "david", 0)
+	_, err = writer.adminDecision("nominate", now, "operator", "", "david", 0)
 	must(t, err)
 	check(paths...)
 	if len(reader.cache.pages) != len(paths) {

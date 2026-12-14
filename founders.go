@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/hmac"
 	"net/url"
 	"slices"
 	"strings"
@@ -11,7 +12,8 @@ import (
 const founderLimit = 20
 
 var (
-	readElection   = script("founder_page", "authority")
+	founderUpgrade = script("founder_upgrade", "founding_team")
+	readElection   = script("founder_page", "authority", "revoke")
 	changeElection = script("founder_vote", "authority", "revoke", "modlog")
 )
 
@@ -19,7 +21,7 @@ type founderElection struct {
 	Members                   []string
 	Round, Serial, Expires    int64
 	Candidate                 string
-	Removal                   bool
+	Removal, CanVote          bool
 	Accepted, Proposed, Voted bool
 }
 
@@ -33,15 +35,54 @@ func (e *founderElection) Eligible() int {
 func (e *founderElection) Required() int { return (2*e.Eligible() + 2) / 3 }
 func (e *founderElection) Full() bool    { return len(e.Members) >= founderLimit }
 
-// The marker is specific to this election and never supplied by a form.
-// The ballot can reject a second vote without keeping a voter-to-choice map.
-func (q *request) founderMarker(round string) string {
+// A missing or altered community in a POST must never silently select Home.
+func (q *request) RoleScope(sub string) string {
+	return q.sign("role-scope", q.CSRF, sub)
+}
+
+func (q *request) validRoleScope(f url.Values) bool {
+	sub := f.Get("sub")
+	return len(f["sub"]) == 1 && (sub == "" || validCommunity(sub)) &&
+		hmac.Equal([]byte(f.Get("scope")), []byte(q.RoleScope(sub)))
+}
+
+func (p *page) roleScope(args url.Values) error {
+	if len(args["sub"]) > 1 {
+		return missing()
+	}
+	if sub := args.Get("sub"); sub != "" {
+		if err := p.community(sub); err != nil {
+			return err
+		}
+		if p.Proposal != nil {
+			return missing()
+		}
+	}
+	return nil
+}
+
+// Preserve the original Home markers for an election open at upgrade.
+func (q *request) founderMarker(sub, round string) string {
+	if sub != "" {
+		round = sub + ":" + round
+	}
 	return "v:" + q.sign("founder-vote", num(q.User.Serial), round)
 }
 
+func electionKey(base, sub string) string {
+	if sub == "" {
+		return base
+	}
+	return base + ":" + sub
+}
+
 func (p *page) founderPage(args url.Values) error {
+	if err := p.roleScope(args); err != nil {
+		return err
+	}
+	scope := communityLabel(p.Sub)
 	c := p.primary.Get()
-	rows, err := redis.Values(readElection.Do(c, p.prefix, p.viewer(), p.Now))
+	rows, err := redis.Values(readElection.Do(c, p.prefix, p.viewer(), p.Now, p.Sub))
 	c.Close()
 	if err != nil {
 		return err
@@ -54,31 +95,32 @@ func (p *page) founderPage(args url.Values) error {
 		&e.Expires, &e.Accepted, &e.Proposed, &e.Removal); err != nil {
 		return err
 	}
-	p.View, p.Title, p.Election = "founders", "Site founders", e
-	if !p.User.Mod {
-		p.Title = "Your founder nomination"
+	p.View, p.Title, p.Election = "founders", "Founders of "+scope, e
+	e.CanVote = slices.Contains(e.Members, p.viewer())
+	if !e.CanVote {
+		p.Title = "Your founder nomination for " + scope
 		return nil
 	}
 	if args.Has("resign") {
 		if len(e.Members) < 2 {
 			return bad("Appoint another founder before stepping down.")
 		}
-		p.Mode, p.Title = "resign", "Step down as a site founder?"
+		p.Mode, p.Title = "resign", "Step down as a founder of "+scope+"?"
 		return nil
 	}
 	if e.Candidate != "" {
 		if e.Removal {
-			p.Title = "Founder removal vote"
+			p.Title = "Founder removal vote in " + scope
 			if e.Candidate == p.viewer() {
 				return nil
 			}
 		}
-		e.Voted, err = redis.Bool(p.do("HEXISTS", p.prefix+"founder-election", p.founderMarker(num(e.Round))))
+		e.Voted, err = redis.Bool(p.do("HEXISTS", electionKey(p.prefix+"founder-election", p.Sub), p.founderMarker(p.Sub, num(e.Round))))
 		return err
 	}
 	if !args.Has("name") {
 		if name := args.Get("elected"); slices.Contains(e.Members, name) {
-			p.Message = name + " is now a site founder."
+			p.Message = name + " is now a founder of " + scope + "."
 		} else if args.Has("removed") {
 			p.Message = "The founder was removed."
 		} else if args.Has("closed") {
@@ -95,15 +137,15 @@ func (p *page) founderPage(args url.Values) error {
 		if len(e.Members) < 3 || !slices.Contains(e.Members, name) {
 			return bad("Removal requires at least three current founders.")
 		}
-		p.Title = "Propose removing a founder"
+		p.Title = "Propose removing a founder of " + scope
 	} else if e.Full() {
-		return bad("The site founder list is full.")
+		return bad("The founder list is full.")
 	}
 	p.Profile, err = p.lookup(name)
 	if err != nil {
 		return err
 	}
-	if p.Profile.Founder != e.Removal || p.Profile.Serial == 0 {
+	if slices.Contains(e.Members, name) != e.Removal || p.Profile.Serial == 0 {
 		return bad("Check the member’s current role and try again.")
 	}
 	e.Candidate, e.Serial = name, p.Profile.Serial
@@ -112,7 +154,8 @@ func (p *page) founderPage(args url.Values) error {
 
 func (q *request) founderAction(f url.Values) error {
 	op, name, round := f.Get("action"), f.Get("name"), f.Get("round")
-	if !username.MatchString(name) || number(f.Get("serial")) <= 0 || !f.Has("round") {
+	sub := f.Get("sub")
+	if !q.validRoleScope(f) || !username.MatchString(name) || number(f.Get("serial")) <= 0 || !f.Has("round") {
 		return bad("Invalid founder action.")
 	}
 	if !q.User.accepts(strings.TrimSpace(f.Get("key"))) {
@@ -128,29 +171,36 @@ func (q *request) founderAction(f url.Values) error {
 		markerRound = num(number(round) + 1)
 	}
 	result, err := q.run(changeElection, op, q.Now, q.viewer(), q.User.keyHash, name,
-		f.Get("serial"), round, q.founderMarker(markerRound))
+		f.Get("serial"), round, q.founderMarker(sub, markerRound), sub)
 	if err != nil {
 		return err
 	}
-	if result == "resigned" || (result == "elected" && op == "accept") {
+	if sub == "" && (result == "resigned" || (result == "elected" && op == "accept")) {
 		// All former sessions were revoked. This POST proved possession
 		// of the access key, so issue a fresh session on this device only.
 		if err := q.startSession(q.User); err != nil {
 			return err
 		}
 	}
+	path, sep := "/founders", "?"
+	if sub != "" {
+		path, sep = path+"?sub="+sub, "&"
+		if result == "resigned" || result == "closed" && (op == "accept" || op == "decline") {
+			return q.redirect("/s/" + sub)
+		}
+	}
 	switch result {
 	case "elected":
-		return q.redirect("/founders?elected=" + name)
+		return q.redirect(path + sep + "elected=" + name)
 	case "removed":
-		return q.redirect("/founders?removed=1")
+		return q.redirect(path + sep + "removed=1")
 	case "resigned":
 		return q.redirect("/account?saved=resigned")
 	case "closed":
 		if op == "decline" || op == "accept" {
 			return q.redirect("/account?saved=nomination-closed")
 		}
-		return q.redirect("/founders?closed=1")
+		return q.redirect(path + sep + "closed=1")
 	}
-	return q.redirect("/founders")
+	return q.redirect(path)
 }

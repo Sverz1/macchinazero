@@ -36,11 +36,25 @@ if nextID then return nextID end
 -- Community names are never removed. Replace a name in place, retaining
 -- the order and which entry was the creator.
 local offset = get('subs')
-if offset == 0 then call('ZREM',p..'mods:',name) end
+if offset == 0 then
+    call('ZREM',p..'mods:',name)
+    call('HDEL',p..'ballots:',name)
+end
 local subs = call('ZRANGE',p..'subs',offset,offset+31)
 for _,sub in ipairs(subs) do
     call('ZREM',p..'mods:'..sub,name)
-    cleanBallots(p,sub,now,name)
+    call('HDEL',p..'ballots:'..sub,name)
+    if call('ZREM',p..'team:'..sub,name) == 1 then
+        local ballot,seq = electionKeys(p,sub)
+        -- A fresh round opened after retirement already excludes this user.
+        local roster = ','..(call('HGET',ballot,'roster') or '')..','
+        if string.find(roster,','..name..',',1,true) then
+            closeElection(p,sub)
+            call('INCR',seq)
+        end
+        call('HINCRBY',p..'mod-versions',sub,1)
+        adminBallots(p,sub,now,teamSignature(p,sub),true)
+    end
     local key = p..'founders:'..sub
     local pos = call('LPOS',key,name)
     if pos then

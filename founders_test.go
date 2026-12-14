@@ -15,7 +15,9 @@ func TestFounderBallot(t *testing.T) {
 	s, now, memberKey := moderatorFixture(t)
 	second := founder(t, s, "second")
 	third := founder(t, s, "third")
-	_, err := s.run(changeRole, "nominate", now, "operator", "", "david", 0)
+	_, err := s.adminDecision("nominate", now, "operator", "", "david", 0)
+	must(t, err)
+	_, err = s.adminDecision("approve", now, "second", "", "david", 1)
 	must(t, err)
 	target, err := s.lookup("david")
 	must(t, err)
@@ -33,7 +35,7 @@ func TestFounderBallot(t *testing.T) {
 	other, otherCookie := requestFor("alice", memberKey) // a community founder
 	post := func(q *request, op, key, round string) error {
 		q.w = httptest.NewRecorder()
-		return q.post("/founders", url.Values{"name": {"david"}, "serial": {num(target.Serial)},
+		return q.post("/founders", url.Values{"sub": {""}, "scope": {q.RoleScope("")}, "name": {"david"}, "serial": {num(target.Serial)},
 			"action": {op}, "key": {key}, "round": {round}})
 	}
 	refused(t, post(other, "nominate", memberKey, "0"))
@@ -64,7 +66,7 @@ func TestFounderBallot(t *testing.T) {
 		t.Fatal("private participation or vote leaked, or missing own receipt")
 	}
 	must(t, post(candidate, "accept", memberKey, "1"))
-	if strings.Contains(page(candidateCookie, "/"), "/founders") || strings.Contains(page(proposerCookie, "/"), "/founders") ||
+	if strings.Contains(page(candidateCookie, "/"), "/founders") || strings.Contains(page(proposerCookie, "/"), `class="review-alert" href="/founders"`) ||
 		!strings.Contains(page(candidateCookie, "/account"), "/founders") {
 		t.Fatal("responding should clear just the reminder")
 	}
@@ -73,7 +75,7 @@ func TestFounderBallot(t *testing.T) {
 	}
 	must(t, post(voter, "yes", third, "1"))
 	op := authorRequest(t, s, "operator", now)
-	_, err = s.run(changeElection, "yes", now, "operator", op.User.keyHash, "david", target.Serial, 1, op.founderMarker("1"))
+	_, err = s.run(changeElection, "yes", now, "operator", op.User.keyHash, "david", target.Serial, 1, op.founderMarker("", "1"))
 	must(t, err)
 	u, err := s.lookup("david")
 	must(t, err)
@@ -86,7 +88,7 @@ func TestFounderBallot(t *testing.T) {
 		t.Fatal("pre-election session inherited site privileges")
 	}
 	log := page(voterCookie, "/modlog")
-	if !strings.Contains(log, "became a site founder") || strings.Contains(log, "second") {
+	if !strings.Contains(log, "became a founder of Home") || strings.Contains(log, "second") {
 		t.Fatal("incorrect public result")
 	}
 	exists, err := redis.Bool(s.do("EXISTS", s.prefix+"founder-election"))
@@ -102,7 +104,7 @@ func TestFounderDeadline(t *testing.T) {
 	member := authorRequest(t, s, "david", now)
 	act := func(q *request, op string, round, at int64) (string, error) {
 		return s.run(changeElection, op, at, q.viewer(), q.User.keyHash, member.viewer(),
-			member.User.Serial, round, q.founderMarker(num(round)))
+			member.User.Serial, round, q.founderMarker("", num(round)))
 	}
 	check := func(want string) func(string, error) {
 		return func(got string, err error) {
@@ -166,7 +168,7 @@ func TestFounderChangesAndCap(t *testing.T) {
 	vote := func(name, op string, round int) error {
 		q := authorRequest(t, s, name, now)
 		_, err := s.run(changeElection, op, now, name, q.User.keyHash, nominee.Name,
-			nominee.Serial, round, q.founderMarker(fmt.Sprint(round)))
+			nominee.Serial, round, q.founderMarker("", fmt.Sprint(round)))
 		return err
 	}
 	founder(t, s, "bravo")
@@ -216,7 +218,7 @@ func TestFounderTransitions(t *testing.T) {
 	actor := authorRequest(t, s, "operator", now)
 	request := func(q *request, op string, subject *request, round int) error {
 		q.w = httptest.NewRecorder()
-		f := url.Values{"name": {subject.viewer()}, "serial": {num(subject.User.Serial)},
+		f := url.Values{"sub": {""}, "scope": {q.RoleScope("")}, "name": {subject.viewer()}, "serial": {num(subject.User.Serial)},
 			"action": {op}, "round": {fmt.Sprint(round)}, "confirm": {q.viewer()}}
 		f.Set("key", map[string]string{"second": key, "third": other, "david": memberKey}[q.viewer()])
 		return q.post("/founders", f)
@@ -226,7 +228,7 @@ func TestFounderTransitions(t *testing.T) {
 	must(t, request(second, "remove", actor, 0))
 	for _, op := range []string{"accept", "decline", "yes", "no", "cancel"} {
 		_, err := s.run(changeElection, op, now, actor.viewer(), actor.User.keyHash, actor.viewer(),
-			actor.User.Serial, 1, actor.founderMarker("1"))
+			actor.User.Serial, 1, actor.founderMarker("", "1"))
 		refused(t, err)
 	}
 	must(t, request(second, "yes", actor, 1))
@@ -269,7 +271,7 @@ func TestFounderTransitions(t *testing.T) {
 		t.Fatal("demotion left privileges or ballot state behind")
 	}
 	log := getPage(t, actor.app, "/modlog", 200, nil).Body.String()
-	if !strings.Contains(log, "was removed as a site founder") || strings.Contains(log, "second") || strings.Contains(log, "third") {
+	if !strings.Contains(log, "was removed as a founder of Home") || strings.Contains(log, "second") || strings.Contains(log, "third") {
 		t.Fatal("public removal should identify only the subject")
 	}
 
@@ -348,7 +350,7 @@ func TestFounderRemovalDeadline(t *testing.T) {
 		t.Helper()
 		q := authorRequest(t, s, who, now)
 		state, err := s.run(changeElection, op, now, who, q.User.keyHash, target.Name,
-			target.Serial, round, q.founderMarker(num(round)))
+			target.Serial, round, q.founderMarker("", num(round)))
 		must(t, err)
 		if state != "open" {
 			t.Fatalf("premature decision: %s", state)

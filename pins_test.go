@@ -368,9 +368,9 @@ func TestKeepOffTop(t *testing.T) {
 
 func TestCommunityTopGuards(t *testing.T) {
 	s, now, _ := moderatorFixture(t)
-	_, err := s.run(changeRole, "nominate", now, "alice", "music", "david", 0)
+	_, err := s.adminDecision("nominate", now, "alice", "music", "david", 0)
 	must(t, err)
-	_, err = s.run(changeRole, "approve", now, "bruno", "music", "david", 1)
+	_, err = s.adminDecision("approve", now, "bruno", "music", "david", 1)
 	must(t, err)
 	q := authorRequest(t, s, "david", now)
 	for _, sub := range []string{"music", ""} {
@@ -410,7 +410,9 @@ func TestCommunityTopGuards(t *testing.T) {
 		strings.Contains(getPage(t, q.app, "/modlog", 200, nil).Body.String(), "off Top") {
 		t.Fatal("incorrect scope or duplicate moderation log entries")
 	}
-	_, err = s.run(changeRole, "remove", now, "operator", "music", "david", 2)
+	_, err = s.adminDecision("remove", now, "alice", "music", "david", 2)
+	must(t, err)
+	_, err = s.adminDecision("approve", now, "bruno", "music", "david", 3)
 	must(t, err)
 	exclude.Set("version", "1")
 	refused(t, q.decide(exclude)) // Redis must reject the stale moderator session.

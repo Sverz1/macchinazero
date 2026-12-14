@@ -13,9 +13,11 @@ for _,name in ipairs(names) do
     local started = tonumber(call('ZSCORE',pending,name) or 0)
     if opened ~= 0 or started > cutoff then
         local founders = call('LRANGE',p..'founders:'..name,0,100)
-        local avatars = {}
+        local avatars, originals = {}, {}
         local description = ''
         if opened ~= 0 then
+            originals = founders
+            founders = electorate(p,name)
             description = call('HGET',p..'descriptions',name) or ''
             for i,member in ipairs(founders) do
                 avatars[i] = call('HGET',p..'u:'..member,'avatar') or ''
@@ -23,7 +25,7 @@ for _,name in ipairs(names) do
         end
         rows[#rows+1] = {name,opened,started,call('HGET',p..'quorum',name) or 0,
             call('HGET',p..'proposal-versions',name) or 0,
-            founders,avatars,description}
+            founders,avatars,description,originals}
     end
 end
 return rows

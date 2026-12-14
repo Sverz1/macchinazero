@@ -40,10 +40,10 @@ call('ZREM',p..'members',name)
 -- A secret ballot cannot be adjusted by subtracting one member's vote.
 if call('ZREM',p..'site-founders',name) == 1 then
     call('INCR',p..'founder-round')
-    call('DEL',p..'founder-election')
-else
-    cancelInvitation(p,name)
+    closeElection(p,'')
+    call('DEL',p..'ballots:')
 end
+cancelInvitation(p,name)
 call('DEL',user)
 call('INCR',p..'revision')
 return 'pending'

@@ -25,7 +25,7 @@
     {{avatar .Title .Profile.Avatar}}
     <div>
       <div class="inline">
-        <h1><span>{{.Title}}</span> {{if .Profile.Mod}}{{template "mod-badge" "Site founder"}}{{end}}</h1>
+        <h1><span>{{.Title}}</span> {{if .Profile.Mod}}{{template "mod-badge" "Home founder"}}{{end}}</h1>
         <span>Joined <time title="{{date .Profile.Created}}">{{day .Profile.Created}}</time></span>
         <span class="profile-stats">
           <span><strong>{{.Profile.Stories}}</strong> {{if eq .Profile.Stories 1}}story{{else}}stories{{end}}</span>

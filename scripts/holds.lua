@@ -51,6 +51,7 @@ local function finish(community, reason)
     else
         -- A community joins the directory when it publishes its first story.
         call('ZADD',p..'subs',now,community)
+        foundingTeam(p,community)
     end
 end
 

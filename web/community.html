@@ -55,11 +55,11 @@
       <summary>
         {{with .Description}}<span>{{.}}</span>{{end}}
         <strong>[info]</strong>
-        {{if .NominationCount}}<small>{{.NominationCount}} pending</small>{{end}}
       </summary>
       <div>
-        <p>Opened {{date .Opened}} · <a href="/moderators?sub={{.Sub}}">Moderators</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
-        <p>Founders {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if not $i}}(creator){{end}} {{end}}</p>
+        <p>Opened {{date .Opened}} · {{if .User.FounderOf .Sub}}<a href="/founders?sub={{.Sub}}">Manage founders</a> · {{end}}<a href="/moderators?sub={{.Sub}}">Admins</a> · <a href="/modlog?sub={{.Sub}}">Moderation log</a></p>
+        <p>Founders {{range $i, $name := .Founders}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a class="author" href="/u/{{$name}}">{{avatar $name (index $.FounderAvatars $i)}} <span>{{$name}}</span></a>{{end}} {{if eq $name $.Creator}}(creator){{end}} {{end}}</p>
+        {{if .Originals}}<p>Original creator and backers · {{range $i, $name := .Originals}}{{if $i}} · {{end}}{{if eq $name "[deleted]"}}[deleted]{{else}}<a href="/u/{{$name}}">{{$name}}</a>{{end}}{{if not $i}} (creator){{end}}{{end}}</p>{{end}}
         <p><span class="rss">{{template "rss-icon"}} RSS</span> · <a href="/s/{{.Sub}}/rss">New</a> · <a href="/s/{{.Sub}}/top/rss">Top</a> · <a href="/s/{{.Sub}}/comments/rss">Comments</a></p>
         {{if .User.CanModerate .Sub}}
           <form class="description-editor" method="post" action="/community/description">
@@ -119,7 +119,7 @@
 {{define "founding-rules"}}
   <p>Opening a community takes <strong>{{plus . 1}} votes within 7 days</strong>. The proposer casts the first vote and needs {{.}} {{if eq . 1}}backer{{else}}backers{{end}}. Each person sets aside 8 streetcred.</p>
   <p>You can have three proposals open at a time and start five per UTC day, including cancellations.</p>
-  <p>Backers can withdraw for a refund. If the creator cancels or time runs out, everyone gets a refund. When the community opens, payments are final and all founders are listed.</p>
+  <p>Backers can withdraw for a refund. If the creator cancels or time runs out, everyone gets a refund. When the community opens, payments are final and all founders can moderate and vote on roles in that community.</p>
   <p>If you propose or back a community, you’ll automatically subscribe when it opens unless you already follow 32 communities. You can unsubscribe at any time.</p>
 {{end}}
 

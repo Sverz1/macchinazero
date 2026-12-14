@@ -6,20 +6,63 @@ import (
 	"github.com/gomodule/redigo/redis"
 )
 
-// Fetch the header controls together. Following has already read its
-// subscriptions to build the feed, so keep that same snapshot for its menu.
+var readReminders = script("role_reminders", "authority", "ballots", "revoke")
+
+type roleNotice struct{ Label, URL string }
+
+func (p *page) roleNotice(sub, path, label string) {
+	link := "/" + path
+	if sub != "" {
+		link += "?sub=" + sub
+	}
+	p.RoleNotices = append(p.RoleNotices, roleNotice{label + communityLabel(sub), link})
+}
+
+type pendingRole struct {
+	sub, candidate, round string
+	admins                bool
+}
+
 func (p *page) navigation() error {
+	var checks []pendingRole
+	if p.User.Mod {
+		checks = append(checks, pendingRole{})
+	}
+	for _, sub := range p.User.Founds {
+		checks = append(checks, pendingRole{sub: sub})
+	}
+	if err := p.headerControls(checks); err != nil {
+		return err
+	}
+	return p.roleReminders(checks)
+}
+
+// A single pipeline suffices when there are no open ballots. Following
+// reuses the same subscription snapshot it used to build the feed.
+func (p *page) headerControls(checks []pendingRole) error {
 	c := p.primary.Get()
 	defer c.Close()
 	fields := []any{&p.UnreadReplies}
 	if err := c.Send("ZCARD", p.prefix+"alerts:"+p.viewer()); err != nil {
 		return err
 	}
-	var candidate, round string
-	if err := c.Send("HGET", p.prefix+"founder-election", "candidate"); err != nil {
+	if err := c.Send("ZRANGEBYSCORE", p.prefix+"founder-invites:"+p.viewer(), "("+num(p.Now), "+inf", "LIMIT", 0, 21); err != nil {
 		return err
 	}
-	fields = append(fields, &candidate)
+	fields = append(fields, &p.Invitations)
+	for i, check := range checks {
+		sub := check.sub
+		if err := c.Send("HGET", electionKey(p.prefix+"founder-election", sub), "candidate"); err != nil {
+			return err
+		}
+		if err := c.Send("GET", electionKey(p.prefix+"founder-round", sub)); err != nil {
+			return err
+		}
+		if err := c.Send("EXISTS", p.prefix+"ballots:"+sub); err != nil {
+			return err
+		}
+		fields = append(fields, &checks[i].candidate, &checks[i].round, &checks[i].admins)
+	}
 	if p.Followed == nil {
 		if err := c.Send("SMEMBERS", p.prefix+"following:"+p.viewer()); err != nil {
 			return err
@@ -29,10 +72,6 @@ func (p *page) navigation() error {
 	// The global queue already includes every community. Local moderators
 	// only get counts from their own queues, including "check:" for Home.
 	if p.User.Mod {
-		if err := c.Send("GET", p.prefix+"founder-round"); err != nil {
-			return err
-		}
-		fields = append(fields, &round)
 		if err := c.Send("ZCARD", p.prefix+"check"); err != nil {
 			return err
 		}
@@ -53,20 +92,6 @@ func (p *page) navigation() error {
 		return err
 	}
 	sort.Strings(p.Followed)
-	// Keep the Account link after responding, but retire the reminder.
-	// Only participants in an open election need this extra lookup.
-	p.FounderInvite = candidate == p.viewer()
-	if p.View != "founders" && candidate != "" && (p.User.Mod || p.FounderInvite) {
-		field := "accepted"
-		if p.User.Mod {
-			field = p.founderMarker(round)
-		}
-		responded, err := redis.Bool(c.Do("HEXISTS", p.prefix+"founder-election", field))
-		if err != nil {
-			return err
-		}
-		p.FounderNotice = !responded
-	}
 	p.ReviewURL = "/review"
 	for i, reply := range queues {
 		n, err := redis.Int(reply, nil)
@@ -83,6 +108,52 @@ func (p *page) navigation() error {
 		}
 		p.ReviewCounts[sub] = n
 		p.PendingReviews += n
+	}
+	return nil
+}
+
+// A single extra round trip handles all open votes, including concurrent
+// nominations of the same member by unrelated communities.
+func (p *page) roleReminders(checks []pendingRole) error {
+	args := []any{p.prefix, p.viewer(), p.Now}
+	for _, sub := range p.Invitations {
+		if p.View != "founders" || p.Sub != sub {
+			args = append(args, "invite", sub, "")
+		}
+	}
+	for _, check := range checks {
+		sub := check.sub
+		if check.candidate != "" && (p.View != "founders" || p.Sub != sub) {
+			args = append(args, check.round, sub, p.founderMarker(sub, check.round))
+		}
+		if check.admins && (p.View != "moderators" || p.Sub != sub) {
+			args = append(args, "admin", sub, p.adminSeed(p.viewer(), sub))
+		}
+	}
+	if len(args) == 3 {
+		return nil
+	}
+	c := p.primary.Get()
+	rows, err := redis.Values(readReminders.Do(c, args...))
+	c.Close()
+	if err != nil {
+		return err
+	}
+	for _, raw := range rows {
+		row, err := redis.Strings(raw, nil)
+		if err != nil {
+			return err
+		}
+		switch row[1] {
+		case "invite":
+			p.roleNotice(row[0], "founders", "You’ve been nominated as a founder of ")
+		case "vote":
+			p.roleNotice(row[0], "founders", "Founder vote in ")
+		case "subject":
+			p.roleNotice(row[0], "founders", "Vote on your founder role in ")
+		case "admin":
+			p.roleNotice(row[0], "moderators", "Admin vote in ")
+		}
 	}
 	return nil
 }

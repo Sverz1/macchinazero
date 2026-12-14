@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	retire      = script("retire", "ledger", "holds", "revoke")
-	erase       = script("erase", "ballots")
+	retire      = script("retire", "ledger", "founding_team", "holds", "revoke")
+	erase       = script("erase", "authority", "ballots", "revoke")
 	eraseItem   = script("erase_item", "front", "inbox")
 	indexMember = script("member_index")
 )

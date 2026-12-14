@@ -15,9 +15,11 @@
         {{else if eq .Action "merge"}}merged story #{{.ID}} into <a href="/item/{{.Other}}">story #{{.Other}}</a>
         {{else if eq .Action "appoint"}}appointed {{template "log-user" .Target}} as moderator
         {{else if eq .Action "dismiss"}}removed {{template "log-user" .Target}} as moderator
-        {{else if eq .Action "elected"}}became a site founder
-        {{else if eq .Action "removed"}}was removed as a site founder
-        {{else if eq .Action "resigned"}}stepped down as a site founder
+        {{else if eq .Action "adminadded"}}was appointed as admin
+        {{else if eq .Action "adminremoved"}}was removed as admin
+        {{else if eq .Action "elected"}}became a founder of {{scope $.Sub}}
+        {{else if eq .Action "removed"}}was removed as a founder of {{scope $.Sub}}
+        {{else if eq .Action "resigned"}}stepped down as a founder of {{scope $.Sub}}
         {{else if eq .Action "description"}}updated the community description
         {{end}}
       </div>

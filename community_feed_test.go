@@ -86,7 +86,7 @@ func TestCommunityDescription(t *testing.T) {
 	const path = "/community/description"
 	const text = "Jazz & <blues>"
 	form := url.Values{"sub": {"music"}, "show": {"comments"}, "description": {"  " + text + "  "}, "previous": {""}}
-	refused(t, authorRequest(t, s, "alice", now).post(path, form)) // Founding alone grants no edit rights.
+	refused(t, authorRequest(t, s, "elena", now).post(path, form)) // Ordinary members cannot change the description.
 	must(t, q.post(path, form))
 	if q.w.Header().Get("Location") != "/s/music?show=comments" {
 		t.Fatal("save lost the selected tab")

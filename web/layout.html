@@ -60,7 +60,7 @@
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
 {{$community := and $base (eq .Path $base)}}
 {{if or .Directory .Followed}}{{template "folder-art" .}}{{end}}
-<header{{if $community}} class="community-header"{{end}}>
+<header{{if .Opened}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
     <img class="computer" src="/static/computer.svg" width="52" height="46" alt="">
     <span><img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">
@@ -68,7 +68,7 @@
     </span>
     <canvas aria-hidden="true" width="520" height="52"></canvas>
   </a>
-  {{if $community}}{{template "community-banner" .}}{{end}}
+  {{if .Opened}}{{template "community-banner" .}}{{end}}
   <nav aria-label="Main">
     <div class="tabs">
       <a href="{{if $base}}{{$base}}{{else}}/{{end}}" {{if or (eq .Path "/") (and $community (not .Mode))}}aria-current="page"{{end}}>Top</a>
@@ -92,12 +92,11 @@
       {{end}}
     </div>
   </nav>
-  {{if .FounderNotice}}
-  <a class="review-alert" href="/founders">
-    <span>{{if and .User.Mod .FounderInvite}}Vote on your founder role{{else if .User.Mod}}Site founder vote{{else}}You’ve been nominated as a site founder{{end}}</span>
-    <strong>Review →</strong>
-  </a>
-  {{end}}
+  {{if and (gt (len .RoleNotices) 2) (ne .View "account")}}
+  <a class="review-alert" href="/account"><span>{{len .RoleNotices}} role votes and invitations</span><strong>Review →</strong></a>
+  {{else}}{{range .RoleNotices}}
+  <a class="review-alert" href="{{.URL}}"><span>{{.Label}}</span><strong>Review →</strong></a>
+  {{end}}{{end}}
   {{if .PendingReviews}}
   <a class="review-alert" href="{{.ReviewURL}}">
     <span>{{.PendingReviews}} item{{if ne .PendingReviews 1}}s{{end}} to check</span>
@@ -173,6 +172,7 @@
     <a href="/about">Site guide</a>
     <a href="/privacy">Privacy</a>
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
+    {{if .User.FounderOf .CurrentSub}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} founders</a>{{end}}
     {{if .User.CanModerate ""}}<a href="/server">Server info</a>{{end}}
   </div>
   <div class="rss-links">

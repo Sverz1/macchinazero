@@ -7,6 +7,9 @@ if op == 'adopt' then
     for i=1,#entries,2 do
         local community, started = entries[i], tonumber(entries[i+1])
         local key = p..'founders:'..community
+        if tonumber(call('HGET',quorum,community) or 0) >= founderLimit then
+            return '!Review oversized proposal for /'..community..'.'
+        end
         if not call('HGET',versions,community) then
             local members = call('LRANGE',key,0,-1)
             if #members == 0 then return '!Missing legacy founders.' end
@@ -90,6 +93,7 @@ elseif op == 'back' or op == 'withdraw' then
 else
     return '!Unknown action.'
 end
+if required >= founderLimit then return '!Too many backers.' end
 if tonumber(call('HGET',account,'balance')) < price then return '!Founding costs 8 streetcred.' end
 if op == 'propose' and ARGV[7] and not call('SET',p..'proposed:'..ARGV[7],1,'NX','EX',3601) then
     return '!This proposal form was already used. Reload before continuing.'

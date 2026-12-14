@@ -3,13 +3,14 @@ package main
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/gomodule/redigo/redis"
 )
 
 var (
-	communityInfo    = script("community_info")
+	communityInfo    = script("community_info", "authority")
 	setDescription   = script("description", "authority", "modlog")
 	communityUpgrade = script("community_upgrade")
 	directoryUpgrade = script("directory_upgrade", "front")
@@ -86,7 +87,7 @@ func (p *page) loadDirectory() error {
 type proposal struct {
 	*request
 	Name, Creator, Description string
-	Founders                   []string
+	Founders, Originals        []string
 	Avatars                    []string
 	Required, Count            int
 	Opened, Started, Version   int64
@@ -133,8 +134,12 @@ func (p *page) communityRows(name string) ([]proposal, error) {
 		}
 		pr := proposal{request: p.request}
 		if _, err := redis.Scan(data, &pr.Name, &pr.Opened, &pr.Started, &pr.Required,
-			&pr.Version, &pr.Founders, &pr.Avatars, &pr.Description); err != nil {
+			&pr.Version, &pr.Founders, &pr.Avatars, &pr.Description, &pr.Originals); err != nil {
 			return nil, err
+		}
+		if pr.Opened != 0 {
+			out = append(out, pr)
+			continue
 		}
 		if len(pr.Founders) == 0 {
 			return nil, fmt.Errorf("community has no founders")
@@ -169,6 +174,13 @@ func (p *page) community(name string) error {
 	} else {
 		p.Sub, p.Opened, p.Founders = name, rows[0].Opened, rows[0].Founders
 		p.FounderAvatars = rows[0].Avatars
+		p.Originals = rows[0].Originals
+		if len(p.Originals) > 0 {
+			p.Creator = p.Originals[0]
+			if slices.Equal(p.Originals, p.Founders) {
+				p.Originals = nil
+			}
+		}
 		p.Description = rows[0].Description
 	}
 	return nil

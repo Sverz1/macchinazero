@@ -51,7 +51,8 @@ if op == 'register' or op == 'founder' then
         end
     else
         if call('ZCARD',p..'site-founders') >= founderLimit then return '!The site founder list is full.' end
-        call('DEL',p..'founder-election')
+        closeElection(p,'')
+        call('DEL',p..'ballots:')
         call('DEL',p..'transactions:'..name)
         change(p,now,name,4096,'founder')
         call('HSET',key,'mod',1,'founder',1)

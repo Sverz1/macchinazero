@@ -111,8 +111,8 @@ func main() {
 	if *addr == "systemd" && !*proxy {
 		log.Fatal("systemd sockets require -proxy")
 	}
-	if *required < 1 || *required > 100 {
-		log.Fatal("backers must be between 1 and 100")
+	if *required < 1 || *required >= founderLimit {
+		log.Fatalf("backers must be between 1 and %d", founderLimit-1)
 	}
 
 	prefix := "mz:"
@@ -209,6 +209,9 @@ func main() {
 		log.Fatal(err)
 	}
 	if err := db.upgrade(communityUpgrade, a.Required); err != nil {
+		log.Fatal(err)
+	}
+	if err := db.upgrade(founderUpgrade); err != nil {
 		log.Fatal(err)
 	}
 	if err := db.upgrade(directoryUpgrade, time.Now().Unix()-directoryLifetime); err != nil {

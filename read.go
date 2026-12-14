@@ -18,26 +18,27 @@ const (
 )
 
 type page struct {
-	Board           *moderatorList
-	Election        *founderElection
-	FounderNotice   bool
-	FounderInvite   bool
-	Server          *serverInfo
-	Submission      *content
-	Decisions       []moderationEntry
-	NominationCount int
-	ScopedReview    bool
-	PendingReviews  int
-	ReviewURL       string
-	ReviewCounts    map[string]int
-	Notes           []privateNote
-	RequestCount    int
-	Counts          accountStats
-	Founders        []string
-	FounderAvatars  []string
-	Description     string
-	Opened          int64
-	Followed        []string
+	Board          *moderatorList
+	Election       *founderElection
+	RoleNotices    []roleNotice
+	Invitations    []string
+	Creator        string
+	Originals      []string
+	Server         *serverInfo
+	Submission     *content
+	Decisions      []moderationEntry
+	ScopedReview   bool
+	PendingReviews int
+	ReviewURL      string
+	ReviewCounts   map[string]int
+	Notes          []privateNote
+	RequestCount   int
+	Counts         accountStats
+	Founders       []string
+	FounderAvatars []string
+	Description    string
+	Opened         int64
+	Followed       []string
 	*request
 	View, Title, Message     string
 	Draft                    string
@@ -308,11 +309,6 @@ func (q *request) read(path string) error {
 			if p.Sub == "" {
 				break
 			}
-			nominations, err := p.nominations()
-			if err != nil {
-				return err
-			}
-			p.NominationCount = len(nominations)
 			switch args.Get("show") {
 			case "new":
 				p.Mode, p.Title, key = "new", "New · "+p.Title, "new:"+p.Sub

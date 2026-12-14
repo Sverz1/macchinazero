@@ -2,30 +2,38 @@
 -- script without an actor. It cannot settle an election before its deadline.
 local p, op, now, user, key, name, serial, round, marker = unpack(ARGV)
 local call = redis.call
-local ballot, sequence, index = p..'founder-election', p..'founder-round', p..'site-founders'
+now = tonumber(now)
+local due = op == 'finish' and #ARGV == 3
+local sub = ARGV[10] or ''
+if due then
+    -- Claim and resolve one due scope atomically, even with multiple workers.
+    sub = call('ZRANGEBYSCORE',p..'founder-due','-inf',now,'LIMIT',0,1)[1]
+    if not sub then return 'idle' end
+elseif sub ~= '' and not call('ZSCORE',p..'subs',sub) then
+    return '!Unknown community.'
+end
+local ballot,sequence = electionKeys(p,sub)
 local function get(field) return call('HGET',ballot,field) end
 local function close(result)
-    call('DEL',ballot)
+    closeElection(p,sub)
     return result
 end
-local function founder(who)
-    return call('ZSCORE',index,who) and siteAdmin(p..'u:'..who)
-end
-
-now = tonumber(now)
 local expires = tonumber(get('expires') or 0)
-local due = op == 'finish' and #ARGV == 3
+if due and expires == 0 then return close('expired') end
+local roster = electorate(p,sub)
+table.sort(roster)
+local count = #roster
 local opening = op == 'nominate' or op == 'remove'
 local removal = get('removal') == '1'
 if due then
-    if expires == 0 or now < expires then return 'idle' end
+    if now < expires then return 'idle' end
     name,serial = get('candidate'),get('serial')
 else
     if call('HGET',p..'u:'..user,'key') ~= key then return '!Your access key changed. Sign in again.' end
     if op == 'accept' or op == 'decline' then
         if user ~= name or removal then return '!Only a nominee can respond.' end
-    elseif not founder(user) then
-        return '!Only current site founders can do that.'
+    elseif not includes(roster,user) then
+        return '!Only current founders here can do that.'
     end
     if (call('GET',sequence) or '0') ~= round then return '!Reload the founders page before continuing.' end
     if op == 'resign' then
@@ -41,30 +49,41 @@ else
     end
 end
 
-local roster, target = siteFounders(p), p..'u:'..name
-table.sort(roster)
-local count = #roster
+local target = p..'u:'..name
 if call('HGET',target,'serial') ~= serial or not call('HGET',target,'created') then
     if due then return close('closed') end
     return '!The member changed. Reload the founders page.'
 end
 
--- Change authority and invalidate every prior session in the same commit.
--- A demotion preserves the account, balance and independent community roles.
+-- A local role must never alter Home privileges, Telegram or sessions
+-- in other communities. Home changes retain the stronger session reset.
 local function changeRole(result)
-    revokeSessions(p,name)
-    if result == 'elected' then
-        call('HSET',target,'mod',1,'founder',1)
-        call('ZADD',index,now,name)
-        call('HDEL',target,'mod:')
-        call('ZREM',p..'mods:',name)
+    local elected = result == 'elected'
+    if sub == '' then
+        revokeSessions(p,name)
+        if elected then
+            call('HSET',target,'mod',1,'founder',1)
+            call('ZADD',p..'site-founders',now,name)
+        else
+            call('HDEL',target,'mod','founder')
+            call('ZREM',p..'site-founders',name)
+            call('DEL',p..'backup:chat:'..name)
+        end
+    elseif elected then
+        call('ZADD',p..'team:'..sub,now,name)
+        call('HSET',target,'mod:'..sub,'founder')
     else
-        call('HDEL',target,'mod','founder')
-        call('ZREM',index,name)
-        call('DEL',p..'backup:chat:'..name)
+        call('ZREM',p..'team:'..sub,name)
+        call('HDEL',target,'mod:'..sub)
     end
-    call('HINCRBY',p..'mod-versions','',1)
-    logDecision(p,'',now,name,result,0)
+    if elected then
+        if sub == '' then call('HDEL',target,'mod:') end
+        call('ZREM',p..'mods:'..sub,name)
+    end
+    -- A new electorate must decide any pending admin changes afresh.
+    call('DEL',p..'ballots:'..sub)
+    call('HINCRBY',p..'mod-versions',sub,1)
+    logDecision(p,sub,now,name,result,0)
     call('INCR',p..'revision')
     return close(result)
 end
@@ -77,17 +96,37 @@ if op == 'resign' then
     return changeRole('resigned')
 end
 if removal then
-    if count < 3 or not founder(name) then
+    if count < 3 or not includes(roster,name) then
         return close('!Removal requires at least three current founders.')
     end
-elseif count == 0 or call('ZCARD',index) >= founderLimit then
+elseif count == 0 or count >= founderLimit then
     return close('!The founder list cannot be extended.')
-elseif call('HGET',target,'founder') == '1' or call('ZSCORE',index,name) then
-    return close('!Choose a current member who is not a site founder.')
+elseif includes(roster,name) or (sub == '' and call('HGET',target,'founder') == '1') then
+    return close('!Choose someone who is not already a founder here.')
 end
 
 if opening then
     local week = 7*86400
+    if not removal then
+        local invites = p..'founder-invites:'..name
+        -- Local invitations cannot consume the Home slot. A ballot due
+        -- for settlement still needs key-rotation protection until closed.
+        if sub ~= '' and call('ZCARD',invites) >= 20 then
+            local pending = 0
+            for _,other in ipairs(call('ZRANGE',invites,0,20)) do
+                local otherBallot = electionKeys(p,other)
+                if call('HGET',otherBallot,'candidate') ~= name then
+                    call('ZREM',invites,other)
+                elseif other ~= '' then
+                    pending = pending+1
+                end
+            end
+            if pending >= 20 then return '!Too many pending invitations for this member.' end
+        end
+        call('ZADD',invites,now+week,sub)
+        call('EXPIRE',invites,week+86400)
+    end
+    call('ZADD',p..'founder-due',now+week,sub)
     call('INCR',sequence)
     call('HSET',ballot,'candidate',name,'serial',serial,'by',user,'expires',now+week,
          'roster',table.concat(roster,','),'removal',removal and 1 or 0,'yes',0,'no',0)

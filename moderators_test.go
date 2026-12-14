@@ -38,14 +38,14 @@ func TestHomeFounderRoster(t *testing.T) {
 	roster := func(sub string) string {
 		t.Helper()
 		html := getPage(t, q.app, "/moderators?sub="+sub, 200, session).Body.String()
-		_, rows, found := strings.Cut(html, "<h2>Current moderators</h2>")
+		_, rows, found := strings.Cut(html, "<h2>Admins</h2>")
 		if !found {
 			t.Fatal("missing moderator roster")
 		}
 		return rows
 	}
 	const link = `href="/u/operator"`
-	if home := roster(""); !strings.Contains(home, link) || !strings.Contains(home, "Site founder") || strings.Contains(home, "No community moderators") {
+	if home := roster(""); !strings.Contains(home, link) || !strings.Contains(home, "Home founders") {
 		t.Fatal("Home should show the site founder even without local appointments")
 	}
 	if strings.Contains(roster("music"), link) {
@@ -54,7 +54,7 @@ func TestHomeFounderRoster(t *testing.T) {
 	_, err := s.do("DEL", s.prefix+"site-founders")
 	must(t, err)
 	must(t, s.indexMembers(strings.NewReader(s.prefix+"u:operator\n"+s.prefix+"u:alice\n")))
-	_, err = s.run(changeRole, "nominate", now, "operator", "", "david", 0)
+	_, err = s.adminDecision("nominate", now, "operator", "", "david", 0)
 	must(t, err)
 	if home := roster(""); strings.Count(home, link) != 1 || !strings.Contains(home, `href="/u/david"`) || strings.Contains(home, `href="/u/alice"`) {
 		t.Fatal("incorrect Home roster after reindexing")
@@ -69,7 +69,7 @@ func TestHomeFounderRoster(t *testing.T) {
 func TestModeratorVotes(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	role := func(user, op, target string, version int) error {
-		_, err := s.run(changeRole, op, now, user, "music", target, version)
+		_, err := s.adminDecision(op, now, user, "music", target, version)
 		return err
 	}
 	check := func(want bool) {
@@ -80,7 +80,7 @@ func TestModeratorVotes(t *testing.T) {
 			t.Fatal("wrong community scope")
 		}
 	}
-	_, err := s.run(changeRole, "nominate", now, "operator", "missing", "david", 0)
+	_, err := s.adminDecision("nominate", now, "operator", "missing", "david", 0)
 	refused(t, err)
 	refused(t, role("alice", "nominate", "alice", 0))
 	refused(t, role("elena", "nominate", "david", 0))
@@ -93,32 +93,34 @@ func TestModeratorVotes(t *testing.T) {
 	must(t, q.login("bruno", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
 	page := getPage(t, q.app, "/moderators?sub=music", 200, session).Body.String()
-	if !strings.Contains(page, "1/2 votes") || !strings.Contains(page, "Approve and appoint") {
+	if !strings.Contains(page, "1/2 approvals") || !strings.Contains(page, "Approve appointment") {
 		t.Fatal("founder cannot see pending nomination")
 	}
 	must(t, role("alice", "withdraw", "david", 1))
-	must(t, role("carol", "approve", "david", 2))
+	must(t, role("carol", "approve", "david", 1))
 	check(false)
-	must(t, role("bruno", "approve", "david", 3))
+	must(t, role("bruno", "approve", "david", 1))
 	check(true)
-	// A local moderator may nominate but cannot supply a founding vote.
-	must(t, role("david", "nominate", "elena", 4))
-	refused(t, role("david", "approve", "elena", 5))
-	must(t, role("bruno", "approve", "elena", 5))
-	u, err := s.lookup("elena")
-	must(t, err)
-	if u.Reviewer() {
-		t.Fatal("nomination counted as a founding vote")
-	}
-	refused(t, role("carol", "cancel", "elena", 6))
-	must(t, role("david", "cancel", "elena", 6))
-	refused(t, role("bruno", "remove", "david", 7))
-	must(t, role("operator", "remove", "david", 7))
+	// A local admin cannot propose, approve, remove or cancel. Home
+	// oversight also confers no vote on a local role.
+	refused(t, role("david", "nominate", "elena", 2))
+	refused(t, role("operator", "remove", "david", 2))
+	must(t, role("bruno", "nominate", "elena", 2))
+	refused(t, role("david", "approve", "elena", 3))
+	refused(t, role("david", "cancel", "elena", 3))
+	refused(t, role("carol", "cancel", "elena", 3))
+	must(t, role("bruno", "cancel", "elena", 3))
+	must(t, role("bruno", "remove", "david", 4))
+	check(true)
+	refused(t, role("david", "approve", "david", 5))
+	must(t, role("carol", "approve", "david", 5))
 	check(false)
-	refused(t, role("bruno", "approve", "david", 3))
-	must(t, role("alice", "nominate", "david", 8))
+	refused(t, role("bruno", "approve", "david", 1))
+	must(t, role("alice", "nominate", "david", 6))
+	// Same candidate, different proposal. An open tab cannot approve it by mistake.
+	refused(t, role("bruno", "approve", "david", 1))
 	now += 7 * 86400
-	refused(t, role("bruno", "approve", "david", 9))
+	refused(t, role("bruno", "approve", "david", 7))
 	check(false)
 }
 
@@ -142,9 +144,9 @@ func TestModeratorScope(t *testing.T) {
 	must(t, err)
 	must(t, s.upgrade(reviewUpgrade))
 	must(t, s.upgrade(reviewUpgrade))
-	_, err = s.run(changeRole, "nominate", now, "alice", "", "david", 0)
+	_, err = s.adminDecision("nominate", now, "alice", "", "david", 0)
 	refused(t, err)
-	_, err = s.run(changeRole, "nominate", now, "operator", "", "david", 0)
+	_, err = s.adminDecision("nominate", now, "operator", "", "david", 0)
 	must(t, err)
 	q := authorRequest(t, s, "david", now)
 	must(t, q.login("david", key))
@@ -174,14 +176,14 @@ func TestModeratorScope(t *testing.T) {
 	refused(t, err)
 	_, err = s.run(avatarChange, "lock", "david", "elena", "", "")
 	refused(t, err)
-	_, err = s.run(changeRole, "nominate", now, "david", "music", "elena", 0)
+	_, err = s.adminDecision("nominate", now, "david", "music", "elena", 0)
 	refused(t, err)
 	_, err = s.run(moderate, "keep", now, "david", a.ID, "")
 	must(t, err)
 	if strings.Contains(view("/review"), "Post ") {
 		t.Fatal("resolved report remained in queue")
 	}
-	_, err = s.run(changeRole, "remove", now, "operator", "", "david", 1)
+	_, err = s.adminDecision("remove", now, "operator", "", "david", 1)
 	must(t, err)
 	refused(t, q.decide(url.Values{"decision": {"remove"}, "id": {num(main.ID)}}))
 	getPage(t, q.app, "/review", 404, session)
@@ -269,7 +271,7 @@ func TestReviewAlert(t *testing.T) {
 func TestModeratorBadgesAndRetirement(t *testing.T) {
 	s, now, _ := moderatorFixture(t)
 	role := func(actor, op, target string, v int) error {
-		_, err := s.run(changeRole, op, now, actor, "music", target, v)
+		_, err := s.adminDecision(op, now, actor, "music", target, v)
 		return err
 	}
 	story := &item{Sub: "music", content: content{Title: "One"}}
@@ -312,10 +314,12 @@ func TestModeratorQueueAfterMerge(t *testing.T) {
 		must(t, err)
 	}
 	for i, sub := range []string{"music", "home"} {
-		run(changeRole, "nominate", now, "alice", sub, "david", 0)
-		run(changeRole, "approve", now, "carol", sub, "david", 1)
+		_, err := s.adminDecision("nominate", now, "alice", sub, "david", 0)
+		must(t, err)
+		_, err = s.adminDecision("approve", now, "carol", sub, "david", 1)
+		must(t, err)
 		root := &item{Sub: sub, content: content{Title: sub}}
-		_, err := s.insert(root, "operator", "", "", now)
+		_, err = s.insert(root, "operator", "", "", now)
 		must(t, err)
 		if root.ID != int64(i+1) {
 			t.Fatal("unexpected story id")
