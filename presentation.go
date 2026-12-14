@@ -30,6 +30,7 @@ var helpers = template.FuncMap{
 	"zx":                func() string { return zx },
 	"icon":              icon,
 	"scope":             communityLabel,
+	"wordmark":          communityWordmark,
 	"body":              body,
 	"storyBody":         storyBody,
 	"codeLanguages":     func() []*codeLanguage { return codeLanguages },

@@ -261,6 +261,21 @@ function toast(message, undo) {
   hideToast = setTimeout(() => {box.hidden = true;},box.querySelector('a') ? 12000 : 7000);
 }
 
+async function copyURL(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('Link copied');
+  } catch {
+    window.prompt('Copy link',link);
+  }
+}
+
+const proposalLink = $('[data-copy-proposal]');
+if (proposalLink) {
+  proposalLink.hidden = false;
+  proposalLink.onclick = () => copyURL(location.origin + location.pathname);
+}
+
 // Share the discussion, even when the headline opens an external article.
 // Keep one menu outside the scrollable threads so it can't be clipped.
 const shareMenu = $('#share-menu');
@@ -315,15 +330,10 @@ if (shareMenu) {
   });
   window.addEventListener('resize',positionShare);
   document.addEventListener('scroll',positionShare,true);
-  copyLink.onclick = async () => {
+  copyLink.onclick = () => {
     const link = url;
     closeShare(true);
-    try {
-      await navigator.clipboard.writeText(link);
-      toast('Link copied');
-    } catch {
-      window.prompt('Copy link',link);
-    }
+    return copyURL(link);
   };
   more.onclick = async () => {
     // Keep the native share popover anchored to the visible menu item on macOS.

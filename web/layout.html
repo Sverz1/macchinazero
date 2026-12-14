@@ -31,14 +31,14 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=90">
+<link rel="stylesheet" href="/static/site.css?v=91">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=37" defer></script>
+<script src="/static/app.js?v=38" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=3" defer></script>{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
@@ -60,7 +60,8 @@
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
 {{$community := and $base (eq .Path $base)}}
 {{if or .Directory .Followed}}{{template "folder-art" .}}{{end}}
-<header{{if .Opened}} class="community-header"{{end}}>
+{{$banner := or .Opened (eq .View "pending")}}
+<header{{if $banner}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
     <img class="computer" src="/static/computer.svg" width="52" height="46" alt="">
     <span><img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">
@@ -68,7 +69,7 @@
     </span>
     <canvas aria-hidden="true" width="520" height="52"></canvas>
   </a>
-  {{if .Opened}}{{template "community-banner" .}}{{end}}
+  {{if $banner}}{{template "community-banner" .}}{{end}}
   <nav aria-label="Main">
     <div class="tabs">
       <a href="{{if $base}}{{$base}}{{else}}/{{end}}" {{if or (eq .Path "/") (and $community (not .Mode))}}aria-current="page"{{end}}>Top</a>
@@ -108,6 +109,7 @@
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "thread"}}{{template "thread" .}}
+{{else if eq .View "pending"}}{{template "pending" .Proposal}}
 {{else}}<section class="panel{{if eq .View "edit-comment"}} editor{{else if eq .View "communities"}} communities{{end}}">
   <h1>{{.Title}}</h1>
   {{if eq .View "vote-credit"}}
@@ -141,7 +143,7 @@
       <a href="{{.Return}}" autofocus>Cancel</a>
       <button name="cost" value="{{.Target.DownvoteCost}}">Downvote · {{.Target.DownvoteCost}}</button>
     </form>
-  {{else if .Proposal}}{{template "community" .}}
+  {{else if eq .View "unclaimed"}}{{template "unclaimed" .}}
   {{else if eq .View "communities"}}{{template "communities" .}}
   {{else if or (eq .View "submit") (eq .View "edit")}}{{template "story-form" .}}
   {{else if eq .View "anonymous-comment"}}{{template "anonymous-comment" .}}

@@ -139,6 +139,12 @@ func TestCommunityInvitation(t *testing.T) {
 	if !strings.Contains(view("/communities", 200), "2/3 votes") {
 		t.Fatal("directory missing vote")
 	}
+	art := "z" + strings.Repeat("25ae", 64)
+	_, err = s.do("HSET", s.prefix+"u:bob", "avatar", art)
+	must(t, err)
+	if body := view(path, 200); !strings.Contains(body, "2 of 3 votes") || !strings.Contains(body, string(avatar("bob", art))) {
+		t.Fatal("proposal missing custom vote target or backer avatar")
+	}
 	must(t, b.post("/withdraw", vote))
 	checkFunds(t, s, "bob", 4096, 0)
 	refused(t, b.post("/back", vote)) // stale resubmission
@@ -273,8 +279,13 @@ func TestTenFoundingVotes(t *testing.T) {
 	founders := []string{"alice"}
 	for i := 1; i <= 9; i++ {
 		body := getPage(t, q.app, "/s/music", 200, nil).Body.String()
-		if !strings.Contains(body, num(int64(i))+"/10 votes") {
-			t.Fatalf("wrong count with %d founders", i)
+		needed := fmt.Sprintf("%d more votes to open /music", 10-i)
+		if i == 9 {
+			needed = "1 more vote to open /music"
+		}
+		if !strings.Contains(body, num(int64(i))+" of 10 votes") || !strings.Contains(body, needed) ||
+			strings.Count(body, "</span>empty</div>") != 10-i {
+			t.Fatalf("wrong proposal progress with %d founders", i)
 		}
 		name := "member" + num(int64(i))
 		founder(t, s, name)

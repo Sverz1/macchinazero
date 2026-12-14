@@ -19,6 +19,9 @@ for _,name in ipairs(names) do
             originals = founders
             founders = electorate(p,name)
             description = call('HGET',p..'descriptions',name) or ''
+        end
+        -- Only individual community pages display avatars.
+        if sub ~= '' then
             for i,member in ipairs(founders) do
                 avatars[i] = call('HGET',p..'u:'..member,'avatar') or ''
             end

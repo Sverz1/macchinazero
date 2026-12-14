@@ -94,6 +94,8 @@ type proposal struct {
 	Backed                     bool
 }
 
+func (pr proposal) VotesNeeded() int { return pr.Required - pr.Count }
+
 func (pr proposal) Expires() int64 { return pr.Started + proposalLifetime }
 
 func (pr proposal) Remaining() string {

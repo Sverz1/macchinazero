@@ -53,11 +53,11 @@ type wordmark struct {
 
 // Emit one rectangle per horizontal run. Only coordinates enter the SVG
 // path. The heading also contains the original name as selectable text.
-func (p *page) Wordmark() wordmark {
+func communityWordmark(name string) wordmark {
 	var path strings.Builder
 	x := 8 // Leave room for the slash.
-	for i := range len(p.Sub) {
-		rows := strings.Fields(letters[p.Sub[i]])
+	for i := range len(name) {
+		rows := strings.Fields(letters[name[i]])
 		for y, row := range rows {
 			for j := 0; j < len(row); {
 				if row[j] == '.' {

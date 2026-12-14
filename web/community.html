@@ -44,13 +44,20 @@
 {{end}}
 
 {{define "community-banner"}}
+  {{$name := .Sub}}{{with .Proposal}}{{$name = .Name}}{{end}}
   <div class="community-banner">
-    <h1><a href="/s/{{.Sub}}"><span>{{scope .Sub}}</span>
-      {{with .Wordmark}}<svg aria-hidden="true" viewBox="0 0 {{.Width}} 9" fill="currentColor" shape-rendering="crispEdges">
+    <h1><a href="/s/{{$name}}"><span>{{scope $name}}</span>
+      {{with wordmark $name}}<svg aria-hidden="true" viewBox="0 0 {{.Width}} 9" fill="currentColor" shape-rendering="crispEdges">
         <path class="slash" d="M5 0h2v1H6v1H5v2H4v1H3v2H2v1H0V7h1V5h1V4h1V2h1V1h1z"/>
         <path d="{{.Path}}"/>
       </svg>{{end}}
     </a></h1>
+    {{if .Proposal}}<strong class="proposal-tag">[proposal]</strong>
+    {{else}}{{template "community-info" .}}{{end}}
+  </div>
+{{end}}
+
+{{define "community-info"}}
     <details class="sub-info">
       <summary>
         {{with .Description}}<span>{{.}}</span>{{end}}
@@ -76,7 +83,6 @@
     {{if .User}}<form class="subscribe" method="post" action="/subscribe">{{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
       {{if .Follows .Sub}}<button name="action" value="unsubscribe">Unsubscribe</button>{{else}}<button name="action" value="subscribe">Subscribe</button>{{end}}
     </form>{{else}}<a class="subscribe" href="/login?next={{.Return}}" title="Log in to subscribe">Subscribe</a>{{end}}
-  </div>
 {{end}}
 
 {{define "communities"}}
@@ -123,27 +129,54 @@
   <p>If you propose or back a community, you’ll automatically subscribe when it opens unless you already follow 32 communities. You can unsubscribe at any time.</p>
 {{end}}
 
-{{define "community"}}
-  {{if eq .View "unclaimed"}}
-    <p>This community doesn’t exist yet. Want to start it?</p>
-    {{template "founding-rules" .Required}}
-    {{if .User}}{{template "propose" .}}
-    {{else}}<p><a href="/login?next={{.Path}}">Log in to propose {{scope .Proposal.Name}}</a></p>{{end}}
-  {{else}}
-    {{with .Proposal}}
-      <p>Proposed by <a href="/u/{{.Creator}}">{{.Creator}}</a> · <strong>{{len .Founders}}/{{plus .Required 1}} votes</strong> · <span class="time-left">{{.Remaining}}</span></p>
-      {{if .Count}}<p>Backed by {{range $i, $name := .Founders}}{{if $i}}<a href="/u/{{$name}}">{{$name}}</a> {{end}}{{end}}</p>{{end}}
-      <p>Voting closes on {{date .Expires}}.</p>
-      {{if .Backed}}<p>You have 8 streetcred held here. {{if .IsCreator}}Cancel to refund everyone.{{else}}Withdraw your vote for a refund.{{end}}</p>{{end}}
-      {{template "founding-rules" .Required}}
+{{define "unclaimed"}}
+  <p>This community doesn’t exist yet. Want to start it?</p>
+  {{template "founding-rules" .Required}}
+  {{if .User}}{{template "propose" .}}
+  {{else}}<p><a href="/login?next={{.Path}}">Log in to propose {{scope .Proposal.Name}}</a></p>{{end}}
+  <a href="/communities">All communities</a>
+{{end}}
+
+{{define "pending"}}
+  <section class="proposal-page">
+    <div class="proposal-intro">
+      <div>
+        <h2>{{.VotesNeeded}} more {{if eq .VotesNeeded 1}}vote{{else}}votes{{end}} to open {{scope .Name}}</h2>
+        <p>Proposed by <a href="/u/{{.Creator}}">{{.Creator}}</a> · <strong>{{len .Founders}} of {{plus .Required 1}} votes</strong></p>
+      </div>
+      <div class="proposal-deadline">
+        <strong><svg aria-hidden="true" viewBox="0 0 16 16" width="18" height="18" shape-rendering="crispEdges">
+              <path fill="currentColor" d="M2 0H14V2H13V5H12V6H11V7H10V9H11V10H12V11H13V14H14V16H2V14H3V11H4V10H5V9H6V7H5V6H4V5H3V2H2Z"/>
+              <path fill="#fffbed" d="M4 2H12V5H11V6H10V7H9V9H10V10H11V11H12V14H4V11H5V10H6V9H7V7H6V6H5V5H4Z"/>
+              <path fill="#f3a332" d="M5 4H11V5H10V6H9V7H8V11H7V6H6V5H5ZM5 13H6V12H7V11H9V12H10V13H11V14H5Z"/>
+            </svg> {{.Remaining}}</strong>
+        <p>Closes {{date .Expires}}</p>
+      </div>
+    </div>
+    <div class="proposal-votes" role="group" aria-label="Proposer, backers and empty slots">
+      {{range $i, $name := .Founders}}
+        <a href="/u/{{$name}}" title="{{$name}}">
+          {{avatar $name (index $.Avatars $i)}}
+          <span>{{if and $.User (eq $.User.Name $name)}}you{{else}}{{$name}}{{end}}</span>
+        </a>
+      {{end}}
+      {{range .VotesNeeded}}<div><span class="avatar" aria-hidden="true"></span>empty</div>{{end}}
+    </div>
+    <div class="proposal-actions">
       {{if .User}}
         <form class="inline" method="post" action="{{if .Backed}}/withdraw{{else}}/back{{end}}">
           {{template "founding-button" .}}
         </form>
-      {{else}}<p><a href="/login?next={{$.Path}}">Log in to back {{scope .Name}}</a></p>{{end}}
-    {{end}}
-  {{end}}
-  <a href="/communities">All communities</a>
+      {{else}}<a href="/login?next=/s/{{.Name}}">Log in to back {{scope .Name}}</a>{{end}}
+      <button class="link" type="button" data-copy-proposal hidden>{{icon "link"}} Copy link</button>
+    </div>
+    <p class="proposal-hold">
+      {{if .IsCreator}}You’ve set aside 8 streetcred. If you cancel or time runs out, everyone gets a full refund.
+      {{else if .Backed}}You’ve set aside 8 streetcred. Withdraw before the community opens to get them back. If the proposal is cancelled or expires, the refund is automatic.
+      {{else}}If you back {{scope .Name}} and it opens, you become a founder and spend 8 streetcred. You get a full refund if you withdraw, the proposal is cancelled or time runs out.{{end}}
+    </p>
+    <a href="/communities#proposals">All proposals →</a>
+  </section>
 {{end}}
 
 {{define "propose"}}
