@@ -124,7 +124,7 @@
     <p>Subscribe to add a community to the <strong>Communities</strong> menu. Choose <a href="/following">Following</a> to read all your subscriptions together, newest first.</p>
   {{end}}
   <form class="community-search" role="search" method="get" action="/communities">
-    <input type="search" name="q" value="{{.Query}}" maxlength="23" aria-label="Search all communities" placeholder="Search all communities" autocapitalize="none" spellcheck="false">
+    <input type="search" name="q" value="{{.Query}}" maxlength="23" aria-label="Search all communities by name prefix" placeholder="Name starts with…" autocapitalize="none" spellcheck="false">
     <button>Search</button>
   </form>
   {{if .Query}}
