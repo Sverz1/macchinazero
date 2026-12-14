@@ -135,7 +135,7 @@ if now-posted >= 1209600 and op ~= 'undo' then return '!Voting is closed.' end
 if author == user then return '!You cannot vote on your own post.' end
 -- One free reaction per reader and comment. Go uses these counts when
 -- ordering replies. They never change the vote score or trigger a reward.
-if op == 'love' or op == 'fun' or op == 'insightful' or op == 'wtf' or op == 'sad' then
+if op == 'love' or op == 'fun' or op == 'insightful' or op == 'thanks' or op == 'wtf' or op == 'sad' then
     if get(item,'root') == id then return '!Only comments can receive reactions.' end
     if not get(account,'created') then return '!Sign in first.' end
     local reactions = item..':reactions'

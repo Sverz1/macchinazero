@@ -349,7 +349,7 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	if !strings.Contains(page, `<span class="close-reply">Close editor</span></summary>`) {
 		t.Fatal("reply toggle missing its close label")
 	}
-	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="wtf"`, `value="sad"`} {
+	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="thanks"`, `value="wtf"`, `value="sad"`} {
 		if !strings.Contains(page, text) {
 			t.Errorf("missing %s", text)
 		}

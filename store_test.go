@@ -121,7 +121,7 @@ func TestCommentReactions(t *testing.T) {
 	for _, step := range []struct {
 		op     string
 		weight float64
-	}{{"love", 0.25}, {"fun", 0.25}, {"insightful", 0.25}, {"wtf", 0}, {"sad", 0}} {
+	}{{"love", 0.25}, {"fun", 0.25}, {"insightful", 0.25}, {"thanks", 0.25}, {"wtf", 0}, {"sad", 0}} {
 		op := step.op
 		_, err = s.run(votes, op, now, "reader", story.ID)
 		refused(t, err)

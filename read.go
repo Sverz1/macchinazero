@@ -618,7 +618,7 @@ func (p *page) thread(root *item, args url.Values) error {
 // Reactions count only when ordering siblings. Keep the displayed vote
 // score intact and give new comments a one-point head start.
 func (it *item) commentRank(now int64) float64 {
-	score := float64(it.Score) + float64(it.Love+it.Fun+it.Insightful)/4
+	score := float64(it.Score) + float64(it.Love+it.Fun+it.Insightful+it.Thanks)/4
 	// Decaying a negative score would reward it for getting older.
 	if score < 0 {
 		return score

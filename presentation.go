@@ -122,18 +122,19 @@ type reaction struct {
 	Count       int
 }
 
-func (it *item) Reactions() [5]reaction {
-	return [5]reaction{
+func (it *item) Reactions() [6]reaction {
+	return [6]reaction{
 		{"love", "Love", it.Love},
 		{"fun", "Fun", it.Fun},
 		{"insightful", "Insightful", it.Insightful},
+		{"thanks", "Thank you", it.Thanks},
 		{"wtf", "WTF", it.WTF},
 		{"sad", "Sad", it.Sad},
 	}
 }
 
 func (it *item) ReactionCount() int {
-	return it.Love + it.Fun + it.Insightful + it.WTF + it.Sad
+	return it.Love + it.Fun + it.Insightful + it.Thanks + it.WTF + it.Sad
 }
 
 func (it *item) SelectedReaction() reaction {

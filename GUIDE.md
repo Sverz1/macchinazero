@@ -537,11 +537,11 @@ duplicate checks and the 14-day window for unpinned discussions still apply. The
 comment box and nested replies lock at a zero balance.
 
 Members can react to other people's comments even at zero streetcred.
-Choose Love, Fun, Insightful, WTF or Sad. Repeat the same choice to clear it.
+Choose Love, Fun, Insightful, Thank you, WTF or Sad. Repeat the same choice to clear it.
 Everyone can see the icon and count for each reaction a comment received.
 An underline marks your own choice. Open React to change it.
 Redis updates the reader's choice and totals together. For thread ranking,
-Love, Fun and Insightful each add 0.25 points. WTF and Sad are neutral.
+Love, Fun, Insightful and Thank you each add 0.25 points. WTF and Sad are neutral.
 Reactions leave the displayed score, balances and moderation unchanged.
 
 Upvotes and comment downvotes cost 2 streetcred. A story downvote costs 3.

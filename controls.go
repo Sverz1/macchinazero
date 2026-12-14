@@ -158,7 +158,7 @@ var reactionIcons = func() map[string]reactionArt {
 	art := make(map[string]reactionArt)
 	for _, opt := range (&item{}).Reactions() {
 		name, label := escaped(opt.Name), escaped(opt.Label)
-		icon := `<svg class="reaction-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="/static/reactions.svg?v=2#` + name + `"></use></svg>`
+		icon := `<svg class="reaction-icon" aria-hidden="true" viewBox="0 0 16 16"><use href="/static/reactions.svg?v=3#` + name + `"></use></svg>`
 		start := `<button name="action" value="` + name
 		end := label + `">` + icon + `<span>` + label + `</span>`
 		art[opt.Name] = reactionArt{

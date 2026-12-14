@@ -209,7 +209,7 @@ type item struct {
 	Reports                     int
 	ReportCounts                []string
 	Love, Fun, Insightful       int
-	WTF, Sad                    int
+	Thanks, WTF, Sad            int
 	rank                        float64 // Only used while rendering a thread.
 	Children                    []*item
 	ParentAuthor                string
@@ -559,6 +559,8 @@ func (it *item) readFields(fields []any) {
 			it.Fun = int(number(string(value)))
 		case "insightful":
 			it.Insightful = int(number(string(value)))
+		case "thanks":
+			it.Thanks = int(number(string(value)))
 		case "wtf":
 			it.WTF = int(number(string(value)))
 		case "sad":
