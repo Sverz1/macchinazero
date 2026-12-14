@@ -167,6 +167,13 @@ func (q *request) read(path string) error {
 		}
 	case "/communities":
 		p.View, p.Title = "communities", "Communities"
+		p.Query = strings.TrimSpace(args.Get("q"))
+		if p.Query != "" {
+			if err := p.searchCommunities(pageNo); err != nil {
+				return err
+			}
+			break
+		}
 		if err := p.loadDirectory(); err != nil {
 			return err
 		}

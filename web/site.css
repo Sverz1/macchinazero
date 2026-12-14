@@ -189,6 +189,13 @@ footer a:hover,footer .link:hover {color:var(--active)}
 }
 .panel.communities {max-width:none}
 .communities>p {max-width:84ch}
+.community-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;max-width:520px;margin-top:24px}
+@media(max-width:360px) {
+  .community-search {gap:8px}
+  .panel .community-search button {padding-inline:8px}
+}
+.communities .directory:has(+.pager) {margin-bottom:0}
+.communities .pager {padding-inline:0}
 .folder-art {position:absolute}
 #proposals {scroll-margin-top:16px}
 .directory {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,286px),1fr));gap:0 24px;list-style:none;padding:0;margin:12px 0 30px}

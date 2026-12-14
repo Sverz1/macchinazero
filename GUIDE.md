@@ -832,13 +832,19 @@ Comments index once, in batches of 128, leaving only Home comments in it.
 
 A community labelled `/name` lives at `/s/name`. That address shows the
 community, its pending proposal or an invitation to start one.
+
+Search on **Browse all communities** matches the beginning of any open
+community’s name, regardless of activity. It ignores case and accepts
+`music`, `/music` or `/s/music`. Results are alphabetical, 25 per page.
+
 **Popular communities** lists up to 500 communities with a story in New
 from the past seven days, ordered by total posts and then by name.
 Replies and edits do not restart the clock. Unlisted communities keep
 their URLs, subscriptions and submission forms. A new story lists them again.
 
-Redis updates both indexes when a story enters or leaves New. The newest
-remaining story sets the activity date, and the size of New gives the count.
+Redis indexes a name when the community opens and updates the popularity
+indexes when a story enters or leaves New. The newest remaining story
+sets the activity date, and the size of New gives the count.
 The first startup rebuilds these indexes in batches of 32 communities.
 
 Proposals with more votes appear first, with newer proposals first on

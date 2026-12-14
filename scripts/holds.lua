@@ -49,8 +49,9 @@ local function finish(community, reason)
     if reason ~= 'opened' then
         call('DEL',key)
     else
-        -- A community joins the directory when it publishes its first story.
+        -- Search includes empty communities. Popular still needs a recent story.
         call('ZADD',p..'subs',now,community)
+        call('ZADD',p..'directory:names',0,community)
         foundingTeam(p,community)
     end
 end

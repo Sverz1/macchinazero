@@ -460,8 +460,8 @@ func TestDirectoryOrder(t *testing.T) {
 func TestDirectoryBounds(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
-	// Upgrade a 30-day directory that already has both old markers.
-	for _, key := range []string{"directory:upgrade", "directory:posts:upgrade"} {
+	// The name index must also reach sites with all prior upgrades.
+	for _, key := range []string{"directory:upgrade", "directory:posts:upgrade", "directory:weekly:upgrade"} {
 		_, err := s.do("SET", s.prefix+key, "done")
 		must(t, err)
 	}
@@ -499,6 +499,52 @@ func TestDirectoryBounds(t *testing.T) {
 	must(t, p.loadDirectory())
 	if count != 510 || len(p.Directory) != 500 || p.Directory[0].Name != "sub509" || p.Directory[499].Name != "sub498" {
 		t.Fatal("expected the 500 highest ranked active communities across all upgrade batches")
+	}
+	search := func(query string) string {
+		return getPage(t, p.app, "/communities?q="+query, 200, nil).Body.String()
+	}
+	if body := search("emp"); !strings.Contains(body, "/s/empty") || !strings.Contains(body, "0 posts") {
+		t.Fatal("upgrade missed an empty community")
+	}
+	if body := search("stale"); !strings.Contains(body, "/s/stale") || !strings.Contains(body, "1 post<") {
+		t.Fatal("inactive community lost its post count")
+	}
+	if body := search("sub"); !strings.Contains(body, "/s/sub024") || strings.Contains(body, "/s/sub025") ||
+		!strings.Contains(body, "/communities?page=2&amp;q=sub") {
+		t.Fatal("expected the first 25 alphabetical matches and a next page")
+	}
+	if body := search("sub&page=21"); !strings.Contains(body, "/s/sub500") || !strings.Contains(body, "/s/sub509") ||
+		strings.Contains(body, "/s/sub499") || strings.Contains(body, "More →") {
+		t.Fatal("search should include matches beyond the popular directory limit")
+	}
+}
+
+func TestCommunitySearch(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "alice")
+	founder(t, s, "bob")
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	for _, sub := range []string{"music", "musicians", "movies"} {
+		_, err = s.run(communities, "propose", now, "alice", sub, 1)
+		must(t, err)
+	}
+	for _, sub := range []string{"music", "movies"} {
+		_, err = s.run(communities, "back", now, "bob", sub, 1)
+		must(t, err)
+	}
+	for _, query := range []string{"mus", " /MuS ", "/s/music"} {
+		body := getPage(t, a, "/communities?q="+url.QueryEscape(query), 200, nil).Body.String()
+		if !strings.Contains(body, `href="/s/music"`) || strings.Contains(body, "/s/movies") || strings.Contains(body, "/s/musicians") {
+			t.Fatalf("expected only matching open communities for %q", query)
+		}
+	}
+	for _, query := range []string{"musicians", "/", "*", "xyz"} {
+		body := getPage(t, a, "/communities?q="+url.QueryEscape(query), 200, nil).Body.String()
+		if !strings.Contains(body, "No open communities found") {
+			t.Fatalf("unexpected match for %q", query)
+		}
 	}
 }
 

@@ -86,21 +86,44 @@
 {{end}}
 
 {{define "communities"}}
-  <p>Each community is completely separate from <a href="/">Home</a>. <strong>Stories posted in a community never appear on Home.</strong>
-    We list communities with at least one story in the past 7 days. Unlisted communities stay open and return with the next story.
-    Start a community only if you have a group of people ready to run it and keep the discussion going.</p>
-  <p>Subscribe to add a community to the <strong>Communities</strong> menu. Choose <a href="/following">Following</a> to read all your subscriptions together, newest first.</p>
+  {{if not .Query}}
+    <p>Each community is completely separate from <a href="/">Home</a>. <strong>Stories posted in a community never appear on Home.</strong>
+      Popular communities have at least one story in the past 7 days.
+      Start a community only if you have a group of people ready to run it and keep the discussion going.</p>
+    <p>Subscribe to add a community to the <strong>Communities</strong> menu. Choose <a href="/following">Following</a> to read all your subscriptions together, newest first.</p>
+  {{end}}
+  <form class="community-search" role="search" method="get" action="/communities">
+    <input type="search" name="q" value="{{.Query}}" maxlength="23" aria-label="Search all communities" placeholder="Search all communities" autocapitalize="none" spellcheck="false">
+    <button>Search</button>
+  </form>
+  {{if .Query}}
+    <h2>Search results</h2>
+    {{if .Directory}}
+      {{template "directory" .}}
+      {{template "pager" .}}
+    {{else}}<p>No open communities found for “{{.Query}}”.</p>{{end}}
+    <a href="/communities">← Back to popular communities and proposals</a>
+  {{else}}
+    {{template "browse-communities" .}}
+  {{end}}
+{{end}}
+
+{{define "directory"}}
+  <ol class="directory">
+    {{range .Directory}}
+      <li><a href="/s/{{.Name}}">
+        <svg width="24" height="20" aria-hidden="true"><use href="#folder"/></svg>
+        <span>{{scope .Name}}</span>
+        <small>{{.Posts}} {{if eq .Posts 1}}post{{else}}posts{{end}}</small>
+      </a></li>
+    {{end}}
+  </ol>
+{{end}}
+
+{{define "browse-communities"}}
   {{if .Directory}}
     <h2>Popular communities</h2>
-    <ol class="directory">
-      {{range .Directory}}
-        <li><a href="/s/{{.Name}}">
-          <svg width="24" height="20" aria-hidden="true"><use href="#folder"/></svg>
-          <span>{{scope .Name}}</span>
-          <small>{{.Posts}} {{if eq .Posts 1}}post{{else}}posts{{end}}</small>
-        </a></li>
-      {{end}}
-    </ol>
+    {{template "directory" .}}
   {{else}}<p>No community has posted a story in the past 7 days.</p>{{end}}
   <h2 id="proposals">Proposals</h2>
   {{template "founding-rules" .Required}}

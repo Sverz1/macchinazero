@@ -15,6 +15,7 @@ var (
 	communityUpgrade = script("community_upgrade")
 	directoryUpgrade = script("directory_upgrade", "front")
 	directoryPage    = script("directory")
+	communitySearch  = script("community_search")
 	commentUpgrade   = script("community_comments")
 )
 
@@ -81,6 +82,26 @@ func (p *page) loadDirectory() error {
 	for i := range p.Directory {
 		p.Directory[i].Posts = -p.Directory[i].Posts // Redis orders by negative count.
 	}
+	return nil
+}
+
+func (p *page) searchCommunities(n int64) error {
+	prefix := strings.ToLower(p.Query)
+	prefix = strings.TrimPrefix(strings.TrimPrefix(prefix, "/s/"), "/")
+	if prefix == "" || len(prefix) > 20 {
+		return nil
+	}
+	c := p.primary.Get()
+	defer c.Close()
+	rows, err := redis.Values(communitySearch.Do(c, p.prefix, prefix, (n-1)*feedSize, feedSize+1))
+	if err != nil {
+		return err
+	}
+	if err := redis.ScanSlice(rows, &p.Directory); err != nil {
+		return err
+	}
+	p.pageLinks(len(p.Directory) > feedSize, n)
+	p.Directory = p.Directory[:min(len(p.Directory), feedSize)]
 	return nil
 }
 

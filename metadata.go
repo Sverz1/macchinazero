@@ -113,6 +113,9 @@ func (p *page) Metadata() *metadata {
 			return nil
 		}
 	case "communities":
+		if p.Query != "" {
+			return nil
+		}
 		m.Description = "Explore the communities on Macchina Zero."
 	case "about":
 		m.Description = "A guide to stories, communities and streetcred on Macchina Zero."
