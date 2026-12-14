@@ -102,7 +102,8 @@
         {{if .User.CanModerate .Sub}}
           <form class="description-editor" method="post" action="/community/description">
             {{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
-            <input type="hidden" name="show" value="{{.Mode}}">
+            {{if eq .View "thread"}}<input type="hidden" name="next" value="{{.Return}}">
+            {{else}}<input type="hidden" name="show" value="{{.Mode}}">{{end}}
             <input type="hidden" name="previous" value="{{.Description}}">
             <label for="description">Description <small>Up to 80 characters. Clear to remove.</small></label>
             <input id="description" name="description" value="{{.Description}}" maxlength="80">
@@ -112,7 +113,8 @@
       </div>
     </details>
     {{if .User}}<form class="subscribe" method="post" action="/subscribe">{{template "csrf" .}}<input type="hidden" name="sub" value="{{.Sub}}">
-      {{if .Follows .Sub}}<button name="action" value="unsubscribe">Unsubscribe</button>{{else}}<button name="action" value="subscribe">Subscribe</button>{{end}}
+      {{if eq .View "thread"}}<input type="hidden" name="next" value="{{.Return}}">{{end}}
+      {{if .Follows .Sub}}<button name="action" value="unsubscribe" aria-label="Unsubscribe from {{scope .Sub}}">Unsubscribe</button>{{else}}<button name="action" value="subscribe" aria-label="Subscribe to {{scope .Sub}}">Subscribe</button>{{end}}
     </form>{{else}}<a class="subscribe" href="/login?next={{.Return}}" title="Log in to subscribe">Subscribe</a>{{end}}
 {{end}}
 

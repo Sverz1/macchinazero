@@ -50,15 +50,7 @@ func (p *page) roleScope(args url.Values) error {
 	if len(args["sub"]) > 1 {
 		return missing()
 	}
-	if sub := args.Get("sub"); sub != "" {
-		if err := p.community(sub); err != nil {
-			return err
-		}
-		if p.Proposal != nil {
-			return missing()
-		}
-	}
-	return nil
+	return p.communityHeader(args.Get("sub"))
 }
 
 // Preserve the original Home markers for an election open at upgrade.

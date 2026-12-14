@@ -45,12 +45,25 @@ func TestCommunityNavigation(t *testing.T) {
 		t.Fatal("missing menu after first subscription")
 	}
 	change("subscribe", "home")
-	for _, path := range []string{"/s/music", "/s/music?show=new"} {
+	for _, path := range []string{"/s/music", "/s/music?show=new", story.Permalink(), story.Permalink() + "?show=new"} {
 		html := getPage(t, q.app, path, 200, session).Body.String()
 		if !strings.Contains(html, `class="community-banner"`) || !strings.Contains(html, `>Jazz</a>`) ||
 			strings.Contains(html, `class="tag" href="/s/music"`) {
 			t.Errorf("%s: expected the community in the banner only, without a repeated story tag", path)
 		}
+	}
+	if body := getPage(t, q.app, "/following", 200, session).Body.String(); !strings.Contains(body, `class="tag" href="/s/music"`) {
+		t.Fatal("stories in mixed feeds still need their community tag")
+	}
+	if body := getPage(t, q.app, story.Permalink(), 200, nil).Body.String(); !strings.Contains(body, `class="community-banner"`) ||
+		!strings.Contains(body, `href="/moderators?sub=music"`) || strings.Contains(body, `class="tag" href="/s/music"`) {
+		t.Fatal("guest discussion missing community info or repeating the community tag")
+	}
+	home := &item{content: content{Title: "On Home"}}
+	_, err = s.insert(home, "bruno", "", "", now)
+	must(t, err)
+	if strings.Contains(header(home.Permalink()), `class="community-banner"`) {
+		t.Fatal("Home stories should not have a community banner")
 	}
 	for _, path := range []string{"/", story.Permalink()} {
 		member, _, _ := strings.Cut(header(path), "</head>")
@@ -81,6 +94,33 @@ func TestCommunityNavigation(t *testing.T) {
 	change("unsubscribe", "home")
 	change("unsubscribe", "music")
 	plain()
+}
+
+func TestCommunityHeaderActionsOnStory(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	story := &item{Sub: "music", content: content{Title: "Jazz"}}
+	_, err := s.insert(story, "bruno", "", "", now)
+	must(t, err)
+	q := authorRequest(t, s, "alice", now)
+	must(t, q.login("alice", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	next := story.Link() + "?show=new"
+	html := getPage(t, q.app, story.Permalink()+"?show=new", 200, session).Body.String()
+	header, rest, _ := strings.Cut(html, "</header>")
+	if strings.Count(header, `name="next" value="`+next+`"`) != 2 || !strings.Contains(header, `action="/subscribe"`) ||
+		!strings.Contains(header, `action="/community/description"`) || !strings.Contains(rest, `action="/story/subscribe"`) {
+		t.Fatal("expected community actions to return to the discussion and a separate post subscription")
+	}
+	for path, form := range map[string]url.Values{
+		"/subscribe":             {"sub": {"music"}, "action": {"unsubscribe"}, "next": {next}},
+		"/community/description": {"sub": {"music"}, "previous": {""}, "description": {"Jazz and blues"}, "next": {next}},
+	} {
+		q.w = httptest.NewRecorder()
+		must(t, q.post(path, form))
+		if q.w.Header().Get("Location") != next {
+			t.Errorf("%s lost the current discussion or tab", path)
+		}
+	}
 }
 
 func TestCommunityDescription(t *testing.T) {

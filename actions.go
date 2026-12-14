@@ -294,7 +294,7 @@ func (q *request) post(path string, f url.Values) error {
 		if _, err := q.run(communities, op, q.Now, name, sub); err != nil {
 			return err
 		}
-		return q.redirect("/s/" + sub)
+		return q.redirect(communityReturn(f))
 	case "/propose", "/back", "/withdraw":
 		return q.founding(path, f)
 	case "/review":

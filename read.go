@@ -566,6 +566,9 @@ func (p *page) discussion(root *item) error {
 }
 
 func (p *page) thread(root *item, args url.Values) error {
+	if err := p.communityHeader(root.Sub); err != nil {
+		return err
+	}
 	p.View, p.Title = "thread", root.Title
 	if err := p.discussion(root); err != nil {
 		return err
