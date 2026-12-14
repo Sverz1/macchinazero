@@ -138,6 +138,9 @@ func luaSource(name string) string {
 // Include shared helpers in the script that owns each atomic mutation.
 func script(name string, helpers ...string) *redis.Script {
 	var src strings.Builder
+	if name == "account" || name == "founder_vote" {
+		fmt.Fprintf(&src, "local founderLimit = %d\n", founderLimit)
+	}
 	for _, helper := range helpers {
 		switch helper {
 		case "front":

@@ -47,6 +47,8 @@
 {{define "welcome"}}<span>Our first users welcome you to Macchina Zero with a gift of <strong>42 streetcred</strong>. <a href="/about#streetcred">How streetcred works</a></span>{{end}}
 
 {{define "account"}}
+  {{if eq .Query "nomination-closed"}}<p class="notice">Nomination closed without an appointment.</p>{{end}}
+  {{if and (eq .Query "resigned") (not .User.Founder)}}<p class="notice">You’ve stepped down as a site founder. Your account is still active.</p>{{end}}
   <div class="identity">{{template "account-name" .}} <strong>{{.User.Balance}} {{template "coin"}}</strong>
     {{if .User.AvatarLocked}}<small>A moderator disabled avatar editing.</small>{{else}}
     <button class="edit-avatar" type="button" aria-expanded="false" aria-controls="avatar-editor" hidden>Edit avatar</button>
@@ -57,7 +59,8 @@
   {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
   <p class="inline"><a href="/saved">Saved</a> <a href="/replies">Replies</a> <a href="/activity">Your posts</a>
     {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
-    <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Moderators</a>{{end}}</p>
+    <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Moderators</a>{{end}}
+    {{if or .User.Mod .FounderInvite}}<a href="/founders">Site founders</a>{{end}}</p>
   {{template "profile-settings" .}}
   {{if .PrivacyOperator}}<p><a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a></p>{{end}}
   <h2>Recent streetcred</h2>
@@ -341,6 +344,10 @@
     <p>Choose [info], then Moderators to see the team. Moderators can edit the community’s short description in the same panel.</p>
     <p>Original founders and current moderators can nominate a member. Two different original founders must approve within seven days. A founder’s nomination counts as the first vote. You can withdraw a pending vote. You can’t nominate or vote for yourself.</p>
     <p>Local moderators handle reports and stories only in their own communities. Site founders oversee all communities, appoint Home moderators directly and can remove a moderator from any community.</p>
+    <h3>Site founders</h3>
+    <p>Up to 20 people can be site founders. A founder can nominate a member from Account → Site founders. The candidate must accept. A sole founder’s nomination counts as approval. With two founders, both must vote in favor. With more, at least two thirds of all founders must approve, rounded up.</p>
+    <p>With at least three founders, one can propose removing another. Two thirds of the other founders must approve, rounded up. The person under review has no vote or veto. A founder can step down at any time as long as another remains.</p>
+    <p>One vote can run at a time. Votes are final and private. Founders can vote before the candidate accepts. The decision comes when everyone responds or seven days pass. Appointments, removals and resignations appear in the <a href="/modlog">Home moderation log</a>.</p>
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
     <h2 id="writing-stories">Writing a story</h2>
     <p>On <a href="/submit">Submit</a> or Edit story, choose <strong>Expand editor</strong> for a live preview that scrolls with your text. On a phone, switch between Write and Preview. Review the full story and any extra charge before publishing or saving changes.</p>

@@ -15,6 +15,11 @@ func (p *page) navigation() error {
 	if err := c.Send("ZCARD", p.prefix+"alerts:"+p.viewer()); err != nil {
 		return err
 	}
+	var candidate, round string
+	if err := c.Send("HGET", p.prefix+"founder-election", "candidate"); err != nil {
+		return err
+	}
+	fields = append(fields, &candidate)
 	if p.Followed == nil {
 		if err := c.Send("SMEMBERS", p.prefix+"following:"+p.viewer()); err != nil {
 			return err
@@ -24,6 +29,10 @@ func (p *page) navigation() error {
 	// The global queue already includes every community. Local moderators
 	// only get counts from their own queues, including "check:" for Home.
 	if p.User.Mod {
+		if err := c.Send("GET", p.prefix+"founder-round"); err != nil {
+			return err
+		}
+		fields = append(fields, &round)
 		if err := c.Send("ZCARD", p.prefix+"check"); err != nil {
 			return err
 		}
@@ -44,6 +53,20 @@ func (p *page) navigation() error {
 		return err
 	}
 	sort.Strings(p.Followed)
+	// Keep the Account link after responding, but retire the reminder.
+	// Only participants in an open election need this extra lookup.
+	p.FounderInvite = candidate == p.viewer()
+	if p.View != "founders" && candidate != "" && (p.User.Mod || p.FounderInvite) {
+		field := "accepted"
+		if p.User.Mod {
+			field = p.founderMarker(round)
+		}
+		responded, err := redis.Bool(c.Do("HEXISTS", p.prefix+"founder-election", field))
+		if err != nil {
+			return err
+		}
+		p.FounderNotice = !responded
+	}
 	p.ReviewURL = "/review"
 	for i, reply := range queues {
 		n, err := redis.Int(reply, nil)

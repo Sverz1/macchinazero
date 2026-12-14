@@ -34,7 +34,8 @@
   {{if .Sub}}
     <p>Two original founders must approve each appointment in <a href="/s/{{.Sub}}">{{scope .Sub}}</a>. Founders and moderators can nominate a member. Nominations expire after seven days.</p>
     <p class="inline">Founders {{range .Founders}}{{if eq . "[deleted]"}}[deleted]{{else}}<a href="/u/{{.}}">{{.}}</a>{{end}}{{end}}</p>
-  {{else}}<p>Site founders moderate everywhere. They can appoint other moderators to manage Home only.</p>{{end}}
+  {{else}}<p>Site founders moderate everywhere. They can appoint other moderators to manage Home only.
+    {{if .User.Mod}}<a href="/founders">Manage site founders →</a>{{end}}</p>{{end}}
   {{if .Board.CanNominate}}
     <form method="get" action="/moderators" class="role-picker">
       <input type="hidden" name="sub" value="{{.Sub}}">

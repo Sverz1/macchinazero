@@ -669,3 +669,11 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .story-tools {display:flex;align-items:center;gap:14px;min-height:21px;margin-bottom:5px;font-size:14px}
 .story-tools label {width:auto}
 .story-tools [data-count] {margin-left:auto}
+
+.election {max-width:66ch}
+.election .stack {max-width:28rem}
+.election .role-actions {align-items:center;gap:14px}
+.election fieldset {border:0;margin:0;padding:0}
+.election legend {padding:0;font-weight:600}
+.election fieldset label {display:inline-flex;align-items:center;width:auto;gap:7px;margin:12px 20px 0 0;cursor:pointer}
+.election input[type=radio] {width:18px;height:18px;margin:0;accent-color:var(--active)}

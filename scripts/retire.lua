@@ -37,7 +37,13 @@ for day=math.floor(now/86400)-1,math.floor(now/86400) do
     end
 end
 call('ZREM',p..'members',name)
-call('ZREM',p..'site-founders',name)
+-- A secret ballot cannot be adjusted by subtracting one member's vote.
+if call('ZREM',p..'site-founders',name) == 1 then
+    call('INCR',p..'founder-round')
+    call('DEL',p..'founder-election')
+else
+    cancelInvitation(p,name)
+end
 call('DEL',user)
 call('INCR',p..'revision')
 return 'pending'

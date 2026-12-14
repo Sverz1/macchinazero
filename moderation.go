@@ -135,6 +135,9 @@ func (a *app) maintain(ctx context.Context) {
 			if _, err := a.run(communities, "expire", now.Unix()); err != nil {
 				log.Printf("proposal refunds interrupted (%T)", err)
 			}
+			if _, err := a.run(changeElection, "finish", now.Unix()); err != nil {
+				log.Printf("founder election interrupted (%T)", err)
+			}
 			if err := a.finishModeration(); err != nil {
 				log.Printf("moderation cleanup interrupted (%T)", err)
 			}

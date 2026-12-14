@@ -50,6 +50,8 @@ if op == 'register' or op == 'founder' then
             call('HSET',key,'balance',0)
         end
     else
+        if call('ZCARD',p..'site-founders') >= founderLimit then return '!The site founder list is full.' end
+        call('DEL',p..'founder-election')
         call('DEL',p..'transactions:'..name)
         change(p,now,name,4096,'founder')
         call('HSET',key,'mod',1,'founder',1)
@@ -79,6 +81,7 @@ if op == 'links' then
     call('HSET',key,'headline',ARGV[5],'tab',ARGV[6])
 elseif op == 'rotate' then
     if field('key') ~= ARGV[5] then return '!Your access key changed. Sign in again.' end
+    cancelInvitation(p,name)
     call('HSET',key,'key',ARGV[6])
     revokeSessions(p,name)
     call('DEL',p..'tg:recover:'..name,p..'tg:pair:'..name)

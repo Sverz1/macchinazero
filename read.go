@@ -19,6 +19,9 @@ const (
 
 type page struct {
 	Board           *moderatorList
+	Election        *founderElection
+	FounderNotice   bool
+	FounderInvite   bool
 	Server          *serverInfo
 	Submission      *content
 	Decisions       []moderationEntry
@@ -192,7 +195,7 @@ func (q *request) read(path string) error {
 				p.Message = "Stories start at 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
-	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators":
+	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators", "/founders":
 		if q.User == nil {
 			return q.loginRedirect()
 		}
@@ -239,6 +242,10 @@ func (q *request) read(path string) error {
 			p.Title, key = "Your posts", "by:"+q.viewer()
 		case "/moderators":
 			if err := p.moderatorPage(args); err != nil {
+				return err
+			}
+		case "/founders":
+			if err := p.founderPage(args); err != nil {
 				return err
 			}
 		case "/review":

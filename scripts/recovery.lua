@@ -87,6 +87,7 @@ else
     if call('HGET',user,'telegram') ~= chat or call('GET',owner(chat)) ~= who then return invalid end
     -- Preview does not consume the code or extend its original lifetime.
     if op == 'verify' then return 'ok' end
+    cancelInvitation(p,who)
     call('HSET',user,'key',value)
     revokeSessions(p,who)
 end

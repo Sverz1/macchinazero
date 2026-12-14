@@ -13,3 +13,12 @@ local function revokeSessions(p,name)
     for _,id in ipairs(redis.call('ZRANGE',key,0,-1)) do dropSession(p,id) end
     redis.call('DEL',key)
 end
+
+-- A new access key invalidates the nominee's consent. The subject of a
+-- removal vote must not be able to stop it by rotating their key.
+local function cancelInvitation(p,name)
+    local ballot = p..'founder-election'
+    if redis.call('HGET',ballot,'candidate') == name and redis.call('HGET',ballot,'removal') ~= '1' then
+        redis.call('DEL',ballot)
+    end
+end

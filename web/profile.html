@@ -46,6 +46,7 @@
 {{define "delete-account"}}
 <div class="danger-zone">
   <p>You’re signed in as <strong>{{.User.Name}}</strong>. Deleting your account is permanent. Nobody can register this username again.</p>
+  {{if .User.Mod}}<p class="notice">To leave the founder role and keep your account, <a href="/founders">step down instead</a>. If you’re the only founder, appoint a successor first so someone can still administer the site.</p>{{end}}
   <ul>
     <li>Your profile{{if .Counts.Posts}} and {{.Counts.Posts}} published {{if eq .Counts.Posts 1}}contribution{{else}}contributions{{end}}{{end}} will be removed. Other people’s replies stay in the thread.</li>
     <li>You’ll lose {{.User.Balance}} {{template "coin"}}, {{.Counts.Saved}} bookmarks and {{.Counts.Following}} subscriptions.{{if .User.Held}} Your open proposals will be cancelled and other backers refunded. Your backing will be withdrawn.{{end}}</li>

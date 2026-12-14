@@ -286,6 +286,8 @@ func (q *request) post(path string, f url.Values) error {
 		return q.decide(f)
 	case "/moderators":
 		return q.changeModerator(f)
+	case "/founders":
+		return q.founderAction(f)
 	}
 	return missing()
 }

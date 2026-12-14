@@ -520,6 +520,54 @@ and profile entry. Private author metadata remains for inbox cleanup and
 pending votes. A deployment that reads originals without applying replacements
 would display obsolete content. Keep readers and writers on compatible builds.
 
+## Site founders
+
+Open **Account → Site founders** to review a username and nominate that
+member. This role grants site-wide moderation and the ability to transfer
+streetcred. It does not grant extra credit, access to the named operator’s
+privacy inbox or access to the host. Check the username and profile before voting.
+
+One appointment or removal vote can be open at a time. The candidate receives a private
+header link to accept or decline. They can withdraw consent before the
+decision. The proposer can withdraw the proposal. Each action requires
+the member’s current access key. A sole founder’s nomination counts as
+approval and takes effect immediately on acceptance. In all other cases
+the proposer votes separately.
+
+Only current site founders vote. A vote is final. Two thirds of the whole
+group must vote in favor, rounded up. For example, one founder needs one
+vote, two need both, three need two, and nineteen need thirteen. The limit
+is 20 founders, including the original operator. Home moderators and
+community founders have no vote by virtue of those roles.
+
+With at least three founders, choose **Propose removal** beside another
+founder's name. The subject can see the proposal but cannot vote or veto
+it. Two thirds of the remaining founders must approve, rounded up. With
+three founders both others must vote in favor. With four, two of the
+other three must approve.
+
+Choose **Step down** to resign immediately. Confirm with your username
+and access key. The last founder must appoint a successor first.
+All role changes appear in the Home log and end previous sessions.
+Leaving removes site-wide powers and the backup alert subscription.
+The account, balance and independent community roles stay intact.
+If the named privacy operator leaves, configure another founder as the
+operator to restore access to the privacy inbox.
+
+The result is decided once everyone eligible has voted and any required
+acceptance has arrived, or after seven days. No consent means no
+appointment. A change to the electorate cancels the open vote. A nominee
+changing their key cancels an invitation, but a founder changing their
+key cannot cancel their own removal vote. The maintenance loop settles
+expired ballots. After a further day of downtime an unsettled ballot
+expires without changing roles.
+
+Redis holds aggregate counts and a per-round HMAC marker for each voter,
+without a table of individual choices. The site shows neither counts nor
+voter names. Small groups can still infer votes from the outcome. An
+operator with access to Redis, persistence files or backups could correlate
+writes. The live ballot is deleted at closure.
+
 ## Moderation
 
 Open **Account → Moderators** to manage Home or choose a community.

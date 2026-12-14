@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=84">
+<link rel="stylesheet" href="/static/site.css?v=85">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -92,6 +92,12 @@
       {{end}}
     </div>
   </nav>
+  {{if .FounderNotice}}
+  <a class="review-alert" href="/founders">
+    <span>{{if and .User.Mod .FounderInvite}}Vote on your founder role{{else if .User.Mod}}Site founder vote{{else}}You’ve been nominated as a site founder{{end}}</span>
+    <strong>Review →</strong>
+  </a>
+  {{end}}
   {{if .PendingReviews}}
   <a class="review-alert" href="{{.ReviewURL}}">
     <span>{{.PendingReviews}} item{{if ne .PendingReviews 1}}s{{end}} to check</span>
@@ -145,6 +151,7 @@
   {{else if eq .View "delete"}}{{template "delete" .}}
   {{else if eq .View "moderate"}}{{template "moderate" .}}
   {{else if eq .View "moderators"}}{{template "moderators" .}}
+  {{else if eq .View "founders"}}{{template "founders" .}}
   {{else if eq .View "modlog"}}{{template "modlog" .}}
   {{else if eq .View "delete-account"}}{{template "delete-account" .}}
   {{else if eq .View "deleted"}}{{template "deleted" .}}
