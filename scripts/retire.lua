@@ -28,7 +28,7 @@ if invite then call('DEL',p..'tg:start:'..invite) end
 revokeSessions(p,name)
 for _,prefix in ipairs({'tg:invite:','tg:pair:','tg:recover:','backup:chat:',
         'by:','activity:','following:','saved:','replies:','direct:','unread:','alerts:','transactions:',
-        'cool:story:','cool:comment:','pass:','avatar-saves:','profile-saves:'}) do
+        'cool:story:','cool:comment:','voting:','pass:','avatar-saves:','profile-saves:'}) do
     call('DEL',p..prefix..name)
 end
 for day=math.floor(now/86400)-1,math.floor(now/86400) do

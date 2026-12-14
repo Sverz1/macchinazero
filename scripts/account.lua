@@ -64,11 +64,16 @@ end
 local created = field('created')
 if not created then return '!Sign in first.' end
 local balance = tonumber(field('balance'))
--- Reading rewards stop at this balance. Other sources can still add credit.
--- A refundable proposal cannot be used to mine past the limit.
-local held = tonumber(field('held') or 0)
-local miningLimit = 100
-local miningReward = 5
+-- Evaluate the tier again at payout. Neither a proposal hold nor a vote
+-- that can still be undone should move a reader into a higher-paying tier.
+local function readingReward()
+    local total = balance + tonumber(field('held') or 0)
+        + tonumber(call('HGET',p..'voting:'..name,'total') or 0)
+    if total < 10 then return 5 end
+    if total < 50 then return 2 end
+    if total < 100 then return 1 end
+    return 0
+end
 local founder = field('founder') == '1'
 if op == 'links' then
     call('HSET',key,'headline',ARGV[5],'tab',ARGV[6])
@@ -80,7 +85,7 @@ elseif op == 'rotate' then
 elseif op == 'reading' then
     -- Count time only between nearby signals. Parallel tabs share one clock.
     -- Neither a long absence nor a burst of requests adds reading time.
-    if balance + held >= miningLimit or earnedToday(key,now) >= dailyLimit then return 'full' end
+    if readingReward() == 0 or earnedToday(key,now) >= dailyLimit then return 'full' end
     local last = tonumber(field('last') or now)
     local elapsed = now - last
     local seconds = tonumber(field('reading') or 0)
@@ -93,15 +98,14 @@ elseif op == 'reading' then
     return 'ready'
 elseif op == 'visit' then
     local stamp = tonumber(ARGV[5])
-    -- A vote refund or transfer may have arrived while the browser worked.
-    if balance + held >= miningLimit or stamp ~= tonumber(field('issued')) or stamp < tonumber(field('next')) then
+    local points = readingReward()
+    if points == 0 or stamp ~= tonumber(field('issued')) or stamp < tonumber(field('next')) then
         return '!This reading credit is no longer available.'
     end
     -- Read-only accounts replenish progressively more slowly.
     local inactive = now - tonumber(field('active') or created)
     local pause = 600 * 2^math.min(7,math.floor(inactive/86400))
     -- Report the actual award. The balance in a browser tab can be stale.
-    local points = math.min(miningReward,miningLimit-held-balance)
     local updated, earned = award(p,now,name,earnedToday(key,now),points,'mined')
     if not updated then return '!Daily earning limit reached. Try again after midnight UTC.' end
     call('HSET',key,'next',now+pause,'reading',0,'last',now)

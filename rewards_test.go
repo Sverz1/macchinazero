@@ -147,6 +147,34 @@ func TestLastWelcomeGift(t *testing.T) {
 	}
 }
 
+func TestMiningTiers(t *testing.T) {
+	s := testStore(t)
+	founder(t, s, "reader")
+	now := (time.Now().Unix()/86400 + 1) * 86400
+	key := s.prefix + "u:reader"
+	for _, trial := range []struct{ start, used, want int }{
+		{0, 0, 5}, {5, 0, 5}, {9, 0, 5},
+		{10, 0, 2}, {42, 0, 2}, {49, 0, 2},
+		{50, 0, 1}, {99, 0, 1},
+		{0, 97, 3}, {10, 99, 1}, // Only the daily allowance can trim a reward.
+	} {
+		now += 600
+		_, err := s.do("HSET", key, "balance", trial.start, "earned_day", now/86400,
+			"earned", trial.used, "reading", 600, "active", now)
+		must(t, err)
+		state, err := s.run(accounts, "reading", now, "reader")
+		must(t, err)
+		if state != "ready" {
+			t.Fatalf("balance %d: %s", trial.start, state)
+		}
+		got, err := s.run(accounts, "visit", now, "reader", now)
+		must(t, err)
+		if want := fmt.Sprintf("%d:%d", trial.start+trial.want, trial.want); got != want {
+			t.Errorf("balance %d, earned %d today: got %s, want %s", trial.start, trial.used, got, want)
+		}
+	}
+}
+
 func TestMiningLimit(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
@@ -191,7 +219,7 @@ func TestMiningAwardWithHold(t *testing.T) {
 	now := time.Now().Unix()
 	founder(t, s, "reader")
 	key := s.prefix + "u:reader"
-	_, err := s.do("HSET", key, "balance", 95, "reading", 600)
+	_, err := s.do("HSET", key, "balance", 47, "reading", 600)
 	must(t, err)
 	_, err = s.run(communities, "propose", now, "reader", "music", 2)
 	must(t, err)
@@ -200,16 +228,54 @@ func TestMiningAwardWithHold(t *testing.T) {
 	if state != "ready" {
 		t.Fatal("expected a mining challenge")
 	}
-	// Another credit arrives while the proof is running. Count the 8 held
-	// for the proposal and announce only what this proof actually added.
+	// A transfer during the proof takes the total to 50. Only 42 are
+	// spendable, but the 8 held for the proposal count toward the tier.
 	_, err = s.do("HINCRBY", key, "balance", 3)
 	must(t, err)
 	result, err := s.run(accounts, "visit", now+601, "reader", now+600)
 	must(t, err)
-	if result != "92:2" {
-		t.Fatalf("expected a two-point reward, got %q", result)
+	if result != "43:1" {
+		t.Fatalf("expected a one-point reward, got %q", result)
 	}
-	checkFunds(t, s, "reader", 92, 8)
+	checkFunds(t, s, "reader", 43, 8)
+}
+
+func TestMiningWithPendingVotes(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "author")
+	founder(t, s, "reader")
+	post := &item{content: content{Title: "Story"}}
+	_, err := s.insert(post, "author", "", "", now)
+	must(t, err)
+	reply := &item{Root: post.ID, Parent: post.ID, content: content{Text: "Reply"}}
+	_, err = s.insert(reply, "author", "", "", now)
+	must(t, err)
+	_, err = s.do("HSET", s.prefix+"u:reader", "balance", 100, "reading", 600)
+	must(t, err)
+
+	// Undoing one vote leaves the other charge refundable. Neither
+	// should allow a reader at the cap to start a proof.
+	now += 600
+	_, err = s.run(votes, "down", now, "reader", post.ID, 3)
+	must(t, err)
+	_, err = s.run(votes, "up", now, "reader", reply.ID)
+	must(t, err)
+	_, err = s.run(votes, "undo", now+1, "reader", post.ID)
+	must(t, err)
+	balance(t, s, "reader", 98)
+	state, err := s.run(accounts, "reading", now+2, "reader")
+	must(t, err)
+	if state != "full" {
+		t.Fatal("a refundable vote bypassed the mining cap")
+	}
+	_, err = s.run(votes, "settle", now+60)
+	must(t, err)
+	state, err = s.run(accounts, "reading", now+61, "reader")
+	must(t, err)
+	if state != "ready" {
+		t.Fatal("mining did not resume after settlement")
+	}
 }
 
 func TestNewAccountPrivileges(t *testing.T) {
@@ -273,7 +339,7 @@ func TestSharedDailyEarnings(t *testing.T) {
 	run(votes, "up", now+541, "reader", reply.ID)
 	run(votes, "settle", now+601)
 	if got := run(accounts, "visit", now+602, writer, now+600); got != "41:2" {
-		t.Fatalf("expected a partial award, got %s", got)
+		t.Fatalf("expected the final two points of today's allowance, got %s", got)
 	}
 	// Simulated time has passed the story cooldown. Redis uses wall time.
 	_, err = s.do("DEL", s.prefix+"cool:story:"+writer)

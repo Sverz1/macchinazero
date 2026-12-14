@@ -732,12 +732,16 @@ affect scores without advancing story rewards. The first startup counts
 that day's retained mining and upvote receipts in batches. Later awards
 update the day and amount on the account in the same script as the payment.
 
-A signed-in reader can mine up to 5 streetcred after ten minutes of active
-reading and a proof of work bound to their account. Redis caps the award
-so the balance plus any community holds stays at or below 100. The browser
-shows the amount confirmed by Redis, even if another tab spent streetcred
-while the proof was running. A vote counts toward mining activity only
-when it settles. Pending, undone and refunded votes do not count.
+Each mining reward requires ten minutes of active reading and a proof of
+work bound to the account. Redis checks the balance when it accepts the
+proof. A balance of 0–9 earns 5 streetcred, 10–49 earns 2, and 50–99 earns
+1. Mining pauses at 100. Crossing a tier keeps the full reward, subject to
+the remaining daily allowance. The browser shows the actual amount credited.
+
+The mining balance includes proposal holds and pending vote charges.
+The short-lived `voting:<name>` hash tracks pending IDs and their total
+so the reading checks never scan a member’s votes. Settlement and undo
+remove each charge. Only a settled vote resets the inactivity clock.
 
 An operator can grant a balance above the regular earning limit of 255
 without changing roles. Such a balance is spendable and vote refunds still

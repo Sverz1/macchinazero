@@ -15,6 +15,17 @@ local function earningLimit(key)
     local cap = get(key,'founder') == '1' and 4096 or 255
     return cap - tonumber(get(key,'held') or 0)
 end
+
+-- Mining counts refundable votes. Keep the sum with the pending IDs so
+-- both lookup and removal are constant time, including across upgrades
+-- where an older vote may never have been included in the sum.
+local function releaseVote(name,id,cost)
+    local key = p..'voting:'..name
+    if call('HDEL',key,id) == 1 and call('HINCRBY',key,'total',-cost) == 0 then
+        call('DEL',key)
+    end
+end
+
 local function refund(name,amount,id,reason,refundTag)
     local key = p..'u:'..name
     if not get(key,'created') then return end
@@ -67,6 +78,7 @@ local function settle(tag)
     end
     local pending = direction ~= nil
     if pending then
+        releaseVote(voter,id,tonumber(cost))
         local settled = string.gsub(vote,':pending$',':settled')
         call('HSET',votes,voter,settled)
     else
@@ -164,6 +176,7 @@ if op == 'undo' then
     if queued and call('ZREM',p..'due',tag) == 0 then return '!This vote has already settled.' end
     -- Before deferred scoring, even reversible votes had a public score.
     if state == '' then adjust(item,id,direction == 'up' and -1 or 1) end
+    if state == 'pending' then releaseVote(user,id,tonumber(paid)) end
     call('HDEL',votes,user)
     call('SET',p..'undo:'..tag..':'..direction,1,'EX',120)
     refund(user,tonumber(paid) or 2,id,'undo',tag)
@@ -185,6 +198,10 @@ elseif op == 'up' or op == 'down' then
     -- a full refund only through the undo window, without changing roles.
     if balance > earningLimit(account) then call('SET',p..'grant-refund:'..tag,1,'EX',120) end
     change(p,now,user,-cost,op,id)
+    local voting = p..'voting:'..user
+    call('HSET',voting,id,1)
+    call('HINCRBY',voting,'total',cost)
+    call('EXPIRE',voting,120)
     call('HSET',votes,user,op..':'..now..':'..cost..':pending')
     call('EXPIREAT',votes,posted+1209720)
     call('ZADD',p..'due',now+60,tag)

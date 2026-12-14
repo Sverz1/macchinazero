@@ -478,7 +478,7 @@ func TestVoteMiningBackoff(t *testing.T) {
 	for _, voter := range []string{"undone", "pending", "paid", "refunded"} {
 		_, err := s.run(accounts, "register", now-7*86400, voter, digest(token()), token(), "local", "local", 192)
 		must(t, err)
-		_, err = s.do("HSET", s.prefix+"u:"+voter, "reading", 600, "balance", 3)
+		_, err = s.do("HSET", s.prefix+"u:"+voter, "reading", 600, "balance", 10)
 		must(t, err)
 	}
 	vote := func(op, voter string) {
@@ -504,14 +504,18 @@ func TestVoteMiningBackoff(t *testing.T) {
 	const idle = 600 << 7
 	vote("up", "undone")
 	vote("undo", "undone")
-	balance(t, s, "undone", 3)
+	balance(t, s, "undone", 10)
 	checkWait("undone", now+1, idle)
+	balance(t, s, "undone", 12)
 	vote("down", "pending")
 	checkWait("pending", now+59, idle)
+	// Temporarily spending 3 of 10 must not qualify for the 5-point reward.
+	balance(t, s, "pending", 9)
 	vote("down", "paid")
 	_, err = s.run(votes, "settle", now+60)
 	must(t, err)
 	checkWait("paid", now+61, 600)
+	balance(t, s, "paid", 12) // 7 + 5 after settlement
 
 	// A vote refunded because the story disappeared also costs nothing.
 	vote("up", "refunded")
@@ -519,8 +523,16 @@ func TestVoteMiningBackoff(t *testing.T) {
 	must(t, err)
 	_, err = s.run(votes, "settle", now+62)
 	must(t, err)
-	balance(t, s, "refunded", 3)
+	balance(t, s, "refunded", 10)
 	checkWait("refunded", now+63, idle)
+	balance(t, s, "refunded", 12)
+	for _, voter := range []string{"undone", "pending", "paid", "refunded"} {
+		exists, err := redis.Bool(s.do("EXISTS", s.prefix+"voting:"+voter))
+		must(t, err)
+		if exists {
+			t.Errorf("%s still has a pending vote balance", voter)
+		}
+	}
 }
 
 func TestRedisRequestBudget(t *testing.T) {

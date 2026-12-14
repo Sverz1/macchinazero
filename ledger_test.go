@@ -108,21 +108,21 @@ func TestStreetcredTransfersAndHolds(t *testing.T) {
 	sender := authorRequest(t, s, "sender", now)
 	member := authorRequest(t, s, "member", now)
 	nonce := token()
-	_, err = s.run(accounts, "send", now, "sender", "member", 63, nonce)
+	_, err = s.run(accounts, "send", now, "sender", "member", 64, nonce)
 	must(t, err)
-	_, err = s.run(accounts, "send", now, "sender", "member", 63, nonce)
+	_, err = s.run(accounts, "send", now, "sender", "member", 64, nonce)
 	refused(t, err)
 	got := history(t, sender)
-	if len(got) != 2 || got[0].Amount != -63 || got[0].Link != "/u/member" {
+	if len(got) != 2 || got[0].Amount != -64 || got[0].Link != "/u/member" {
 		t.Fatal("wrong gross transfer")
 	}
-	// One mining payment can be smaller than the regular five points.
+	// A 57-point transfer after fees brings the balance to 99.
 	_, err = s.do("HSET", s.prefix+"u:member", "issued", now+600)
 	must(t, err)
 	_, err = s.run(accounts, "visit", now+601, "member", now+600)
 	must(t, err)
 	got = history(t, member)
-	if len(got) != 3 || got[0].Amount != 2 || got[0].Balance != 100 || got[1].Amount != 56 || got[2].Amount != 42 {
+	if len(got) != 3 || got[0].Amount != 1 || got[0].Balance != 100 || got[1].Amount != 57 || got[2].Amount != 42 {
 		t.Fatalf("welcome, fee or cap mismatch: %+v", got)
 	}
 	_, err = s.run(communities, "propose", now+602, "member", "cats", 1)
@@ -130,7 +130,7 @@ func TestStreetcredTransfersAndHolds(t *testing.T) {
 	checkSpent(t, s, "member", 0, false)
 	_, err = s.run(communities, "back", now+603, "sender", "cats")
 	must(t, err)
-	checkSpent(t, s, "sender", 63+8, false)
+	checkSpent(t, s, "sender", 64+8, false)
 	checkSpent(t, s, "member", 8, false)
 	got = history(t, member)
 	if got[0].Amount != 0 || got[0].Balance != 92 || got[1].Amount != -8 || got[1].Link != "/s/cats" {
