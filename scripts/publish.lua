@@ -56,6 +56,8 @@ if op ~= 'submit' then return '!Unknown submission operation.' end
 local root, parent, sub, duplicate, ticket, alias = unpack(ARGV, 6)
 local story = root == id
 local anonymous = alias ~= ''
+-- Go computes the tier from normalized text, never from the form's quote.
+local price = story and assert(tonumber(ARGV[13])) or 1
 if anonymous and not string.match(alias, '^ghost%-[0-9a-f]+$') then
     return '!Invalid anonymous submission.'
 end
@@ -95,7 +97,7 @@ else
     local created = get(account,'created')
     if not created then return '!Sign in first.' end
     local founder = get(account,'founder') == '1'
-    local cost = anonymous and 12 or (story and 4 or 1)
+    local cost = anonymous and 12 or price
     local balance = tonumber(get(account,'balance'))
     if balance < cost then return '!Not enough streetcred.' end
     if not founder then
@@ -126,5 +128,12 @@ if duplicate ~= '' then
     call('HSET', item, 'duplicate', duplicate)
 end
 call('HSET', item, 'root', root, 'parent', parent, 'author', author, 'sub', sub, 'time', now)
-if story then call('HSET', item, 'terms', ARGV[12]) end
+if story then
+    call('HSET', item, 'terms', ARGV[12])
+    if ARGV[14] ~= '' then
+        call('SET',item..':article',ARGV[14])
+        call('HSET',item,'article',1)
+        if not anonymous then call('HSET',item,'story_paid',price) end
+    end
+end
 return publish(root, parent, sub, author)

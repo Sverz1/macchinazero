@@ -8,6 +8,8 @@ if get('author') ~= name then return 'purge' end
 if get('incoming') or get('status') == 'merging' then return 'wait' end
 local root = get('root')
 if root == id then
+    call('DEL',item..':article')
+    call('HDEL',item,'article')
     unlistStory(p,get('sub'),id,now)
     for word in string.gmatch(get('terms') or terms,'%S+') do call('ZREM',p..'word:'..word,id) end
     local link = get('duplicate')

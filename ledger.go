@@ -37,7 +37,7 @@ type transaction struct {
 
 var transactionNames = map[string]string{
 	"founder": "Founder grant", "welcome": "Welcome gift", "mined": "Mined by reading",
-	"story": "Submitted", "comment": "Posted",
+	"story": "Submitted", "extension": "Extended", "comment": "Posted",
 	"anonymous": "Posted anonymously", "pass": "Anonymous pass",
 	"up": "Upvoted", "down": "Downvoted", "reward": "Upvote received on",
 	"refund": "Refund for", "undo": "Undid vote on", "report": "Reported",

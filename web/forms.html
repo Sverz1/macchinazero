@@ -134,25 +134,38 @@
 
 {{define "submit"}}
 {{if eq .Path "/submit"}}
-  <p>Share a link or start a discussion. Stories appear immediately. Check for <a href="/search">earlier submissions</a> first.</p>
+  <p>Share a link or leave the URL empty to write a story. Check for <a href="/search">earlier submissions</a> first.</p>
 {{else}}
   <p>This page accepts previously purchased passes. A pass works once within 30 calendar days of purchase. You won’t be charged again.</p>
   <p>To comment instead, use <code>/anonymous/comment?parent=ID</code> with the story or comment number. For new anonymous posts, use the regular posting form.</p>
 {{end}}
-<form method="post" action="{{.ScopedURL .Path}}" class="stack">
+{{$form := .StoryForm}}
+{{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+<form method="post" action="{{.ScopedURL .Path}}" class="stack story-form">
   {{template "csrf" .}}
   {{if eq .Path "/anonymous"}}{{template "pass-field"}}{{end}}
-  <label>Title<input name="title" maxlength="140" required></label>
-  <label>URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048"></label>
-  <label>Text<textarea name="text" rows="6" maxlength="5000"></textarea></label>
+  <label class="story-title">Title<input name="title" maxlength="140" required value="{{$form.Title}}"></label>
+  <label class="story-url">URL <small>optional for text posts</small><input type="url" name="url" placeholder="https://" maxlength="2048" value="{{$form.URL}}"></label>
+  {{template "story-text" $form}}
   {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>
   {{else}}
   <div class="inline post-options">
-    <button name="byline" value="named">Post to {{scope .Sub}} for 4 {{template "coin"}}</button>
+    <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}>Post to {{scope .Sub}} for <span data-charge>{{$form.Charge}}</span> {{template "coin"}}<span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
     {{template "post-anonymously" .}}
   </div>
   {{end}}
 </form>
+{{end}}
+
+{{define "story-text"}}
+  <label>Text <small data-count></small>
+    <textarea name="text" rows="10" dir="auto" aria-describedby="story-hint" {{if and .Paid (not .URL)}}required{{end}}>{{.Text}}</textarea>
+  </label>
+  <input type="hidden" name="price" value="{{.Charge}}">
+  <div class="story-meter" data-paid="{{.Paid}}" {{if and .Paid .URL}}data-link{{end}}>
+    <small id="story-hint" role="status">Up to 100,000 characters for text stories or 5,000 with a URL.</small>
+    {{range .Tiers}}<span hidden data-limit="{{.Limit}}" data-price="{{.Price}}"></span>{{end}}
+  </div>
 {{end}}
 
 {{define "post-anonymously"}}
@@ -214,7 +227,10 @@
       <thead><tr><th>Action</th><th>Streetcred</th></tr></thead>
       <tbody>
         <tr><td>Comment, reply or report a story or comment</td><td>1</td></tr>
-        <tr><td>Submit a story</td><td>4</td></tr>
+        <tr><td>Submit a link or a text story up to 5,000 characters</td><td>4</td></tr>
+        <tr><td>Text story of 5,001–20,000 characters</td><td>6</td></tr>
+        <tr><td>Text story of 20,001–50,000 characters</td><td>8</td></tr>
+        <tr><td>Text story of 50,001–100,000 characters</td><td>10</td></tr>
         <tr><td>Upvote a story or comment</td><td>2</td></tr>
         <tr><td>Downvote a comment</td><td>2</td></tr>
         <tr><td>Downvote a story</td><td>3</td></tr>
@@ -223,10 +239,12 @@
         <tr><td>React, save or subscribe</td><td>Free</td></tr>
       </tbody>
     </table>
+    <p>Leave the URL empty to write up to <strong>100,000 characters</strong>. You can include links in the text. A story with a URL allows up to 5,000 characters of accompanying text. Comments and replies allow 4,000. Only the text counts toward the price, including its formatting.</p>
+    <p>The Post button shows the price as you type. If you expand a story later, you pay only the difference above the highest price you’ve already paid. Shortening it gives no refund. For example, expanding a 4,000-character story to 9,000 costs 2 extra. Anonymous stories always cost 12 in total.</p>
     <h3 id="rewards">Votes and rewards</h3>
     <p>Only you see your vote for the first 60 seconds. Undo it during that time for a refund. After that it counts toward the public score and ranking. Wait two minutes to repeat a refunded vote. Downvotes lower the score without taking streetcred from the author.</p>
     <p>You can reward the same author twice per UTC day across stories and comments. Rewards count on the day the vote settles. If you’ve already rewarded that author twice or they’ve reached their limit, your upvote still costs 2 and raises the score. It won’t earn the author streetcred later or count toward a story’s next reward. Anonymous stories earn nothing.</p>
-    <p>A story can earn up to <strong>12 streetcred</strong>. Four qualifying upvotes cover the posting cost. With 28, you’re 8 streetcred ahead.</p>
+    <p>A story can earn up to <strong>12 streetcred</strong>. To cover a posting cost of 4, 6, 8 or 10, you need 4, 8, 12 or 20 qualifying upvotes respectively.</p>
     <table>
       <thead><tr><th>Upvotes</th><th>Reward</th><th>Paid on</th></tr></thead>
       <tbody>
@@ -240,7 +258,7 @@
     <p>Upvote rewards pause at a balance of 255 streetcred for regular accounts or 4,096 for site founders. A one-time grant can put you above that limit. Site founders can transfer streetcred for a 10% fee rounded up.</p>
     <p>Use React on someone else’s comment for free. Pick another reaction to switch, or the same one to remove it. Love, Fun, Insightful and Thank you each add 0.25 points to the comment’s rank. WTF and Sad have no effect on ranking. All reactions leave the displayed score and streetcred unchanged.</p>
     <h2 id="rss">RSS feeds</h2>
-    <p>Follow <a href="/rss">new Home stories</a>, <a href="/top/rss">stories reaching the front page</a> or <a href="/comments/rss">comments on Home stories</a> in a feed reader. Top records a story once, when it first enters the top 25. Each feed holds up to 50 entries.</p>
+    <p>Follow <a href="/rss">new Home stories</a>, <a href="/top/rss">stories reaching the front page</a> or <a href="/comments/rss">comments on Home stories</a> in a feed reader. Top records a story once, when it first enters the top 25. Each feed holds up to 50 entries. Stories over 5,000 characters include an excerpt and a link to the full text.</p>
     <p>Choose [info] above the tabs for a community’s New, Top and Comments feeds. In a discussion, RSS follows just that thread. Feed readers can keep copies even after a post or comment is deleted.</p>
     <p>After you subscribe, open <strong>Communities</strong> to switch between Macchina Zero and your subscriptions. <a href="/following">Following</a> lists their newest stories together. You can export your subscriptions as an OPML file and import it into your reader. The file lists your communities and their public feeds. It contains no login keys.</p>
     <h2 id="avatars">Avatars</h2>
@@ -348,16 +366,21 @@
 {{end}}
 
 {{define "author-form"}}
-  <form method="post" action="{{.Path}}" class="stack">
+  {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
+  <form method="post" action="{{.Path}}" class="stack{{if eq .View "edit"}} story-form{{end}}">
     {{template "csrf" .}}<input type="hidden" name="id" value="{{.Target.ID}}">
     <input type="hidden" name="version" value="{{.Target.Version}}">
     {{if eq .View "edit"}}
-      <label>Title<input name="title" value="{{.Target.Title}}" maxlength="140" required></label>
+      {{$form := .StoryForm}}
+      <label>Title<input name="title" value="{{$form.Title}}" maxlength="140" required></label>
       {{if .Target.URL}}<small>{{.Target.URL}}</small>{{end}}
-      <label>Text{{if .Target.URL}} <small>optional</small>{{end}}<textarea name="text" rows="7" maxlength="5000" {{if not .Target.URL}}required{{end}}>{{.Target.Text}}</textarea></label>
+      {{template "story-text" $form}}
       {{if .PinID}}<small>This story will stay pinned after you save.</small>{{end}}
       <small>You can edit for 24 hours after posting. Changes are marked as edited.</small>
-      <div class="inline"><button>Save changes</button><a href="{{.Target.Permalink}}">Cancel</a></div>
+      <div class="inline post-options">
+        <button data-story-button>Save changes<span data-extension {{if not $form.Charge}}hidden{{end}}> · +<span data-charge>{{$form.Charge}}</span> {{template "coin"}} for length</span></button>
+        <a href="{{.Target.Permalink}}">Cancel</a>
+      </div>
     {{else}}
       {{if .Target.Story}}
         <strong>{{.Target.Title}}</strong>

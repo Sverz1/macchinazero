@@ -250,7 +250,22 @@ func TestBrowserBoundary(t *testing.T) {
 	if bytes.Contains(guestPage.Body.Bytes(), []byte(form.Get("csrf"))) || len(guestPage.Result().Cookies()) > 0 {
 		t.Fatal("cache contains personal data")
 	}
+	// Only the story endpoints get a larger form budget. Supplementary
+	// characters each take twelve bytes on the URL-encoded wire.
 	form.Set("text", strings.Repeat("x", 33<<10))
+	send("POST", "/comment", origin, session, form, 400)
+	send("POST", "/edit/preview", origin, session, form, 400)
+	quote := send("POST", "/submit", origin, session, form, 200)
+	if !strings.Contains(quote.Body.String(), `name="price" value="8"`) || !strings.Contains(quote.Body.String(), form.Get("text")) {
+		t.Fatal("old form should show the price and keep the draft")
+	}
+	form.Set("text", strings.Repeat("🙂", storyTextLimit+1))
+	send("POST", "/submit", origin, session, form, 400)
+	form.Set("text", strings.Repeat("🙂", storyTextLimit))
+	form.Set("price", "10")
+	send("POST", "/submit", origin, session, form, 303)
+	balance(t, s, "editor", 4096-4-10)
+	form.Set("padding", strings.Repeat("x", 33<<10))
 	send("POST", "/submit", origin, session, form, 400)
 	send("POST", "/logout", origin, session, url.Values{"csrf": form["csrf"]}, 303)
 	send("GET", "/account", "", session, nil, 303)

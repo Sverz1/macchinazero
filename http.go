@@ -16,6 +16,8 @@ import (
 	"time"
 )
 
+const smallFormLimit = 32 << 10
+
 type problem struct {
 	code    int
 	message string
@@ -165,6 +167,9 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// its own pixel buffer and PNG encoder. HEAD only checks visibility.
 	var gate *requestGate
 	switch {
+	case r.Method == "POST" && (r.ContentLength < 0 || r.ContentLength > smallFormLimit):
+		// Parsing a large URL-encoded draft holds several copies in memory.
+		gate = &a.drafts
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/card/"):
 		gate = &a.cards
 	case r.Method != "POST" && (strings.HasPrefix(r.URL.Path, "/item/") || isRSS(r.URL.Path)):
@@ -201,7 +206,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "app.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
+		case "app.js", "story.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"site.webmanifest", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
@@ -309,7 +314,13 @@ func (q *request) handle() error {
 		if media != "application/x-www-form-urlencoded" {
 			return &problem{415, "Use the site form."}
 		}
-		r.Body = http.MaxBytesReader(q.w, r.Body, 32<<10)
+		// One four-byte Unicode character can take twelve bytes on the
+		// wire. Reserve the larger budget only for story forms.
+		limit := int64(smallFormLimit)
+		if (q.User != nil && (path == "/submit" || path == "/edit")) || path == "/anonymous" {
+			limit += 12 * storyTextLimit
+		}
+		r.Body = http.MaxBytesReader(q.w, r.Body, limit)
 		if err := r.ParseForm(); err != nil {
 			return bad("Invalid or oversized form.")
 		}

@@ -198,6 +198,8 @@ type item struct {
 	OffTop                      bool
 	replacement                 string
 	editedText                  *string
+	article                     bool
+	storyPaid                   int
 	HasComments                 bool
 	Score, Count                int
 	Vote, Reaction              string
@@ -283,7 +285,16 @@ func (s *store) insert(it *item, user, duplicate, voucher string, now int64) (st
 		it.Root = id
 	}
 	d, key, slot := s.location(it)
-	body, err := json.Marshal(it.content)
+	data := it.content
+	var article string
+	var price int
+	if it.Story() {
+		data.Text, article, price = splitStory(data.Text)
+		if price == 0 || data.URL != "" && price > baseStoryPrice {
+			return "", bad("Story text is too long.")
+		}
+	}
+	body, err := json.Marshal(data)
 	if err != nil {
 		return "", err
 	}
@@ -294,7 +305,7 @@ func (s *store) insert(it *item, user, duplicate, voucher string, now int64) (st
 		return "", err
 	}
 	result, err := s.run(publish, "submit", now, user, id, it.Root, it.Parent, it.Sub,
-		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "))
+		duplicate, voucher, it.Author, strings.Join(terms(it.Title), " "), price, article)
 	var refusal *problem
 	if errors.As(err, &refusal) {
 		c = d.pool.Get()
@@ -573,6 +584,10 @@ func (it *item) readFields(fields []any) {
 			// A count of zero still records that a discussion existed.
 			it.HasComments = len(value) != 0
 			it.Count = int(number(string(value)))
+		case "article":
+			it.article = true
+		case "story_paid":
+			it.storyPaid = int(number(string(value)))
 		case "story_text":
 			text := string(value)
 			it.editedText = &text // Even an empty string overrides the original.
@@ -670,7 +685,7 @@ func (s *store) get(id int64, viewer string) (*item, error) {
 	if err != nil {
 		return nil, err
 	}
-	return items[0], nil
+	return items[0], s.loadArticle(items[0])
 }
 
 // Index a bounded set of title words, not arbitrary comment text. Fold the

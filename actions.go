@@ -334,14 +334,6 @@ func storyTitle(f url.Values) (string, error) {
 	return title, nil
 }
 
-func storyText(raw, link string) (string, error) {
-	text := strings.TrimSpace(raw)
-	if (link == "" && text == "") || (text != "" && !validText(text, 5000)) {
-		return "", bad("Add a link or up to 5,000 characters of text.")
-	}
-	return text, nil
-}
-
 func (q *request) submit(f url.Values, prepaid bool) error {
 	sub, err := q.postingCommunity(f)
 	if err != nil {
@@ -406,6 +398,11 @@ func (q *request) publishItem(it *item, duplicate string, f url.Values, prepaid 
 		pass = digest(raw)
 	} else if f.Has("pass") || len(f["byline"]) != 1 || (byline != "named" && byline != "anonymous") {
 		return bad("Missing or invalid byline. Copy your draft and reload the form before posting.")
+	}
+	if !prepaid && byline == "named" && it.Story() {
+		if handled, err := q.confirmStoryPrice(f, it, it.content); handled {
+			return err
+		}
 	}
 	if prepaid || byline == "anonymous" {
 		it.Author = "ghost-" + digest(token())[:10]

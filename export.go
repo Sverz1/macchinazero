@@ -120,6 +120,9 @@ func (q *request) exportAccount(f url.Values) error {
 			if it.Status != "live" || it.Author != u.Name {
 				continue
 			}
+			if err := q.loadArticle(it); err != nil {
+				return err
+			}
 			if !first {
 				if _, err = q.w.Write([]byte(",")); err != nil {
 					return err

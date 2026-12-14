@@ -641,6 +641,20 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .role-picker button {min-height:43px}
 .role-actions {display:flex;flex-wrap:wrap;gap:10px}
 
+/* Keep the length and the next price in sight on narrow story forms. */
+.story-form {max-width:740px}
+.story-form textarea {min-height:12rem;line-height:1.55}
+.story-form [data-count] {float:right;font:12px/1.6 var(--mono)}
+.story-meter {margin-top:-10px;line-height:1.35}
+.story-meter.over small {color:var(--voted);font-weight:600}
+.story-form [data-extra] {margin-left:9px;padding-left:9px;border-left:1px solid currentColor;font-size:12px;white-space:nowrap}
+.story-form button:disabled {opacity:.6;cursor:not-allowed}
+@media (max-width:480px) {
+  .story-form .post-options {width:100%}
+  .story-form .post-options button {width:100%}
+  .story-form [data-extra] {display:block;border:0;margin:3px 0 0;padding:0}
+}
+
 /* Story-only blocks share their typography with the editor preview. */
 .body h2,.body h3 {margin:1em 0 .45em;line-height:1.3;letter-spacing:-.02em}
 .body h2 {font-size:1.35em}

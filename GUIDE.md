@@ -107,6 +107,12 @@ Never expose Redis publicly. Keep clocks synchronized. Set a connection limit,
 timeouts and traffic filtering at the proxy. The in-process limiter, short
 guest cache and bounded request sizes cannot absorb an upstream bandwidth flood.
 
+Allow up to 1,204 KiB of URL-encoded POST data at the proxy on `/submit`,
+`/edit` and `/anonymous` only. Keep other routes at 32 KiB. Each four-byte
+Unicode character can require twelve bytes on the wire. The server accepts
+four large or chunked form requests at once, with eight waiting slots.
+The normal 4,000-character comment limit also applies to comment edits.
+
 For a restricted Redis user, allow `HMGET` and `ZMSCORE` on the primary
 before upgrading. Hash-backed body shards also need `HMGET`. The app uses
 these read commands to fetch profiles, reader state and comment bodies in
@@ -479,7 +485,17 @@ Older tabs can still use the read-only `POST /edit/preview` endpoint.
 
 The primary stores the latest title or comment in `replacement` and an
 edited story body in `story_text`, with one version for the whole edit.
-An absent body field preserves the original. An empty field clears it. The immutable original stays on its shard. Redis
+For stories longer than 5,000 characters, the regular body contains only
+the first 1,000 characters and an ellipsis. Listings and RSS use this
+opening. A single `i:<id>:article` key on the primary holds the complete
+current text for the discussion, editing and export. The publication and
+edit scripts update it atomically with the price. Shortening below the
+long-story threshold, removal, merging and account erasure delete that key.
+Older binaries only see the opening. Upgrade all readers and writers
+together before accepting long stories.
+
+An absent body field preserves the original. An empty field clears the
+text of a link. The original body or opening stays on its shard. Redis
 checks the author, publication time and version in the same script that
 changes search results and invalidates caches. Deletion drops the replacement
 and queues removal of the original body. The site removes the public byline
@@ -531,10 +547,20 @@ Use the forms so roster indexes, permissions and guest caches stay in sync.
 The first startup indexes existing reports in batches of 128. Stop older
 writers before upgrading. No member receives new privileges during upgrade.
 
-All submissions publish immediately, including anonymous stories and comments. A named
-story costs 4 streetcred and a comment costs 1. Posting limits, cooldowns,
-duplicate checks and the 14-day window for unpinned discussions still apply. The always-open
-comment box and nested replies lock at a zero balance.
+All submissions publish immediately, including anonymous stories and comments.
+A comment costs 1 streetcred. A named story costs 4 for up to 5,000
+characters, 6 up to 20,000, 8 up to 50,000 and 10 up to 100,000.
+A URL in the URL field limits accompanying text to 5,000 characters.
+The title is separate. The editor counts Unicode code points after
+normalizing line breaks and trimming surrounding whitespace. The server
+recalculates the price. A missing or mismatched quote for an increase
+returns the draft for confirmation. On edits the author pays only the
+difference above the highest tier already paid, stored in `story_paid`.
+Shortening gives no refund. Anonymous posting stays at 12.
+
+Posting limits, cooldowns, duplicate checks and the 14-day window for
+unpinned discussions still apply. The always-open comment box and nested
+replies lock at a zero balance.
 
 Members can react to other people's comments even at zero streetcred.
 Choose Love, Fun, Insightful, Thank you, WTF or Sad. Repeat the same choice to clear it.
@@ -556,7 +582,7 @@ qualifying comment upvote pays 1 streetcred.
 
 A named story earns 1 streetcred for each of the first four qualifying
 upvotes, then 1 for every two through vote 12, then 1 for every four
-through vote 28. This gives a maximum of 12, or 8 after the posting cost.
+through vote 28. This gives a maximum of 12, or 2 to 8 after the posting cost.
 Only a completed reward uses a daily slot. Redis keeps the number of
 rewards in `paid` and any progress toward the next point in
 `reward_progress`. Existing stories continue from their old reward count.

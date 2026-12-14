@@ -262,7 +262,11 @@ func rssEntry(origin string, it *item, published int64) rssItem {
 		}
 		entry.Description = strings.ReplaceAll(string(render(it.Text)), "\n", "<br>") + "<br><br>"
 	}
-	entry.Description += `<a href="` + html.EscapeString(entry.Comments) + `">Discussion on Macchina Zero</a>`
+	label := "Discussion on Macchina Zero"
+	if it.article {
+		label = "Read the full story and discussion on Macchina Zero"
+	}
+	entry.Description += `<a href="` + html.EscapeString(entry.Comments) + `">` + label + "</a>"
 	return entry
 }
 

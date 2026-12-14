@@ -62,8 +62,15 @@ if op == 'edit' or deleting then
     if (field('version') or '0') ~= ARGV[7] then return '!This item changed. Reload before continuing.' end
     if op == 'edit' then
         local body = ARGV[10] -- Present only for a changed story body, including a clear.
-        if field('replacement') == ARGV[8] and (not body or body == field('story_text')) then
+        -- Two long versions can have the same opening. Go compares full
+        -- text, and the version check above serializes concurrent edits.
+        if not body and field('replacement') == ARGV[8] then
             return 'unchanged'
+        end
+        local price = tonumber(ARGV[11])
+        local extra = price and price - tonumber(field('story_paid') or '4') or 0
+        if extra > 0 and tonumber(call('HGET',account,'balance')) < extra then
+            return '!Not enough streetcred for this longer story.'
         end
         -- A real edit invalidates guest pages immediately. Bound this work
         -- per author across all posts, without ever limiting deletion.
@@ -76,7 +83,21 @@ if op == 'edit' or deleting then
         call('ZREMRANGEBYRANK',edits,0,-limit-1)
         call('EXPIRE',edits,window)
         if root == id then
-            if body then call('HSET',item,'story_text',body) end
+            if body then
+                -- Shrinking a story keeps the highest price already paid.
+                if extra > 0 then
+                    change(p,now,user,-extra,'extension',id)
+                    call('HSET',item,'story_paid',price)
+                end
+                if ARGV[12] and ARGV[12] ~= '' then
+                    call('SET',item..':article',ARGV[12])
+                    call('HSET',item,'article',1)
+                elseif field('article') then
+                    call('DEL',item..':article')
+                    call('HDEL',item,'article')
+                end
+                call('HSET',item,'story_text',body)
+            end
             if oldWords ~= ARGV[9] then
                 unindex()
                 for word in string.gmatch(ARGV[9],'%S+') do
@@ -189,6 +210,10 @@ if op == 'keep' then return 'kept' end
 
 -- Leave immutable bodies private and keep thread positions stable. Removing
 -- a story never walks a potentially unbounded list of replies or bookmarks.
+if root == id and field('article') then
+    call('DEL',item..':article')
+    call('HDEL',item,'article')
+end
 if op == 'merge' then
     call('HSET',item,'status','merging','into',ARGV[7])
     call('HSET',p..'i:'..ARGV[7],'incoming',id)

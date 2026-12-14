@@ -368,6 +368,7 @@ if (shareMenu) {
 // reward or vote refund makes the same fields editable again.
 function showBalance(balance) {
   $('[data-balance]').textContent = balance;
+  $('.story-form')?.dispatchEvent(new Event('balance'));
   const locked = Number(balance) < 1;
   for (const form of document.querySelectorAll('[data-composer]')) {
     $('textarea',form).disabled = locked;

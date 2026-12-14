@@ -1,0 +1,133 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/gomodule/redigo/redis"
+)
+
+const (
+	linkTextLimit  = 5000
+	storyTextLimit = 100000
+	baseStoryPrice = 4
+)
+
+// Inclusive upper bounds. The editor reads this same table from the form.
+// Count Unicode code points after normalizing the browser's CRLF line breaks.
+type storyTier struct{ Limit, Price int }
+
+var storyTiers = [...]storyTier{
+	{linkTextLimit, baseStoryPrice}, {20000, 6}, {50000, 8}, {storyTextLimit, 10},
+}
+
+func storyPrice(text string) int {
+	n := utf8.RuneCountInString(text)
+	for _, tier := range storyTiers {
+		if n <= tier.Limit {
+			return tier.Price
+		}
+	}
+	return 0 // Over the limit. Never bill an invalid draft.
+}
+
+func storyText(raw, link string) (string, error) {
+	text := strings.TrimSpace(strings.ReplaceAll(raw, "\r\n", "\n"))
+	if link != "" {
+		if text != "" && !validText(text, linkTextLimit) {
+			return "", bad("Use up to 5,000 characters with a link. Leave the URL empty for a longer story.")
+		}
+	} else if !validText(text, storyTextLimit) {
+		return "", bad("Add a link or up to 100,000 characters of text.")
+	}
+	return text, nil
+}
+
+// Keep normal listing reads and RSS bounded even with fifty long articles.
+// Only the short opening goes in the regular body. The publication or edit
+// script commits the full text on the primary together with the charge.
+func splitStory(text string) (opening, article string, price int) {
+	price = storyPrice(text)
+	if price <= baseStoryPrice {
+		return text, "", price
+	}
+	// Cut only on a code point boundary, without allocating a rune slice.
+	end := 0
+	for range 1000 {
+		_, size := utf8.DecodeRuneInString(text[end:])
+		end += size
+	}
+	return strings.TrimSpace(text[:end]) + "…", text, price
+}
+
+func (s *store) loadArticle(it *item) error {
+	if !it.article || it.Status != "live" {
+		return nil
+	}
+	text, err := redis.String(s.do("GET", s.prefix+"i:"+num(it.ID)+":article"))
+	if err == redis.ErrNil {
+		// The article was shortened or removed during this read. Never
+		// present its opening as the full text in the editor or export.
+		return bad("This story changed. Please reload.")
+	}
+	if err == nil {
+		it.Text = text
+	}
+	return err
+}
+
+type storyForm struct {
+	content
+	Tiers               []storyTier
+	Paid, Charge, Extra int
+}
+
+func (p *page) StoryForm() storyForm {
+	f := storyForm{Tiers: storyTiers[:]}
+	if p.Target != nil {
+		f.content = p.Target.content
+		f.Paid = max(baseStoryPrice, p.Target.storyPaid)
+	}
+	if p.Submission != nil {
+		f.content = *p.Submission
+	}
+	price := storyPrice(f.Text)
+	f.Charge = max(0, price-f.Paid)
+	f.Extra = max(0, price-baseStoryPrice)
+	return f
+}
+
+// A quote acknowledges a price, never sets one. Older tabs and browsers
+// without JS get a second submit with the draft and correct price intact.
+func (q *request) confirmStoryPrice(f url.Values, it *item, draft content) (bool, error) {
+	if len(draft.Text) <= linkTextLimit {
+		return false, nil
+	}
+	if it.ID != 0 && (f.Get("version") != num(it.Version) || q.Now-it.Time >= editWindow) {
+		return true, bad("This draft is out of date. Reload the story before editing.")
+	}
+	p := &page{request: q, Submission: &draft, Path: "/submit", View: "submit", Sub: it.Sub, Title: "Submit to " + communityLabel(it.Sub)}
+	editing := it.ID != 0
+	if editing {
+		p.Path, p.View, p.Title, p.Target = "/edit", "edit", "Edit story", it
+	}
+	cost := p.StoryForm().Charge
+	confirmed := len(f["price"]) == 1 && f.Get("price") == num(int64(cost))
+	if cost == 0 || (!editing && cost == baseStoryPrice) || (confirmed && q.User.Balance >= int64(cost)) {
+		return false, nil
+	}
+	p.Message = fmt.Sprintf("This length costs %d streetcred. Check the price below and submit again to confirm.", cost)
+	if editing {
+		p.Message = fmt.Sprintf("This edit costs %d extra streetcred for the longer text. Save again to confirm.", cost)
+		if err := p.loadPins(it, false); err != nil {
+			return true, err
+		}
+	}
+	if q.User.Balance < int64(cost) {
+		p.Message = fmt.Sprintf("You need %d streetcred for this length. Your draft is still here.", cost)
+	}
+	return true, q.render(http.StatusOK, p)
+}

@@ -20,6 +20,7 @@ const (
 type page struct {
 	Board           *moderatorList
 	Server          *serverInfo
+	Submission      *content
 	Decisions       []moderationEntry
 	NominationCount int
 	ScopedReview    bool

@@ -107,17 +107,23 @@ func (q *request) changeItem(path string, f url.Values) error {
 			}
 			args = append(args, title, strings.Join(terms(title), " "))
 			unchanged = title == it.Title
-			it.Title = title // Use the accepted title for the redirect.
+
 			if f.Has("text") {
 				text, err := storyText(f.Get("text"), it.URL)
 				if err != nil {
 					return err
 				}
 				if text != it.Text {
-					args = append(args, text)
+					draft := content{Title: title, URL: it.URL, Text: text}
+					if handled, err := q.confirmStoryPrice(f, it, draft); handled {
+						return err
+					}
+					opening, article, price := splitStory(text)
+					args = append(args, opening, price, article)
 					unchanged = false
 				}
 			}
+			it.Title = title // Use the accepted title for the redirect.
 		} else {
 			text, err := commentText(f)
 			if err != nil {
