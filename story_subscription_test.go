@@ -182,9 +182,11 @@ func TestStorySubscriptionScanBudget(t *testing.T) {
 func TestStorySubscriptionPages(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
-	founder(t, s, "reader")
+	key := founder(t, s, "reader")
 	founder(t, s, "author")
 	q := authorRequest(t, s, "reader", now)
+	must(t, q.login("reader", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
 	for i := 1; i <= 34; i++ {
 		_, err := s.insert(&item{content: content{Title: "Post " + num(int64(i))}}, "author", "", "", now)
 		must(t, err)
@@ -207,6 +209,15 @@ func TestStorySubscriptionPages(t *testing.T) {
 	_, err = s.run(moderate, "remove", now, "reader", 3, "")
 	must(t, err)
 	must(t, s.finishModeration())
+	manage := "/replies?show=subscribed&manage=1"
+	first := getPage(t, q.app, manage, 200, session).Body.String()
+	if !strings.Contains(first, `href="/replies?manage=1&amp;page=2&amp;show=subscribed"`) {
+		t.Fatal("management pager lost the subscription filters")
+	}
+	last := getPage(t, q.app, manage+"&page=2", 200, session).Body.String()
+	if !strings.Contains(last, `Story #1 was merged. <a href="/item/2">`) || !strings.Contains(last, "Unavailable story #3") {
+		t.Fatal("missing destination or leaked a removed story in subscription management")
+	}
 	for _, mode := range []string{"subscribed", "all"} {
 		path := "/replies?show=" + mode
 		var seen []int64
@@ -230,5 +241,14 @@ func TestStorySubscriptionPages(t *testing.T) {
 	must(t, err)
 	if n != 0 {
 		t.Fatal("removed story retained subscription responses")
+	}
+	// A subscription to the source alone must not opt the reader in to
+	// the destination. A merge may even move the thread across communities.
+	_, err = s.run(storySubscription, "unsubscribe", now, "reader", 2)
+	must(t, err)
+	_, err = s.insert(&item{Root: 2, Parent: 2, content: content{Text: "Destination only"}}, "author", "", "", now)
+	must(t, err)
+	if strings.Contains(getPage(t, q.app, "/replies?show=subscribed", 200, session).Body.String(), "Destination only") {
+		t.Fatal("merged story subscribed the reader to a different discussion")
 	}
 }

@@ -71,7 +71,7 @@
       {{template "csrf" $}}<input type="hidden" name="id" value="{{.ID}}">
       <input type="hidden" name="next" value="{{$.Return}}">
       {{if eq .Status "live"}}<a href="{{.Permalink}}">{{.Title}}</a>
-      {{else if .Into}}<a href="{{.Link}}">Merged story #{{.ID}}</a>
+      {{else if .Into}}<span>Story #{{.ID}} was merged. <a href="/item/{{.Into}}">Open the new discussion</a> to follow it.</span>
       {{else}}<span>Unavailable story #{{.ID}}</span>{{end}}
       <button class="link" name="action" value="unsubscribe">Unsubscribe</button>
     </form>
@@ -87,7 +87,7 @@
     {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See my comments</a>
     {{else if and (eq .Path "/replies") (eq .Mode "comments")}}You haven’t commented yet. <a href="/replies?show=all">See replies to your stories</a>
     {{else if .ManageSubscriptions}}You’re not subscribed to any posts. Choose <strong>Subscribe</strong> above a post’s comments.
-    {{else if and (eq .Path "/replies") .Next}}No visible replies in this batch. <a href="{{.Next}}">See older replies</a>
+    {{else if and (eq .Path "/replies") .Next}}No visible replies on this page. Choose More to check older replies.
     {{else if and (eq .Path "/replies") (eq .Mode "subscribed")}}New top-level comments on posts you subscribe to will appear here.
     {{else if eq .Path "/replies"}}Replies to your stories, comments and subscribed posts will appear here.
     {{else if eq .Path "/review"}}No items to check.
