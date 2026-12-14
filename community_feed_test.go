@@ -45,6 +45,13 @@ func TestCommunityNavigation(t *testing.T) {
 		t.Fatal("missing menu after first subscription")
 	}
 	change("subscribe", "home")
+	for _, path := range []string{"/s/music", "/s/music?show=new"} {
+		html := getPage(t, q.app, path, 200, session).Body.String()
+		if !strings.Contains(html, `class="community-banner"`) || !strings.Contains(html, `>Jazz</a>`) ||
+			strings.Contains(html, `class="tag" href="/s/music"`) {
+			t.Errorf("%s: expected the community in the banner only, without a repeated story tag", path)
+		}
+	}
 	for _, path := range []string{"/", story.Permalink()} {
 		member, _, _ := strings.Cut(header(path), "</head>")
 		guest, _, _ := strings.Cut(getPage(t, q.app, path, 200, nil).Body.String(), "</head>")
