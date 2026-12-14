@@ -475,6 +475,22 @@ When a linked comment has no surviving replies, the browser can ask
 the server to explain its deletion above the comments. Anonymous stories and comments
 have no account owner and therefore no author controls.
 
+On Submit, **Expand editor** opens writing mode for the current community.
+The compact form stays available without JavaScript. Preview, Markdown
+download and draft recovery all run in the browser. Writing mode keeps
+one draft per account and community in local storage, with a 30-day
+expiry checked on visits. Drafts are plain text. Anyone with access to
+that browser profile may be able to read them. Disabling autosave removes
+the current local copy. Explicit logout clears drafts in this browser.
+
+The editor saves after a second of inactivity and when the page is hidden.
+If another tab changes that draft, autosave pauses. The writer can download
+the text or explicitly replace the other version. Publishing a quick link
+in a fresh compact form leaves a saved article untouched. After review,
+the editor posts the same form with `X-Fragment: story`. Only a 201 with
+the new permalink acknowledges the insert and clears the matching draft.
+An uncertain result requires checking New before retrying.
+
 The comment editor previews changes beside the source, or below it on
 a narrow screen. Each input updates the preview locally. Only Save sends
 the draft to the server, which checks the author, version and edit window.

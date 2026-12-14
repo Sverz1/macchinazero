@@ -79,14 +79,25 @@ func (s *store) loadArticle(it *item) error {
 	return err
 }
 
+func (q *request) storyRequest() bool {
+	return q.r.Method == "POST" && q.r.URL.Path == "/submit" && q.r.Header.Get("X-Fragment") == "story"
+}
+
+// Scope local drafts to this account and community, independently of session
+// renewal. No draft identifier or content is sent back while writing.
+func (p *page) DraftKey() string {
+	return p.sign("draft", p.User.Name, num(p.User.Serial)+"."+p.Sub)
+}
+
 type storyForm struct {
+	Writer bool
 	content
 	Tiers               []storyTier
 	Paid, Charge, Extra int
 }
 
 func (p *page) StoryForm() storyForm {
-	f := storyForm{Tiers: storyTiers[:]}
+	f := storyForm{Tiers: storyTiers[:], Writer: p.Path == "/submit" && p.User != nil}
 	if p.Target != nil {
 		f.content = p.Target.content
 		f.Paid = max(baseStoryPrice, p.Target.storyPaid)
@@ -128,6 +139,9 @@ func (q *request) confirmStoryPrice(f url.Values, it *item, draft content) (bool
 	}
 	if q.User.Balance < int64(cost) {
 		p.Message = fmt.Sprintf("You need %d streetcred for this length. Your draft is still here.", cost)
+	}
+	if q.storyRequest() {
+		return true, bad(p.Message)
 	}
 	return true, q.render(http.StatusOK, p)
 }

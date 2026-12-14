@@ -336,8 +336,13 @@ func TestEarlyStorySubmission(t *testing.T) {
 			w := httptest.NewRecorder()
 			q := &request{app: a, User: user, Now: now, w: w, r: httptest.NewRequest("GET", "/submit", nil)}
 			must(t, q.read("/submit"))
-			if w.Code != 200 || strings.Contains(w.Body.String(), `name="title"`) != tc.allowed {
-				t.Fatal("submission form disagrees with eligibility")
+			// A low balance must not lock a member out of a saved draft.
+			doc := w.Body.String()
+			if w.Code != 200 || !strings.Contains(doc, `id="resume-draft"`) ||
+				!strings.Contains(doc, `data-story-button`) ||
+				strings.Contains(doc, `data-story-button disabled`) == tc.allowed ||
+				strings.Contains(doc, `value="anonymous" disabled`) != (tc.amount < 12) {
+				t.Fatal("submission buttons disagree with eligibility")
 			}
 			state, err := s.insert(&item{content: content{Title: "Example"}}, tc.name, "", "", now)
 			if !tc.allowed {

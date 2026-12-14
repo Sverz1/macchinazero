@@ -1,0 +1,96 @@
+/* Compact by default, including when scripts or storage are unavailable. */
+#writing:not([data-view]) .expanded,
+#writing:not([data-view]) .draft-bar [data-review-count],
+#writing .mobile-view {display:none}
+#writing button.link {font:inherit;background:none;color:var(--active);box-shadow:none;padding:0}
+#draft-offer,.draft-bar,.draft-state {display:flex;align-items:center;gap:14px}
+#draft-offer,.draft-bar {background:var(--tint);font-size:14px;align-self:stretch;padding:12px 16px}
+#draft-offer {flex-wrap:wrap;gap:8px 18px}
+#draft-offer div {flex:1 1 16em;min-width:0}
+#draft-offer small {display:block}
+#writing .story-tools label {width:auto}
+#writing .story-tools {flex-wrap:wrap;gap:4px 14px}
+#writing .story-tools [data-count] {white-space:nowrap}
+#writing .draft-state {flex-wrap:wrap;gap:4px 16px}
+#draft-status {overflow-wrap:anywhere}
+
+/* Keep navigation out of the tab order while the form fills the screen. */
+.writing .shell>header,.writing footer,.writing .skip,
+.writing main> .fresh,.writing main>.panel>:not(#writing,dialog) {display:none}
+.writing .shell {max-width:1410px;width:100%;margin:0 auto;box-shadow:none}
+.writing main>.panel {max-width:none;padding:0}
+.writing #writing {
+  --side:26px;
+  max-width:none;margin:0;height:100vh;height:100dvh;
+  gap:14px;align-items:stretch;overflow:auto;
+}
+.writing #writing>* {flex-shrink:0}
+.writer-bar {display:flex;align-items:center;gap:10px;background:var(--night);color:#fff8df;font:600 16px var(--mono);padding:13px var(--side)}
+.writer-bar b {color:var(--sun)}
+#writing .writer-bar button.link {color:#e4e0fa;margin-left:auto;font:14px system-ui;flex:none}
+.writing .story-title,.writing .story-url,.writing .story-fields,.writing .story-meter {padding-inline:var(--side)}
+.writing .story-title input {font-size:19px;font-weight:630;letter-spacing:-.02em}
+.writing .story-fields {flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;min-height:12em}
+.writing .story-entry,.writing .story-preview {min-height:0;display:flex;flex-direction:column}
+.writing .story-tools {min-height:25px;margin-bottom:8px}
+.writing .story-tools strong {font-size:16px}
+#writing .story-tools button:last-child,#writing #formatting {margin-left:auto}
+.writing #story-text {flex:1;resize:none;min-height:0;line-height:1.55;padding:14px 15px;font-family:var(--mono);font-size:15px;tab-size:4}
+#story-text:focus-visible {outline-width:2px;outline-offset:1px}
+.reader {flex:1;min-height:0;overflow:auto;overflow-wrap:anywhere;border-top:1px solid var(--border);padding:12px 4px 8px 0}
+.reader h1 {margin-bottom:10px}
+.reader small {display:block;margin-bottom:12px}
+.reader small:empty {display:none}
+#article-preview>div {display:contents}
+.writing .draft-bar,.writing #writing .post-options {padding:14px var(--side);margin:0;background:var(--tint);border-top:1px solid var(--border)}
+.writing #writing .draft-state {align-items:start;flex-direction:column}
+.writing .draft-bar [data-review-count] {margin-left:auto;font:12px var(--mono)}
+#writing #review-story {white-space:nowrap}
+#review-story [data-review-extra] {margin-left:9px;padding-left:9px;border-left:1px solid currentColor;font-size:12px}
+#draft-status[data-saved]::before {content:"✓ ";font-weight:750;color:#178062}
+:root[data-theme=dark] #draft-status[data-saved]::before {color:#81d6b7}
+.writing #writer-error {margin:0 var(--side);font-size:14px;padding:8px}
+.writing .story-meter:not(.over),.writing .story-tools label,.writing #expand,
+.writing #writing:not(.has-url) .story-url,
+.writing #writing:not([data-view=review]) .post-options,
+#writing[data-view=write] .reader>:not(.body),
+#writing[data-view=write] .story-tools [data-count],
+#writing:is([data-view=review],[data-view=preview]) :is(.story-entry,.story-tools,.story-title,.story-url),
+#writing[data-view=review] .draft-bar {display:none}
+#writing:is([data-view=review],[data-view=preview]) .story-fields {grid-template-columns:minmax(0,76ch);justify-content:center}
+#writing:is([data-view=review],[data-view=preview]) .reader {border:0}
+#writing[data-view=review] .post-options {justify-content:center}
+#writing[data-view=review] .post-options button {max-width:100%}
+
+@media(max-width:850px) {
+  #writing[data-view=preview] .story-tools {display:flex}
+  #writing[data-view=preview] #show-write {display:block}
+  #writing[data-view=preview] #reader,#writing[data-view=preview] #leave-writer {display:none}
+  .writing #writing {--side:14px;gap:10px}
+  .writer-bar {font-size:14px;padding-block:10px;gap:8px}
+  .writer-bar img {width:26px;height:auto}
+  #writing .writer-bar button.link {font-size:13px}
+  .writing .story-title input {font-size:16px}
+  .writing .story-fields {grid-template-columns:minmax(0,1fr);gap:0;min-height:9em}
+  .writing .story-tools {min-height:32px}
+  .writing #story-text {font-size:16px;padding:12px}
+  #writing[data-view=write] .story-preview,.writing .draft-bar [data-review-count] {display:none}
+  #writing[data-view=write] .mobile-view,#writing[data-view=write] .story-tools [data-count] {display:block}
+  #writing .story-tools [data-count] {order:1}
+  #writing .story-tools strong {font-size:15px;border-bottom:2px solid currentColor}
+  .writing .draft-bar {flex-direction:column;gap:10px;align-items:stretch;padding-block:10px 15px}
+  .writing #writing .draft-state {align-items:center;flex-direction:row;justify-content:space-between;font-size:13px}
+  #draft-status {font-size:12px}
+  #writing #review-story {white-space:normal;min-height:44px}
+  #writing #review-story [data-review-extra] {display:inline;margin-left:6px;border-left:1px solid currentColor;padding-left:7px}
+}
+@media(max-width:460px) {
+  #writing .story-tools {gap:4px 10px;font-size:13px}
+  #writing .story-tools [data-count] {font-size:11px}
+  #writing #review-story {font-size:13px;padding:9px 5px}
+  #writing #review-story [data-review-extra] {font-size:11px}
+  #writing[data-view=review] .post-options {gap:10px}
+}
+@media(max-width:365px) {
+  #writing #review-story [data-review-extra] {display:block;border:0;margin:3px 0 0;padding:0}
+}

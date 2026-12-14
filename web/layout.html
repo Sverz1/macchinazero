@@ -31,18 +31,20 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=80">
+<link rel="stylesheet" href="/static/site.css?v=81">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=32" defer></script>
-{{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=1" defer></script>{{end}}
-{{if or (eq .View "edit-comment") (eq .View "anonymous-comment")}}
+<script src="/static/app.js?v=33" defer></script>
+{{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=2" defer></script>{{end}}
+{{$writing := and (eq .View "submit") (eq .Path "/submit") .User}}
+{{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=1">{{end}}
+{{if or $writing (eq .View "edit-comment") (eq .View "anonymous-comment")}}
 <script type="application/json" id="code-languages">{{codeLanguages}}</script>
-<script type="module" src="/static/preview.js?v=6"></script>
+<script type="module" src="/static/preview.js?v=7"></script>
 {{end}}
 {{if eq .View "account"}}
 <link rel="stylesheet" href="/static/avatar.css?v=2">

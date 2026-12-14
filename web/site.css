@@ -662,3 +662,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .body hr {border:none;border-top:1px solid var(--border);margin:1.4em 0}
 .body ol {margin:.3em 0;padding-inline-start:2em}
 .body li :is(ul,ol) {margin:0}
+.story-fields {width:100%;min-width:0}
+.story-tools {display:flex;align-items:center;gap:14px;min-height:21px;margin-bottom:5px;font-size:14px}
+.story-tools label {width:auto}
+.story-tools [data-count] {margin-left:auto}

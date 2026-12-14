@@ -613,3 +613,26 @@ if (profileForm) {
 if ($('[data-clear-device]')) {
   try { localStorage.clear(); sessionStorage.clear(); } catch {}
 }
+
+// A successful logout redirects to the guest front page. Wait for it before
+// removing drafts, since "log out everywhere" can fail its access-key check.
+for (const form of document.querySelectorAll('form[action="/logout"]')) {
+  form.addEventListener('submit',() => {
+    try { sessionStorage.setItem('mz:logout','yes'); } catch {}
+  });
+}
+try {
+  const logout = sessionStorage.getItem('mz:logout') === 'yes' && location.pathname === '/' && !$('[data-balance]');
+  sessionStorage.removeItem('mz:logout');
+  const today = Math.floor(Date.now()/86400000);
+  if (logout || localStorage.getItem('mz:checked') !== String(today)) {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith('mz:draft:')) continue;
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(key))?.time; } catch {}
+      if (logout || !(saved > Date.now() - 30*86400000)) localStorage.removeItem(key);
+    }
+    if (logout) localStorage.setItem('mz:logged-out',String(Date.now()));
+    localStorage.setItem('mz:checked',String(today));
+  }
+} catch {} // Storage may be disabled.

@@ -305,3 +305,6 @@ function storyPreview(container) {
     previous = next;
   };
 }
+
+const writing = document.getElementById('writing');
+if (writing) import('./writer.js?v=1').then(module => module.setup(writing,storyPreview));

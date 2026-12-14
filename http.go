@@ -206,7 +206,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "POST" && strings.HasPrefix(r.URL.Path, "/static/") {
 		name := strings.TrimPrefix(r.URL.Path, "/static/")
 		switch name {
-		case "app.js", "story.js", "preview.js", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
+		case "app.js", "story.js", "preview.js", "writer.js", "writer.css", "proof.js", "avatar.js", "portraits.js", "pixel.js", "sky.js", "landscape.js",
 			"avatar.css", "site.css", "sky.svg", "logo.svg", "computer.svg", "reactions.svg", "coin.svg", "deleted.svg",
 			"site.webmanifest", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
 			"maskable.png", "monochrome.png", "rss.png", "social.png":
@@ -239,6 +239,10 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		q.public.path = ""
 		q.Work = nil
+		if q.storyRequest() {
+			http.Error(w, p.message, p.code)
+			return
+		}
 		q.render(p.code, &page{request: q, Title: http.StatusText(p.code), View: "error", Message: p.message})
 	}
 }

@@ -141,7 +141,8 @@
 {{end}}
 {{$form := .StoryForm}}
 {{if .Message}}<p class="notice" role="alert">{{.Message}}</p>{{end}}
-<form method="post" action="{{.ScopedURL .Path}}" class="stack story-form">
+<form method="post" action="{{.ScopedURL .Path}}" class="stack story-form"{{if $form.Writer}} id="writing" data-draft-key="{{.DraftKey}}" autocomplete="off"{{end}}>
+  {{if $form.Writer}}{{template "writer-head" .}}{{end}}
   {{template "csrf" .}}
   {{if eq .Path "/anonymous"}}{{template "pass-field"}}{{end}}
   <label class="story-title">Title<input name="title" maxlength="140" required value="{{$form.Title}}"></label>
@@ -149,18 +150,46 @@
   {{template "story-text" $form}}
   {{if eq .Path "/anonymous"}}<button>Redeem pass and post to {{scope .Sub}}</button>
   {{else}}
+  {{template "writer-foot" .}}
   <div class="inline post-options">
-    <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}>Post to {{scope .Sub}} for <span data-charge>{{$form.Charge}}</span> {{template "coin"}}<span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
+    <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}><span class="compact-label">Post to {{scope .Sub}}</span><span class="review-label" hidden>Post as {{.User.Name}}</span> for <span data-charge>{{$form.Charge}}</span> {{template "coin"}}<span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
     {{template "post-anonymously" .}}
   </div>
   {{end}}
 </form>
+{{if $form.Writer}}{{template "writer-dialogs" .}}{{end}}
 {{end}}
 
 {{define "story-text"}}
-  <label>Text <small data-count></small>
-    <textarea name="text" rows="10" dir="auto" aria-describedby="story-hint" {{if and .Paid (not .URL)}}required{{end}}>{{.Text}}</textarea>
-  </label>
+  <div class="story-fields">
+    <div class="story-entry">
+      <div class="story-tools">
+        <label for="story-text">Text</label>
+        {{if .Writer}}
+          <button type="button" class="link" id="expand" hidden>Expand editor ↗</button>
+          <strong class="expanded">Write</strong>
+          <button type="button" class="link expanded mobile-view" id="show-preview">Preview</button>
+          <button type="button" class="link expanded" id="formatting">Formatting</button>
+        {{end}}
+        <small data-count></small>
+      </div>
+      <textarea id="story-text" name="text" rows="10" dir="auto" aria-describedby="story-hint" {{if and .Paid (not .URL)}}required{{end}}>{{.Text}}</textarea>
+    </div>
+    {{if .Writer}}
+    <section class="story-preview expanded" aria-label="Story preview">
+      <div class="story-tools">
+        <button type="button" class="link mobile-view" id="show-write">Write</button>
+        <strong>Live preview</strong>
+        <button type="button" class="link" id="reader">Reader view ↗</button>
+      </div>
+      <div class="reader" tabindex="0">
+        <h1 dir="auto"></h1>
+        <small dir="auto"></small>
+        <div class="body" id="article-preview"></div>
+      </div>
+    </section>
+    {{end}}
+  </div>
   <input type="hidden" name="price" value="{{.Charge}}">
   <div class="story-meter" data-paid="{{.Paid}}" {{if and .Paid .URL}}data-link{{end}}>
     <small id="story-hint" role="status">Up to 100,000 characters for text stories or 5,000 with a URL.</small>
@@ -287,6 +316,10 @@
     <p>Original founders and current moderators can nominate a member. Two different original founders must approve within seven days. A founder’s nomination counts as the first vote. You can withdraw a pending vote. You can’t nominate or vote for yourself.</p>
     <p>Local moderators handle reports and stories only in their own communities. Site founders oversee all communities, appoint Home moderators directly and can remove a moderator from any community.</p>
     <p>The <a href="/modlog">Home moderation log</a> and each community’s log show who made each decision and when. Find a community’s log in the same panel or in the footer.</p>
+    <h2 id="writing-stories">Writing a story</h2>
+    <p>On <a href="/submit">Submit</a>, choose <strong>Expand editor</strong> to write with a live preview. On a phone, switch between Write and Preview. Review post shows the full story. Check the community, price and byline before you publish.</p>
+    <p>Writing mode saves one draft per community in this browser for 30 days. Return to Submit in the same community to resume it. You can still post a quick link in the compact form. Under <strong>Draft options</strong> you can download Markdown, disable autosave or discard the draft.</p>
+    <p>Anyone with access to this browser may be able to read a local draft, even if you intend to post anonymously. Turning autosave off removes the saved copy. Logging out clears drafts on this device. Download a copy before switching devices.</p>
     <h2 id="formatting">Formatting stories and comments</h2>
     <p>Use <em>*italics*</em> or <em>_italics_</em>, <strong>**bold**</strong> or <strong><em>***both***</em></strong>. Write <code>[label](https://example.com)</code> for a link. Start a line with <code>&gt;</code> to quote.</p>
     <p>For a bulleted list, start each line with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent a bullet by one to three spaces to nest it one level. A blank line ends the list.</p>

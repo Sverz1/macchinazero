@@ -186,10 +186,10 @@ func (q *request) read(path string) error {
 		} else if q.User == nil {
 			p.View, p.Title = "login", "Log in to submit to "+where
 		} else if q.User.Balance < 4 {
-			p.View = "message"
-			p.Message = "A story costs 4 streetcred. You can earn more by reading and participating."
+			// A member can still recover or download a local draft.
+			p.Message = "Stories start at 4 streetcred. You can earn more by reading and participating."
 			if q.DailyLimitReached() {
-				p.Message = "A story costs 4 streetcred. You can earn more after midnight UTC."
+				p.Message = "Stories start at 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
 	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators":

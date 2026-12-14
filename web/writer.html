@@ -1,0 +1,47 @@
+{{define "writer-head"}}
+  <div id="draft-offer" hidden>
+    <div><strong>Draft on this device</strong> <small></small></div>
+    <button type="button" class="link" id="resume-draft">Resume</button>
+    <button type="button" class="link" id="discard-offer">Discard</button>
+  </div>
+  <div class="writer-bar expanded">
+    <img src="/static/computer.svg" width="30" height="27" alt="">
+    <span>Writing in <b>{{scope .Sub}}</b></span>
+    <button type="button" class="link" id="leave-writer">Compact view ↙</button>
+  </div>
+{{end}}
+
+{{define "writer-foot"}}
+  <p class="notice" role="alert" id="writer-error" hidden></p>
+  <div class="draft-bar" hidden>
+    <div class="draft-state">
+      <small id="draft-status" role="status"></small>
+      <button type="button" class="link" id="draft-options">Draft options ▾</button>
+    </div>
+    <small data-review-count></small>
+    <button type="button" class="expanded" id="review-story">Review post · <span data-review-price></span> {{template "coin"}}<span data-review-extra hidden></span></button>
+  </div>
+{{end}}
+
+{{define "writer-dialogs"}}
+<dialog class="panel" id="writing-help" aria-labelledby="help-title">
+  <h2 id="help-title">Formatting a story</h2>
+  <p>{{template "inline-help"}}</p>
+  <p><code>## Heading</code> or <code>### Subheading</code> on a new line. Use <code>---</code> on its own for a divider.</p>
+  <p>Start list items with <code>1.</code>, <code>-</code>, <code>*</code> or <code>+</code> and a space. Indent a sublist by one to three spaces.</p>
+  <p>Write <code>[label](https://example.com)</code> or paste a URL. Up to 128 links are clickable.</p>
+  <p>Start a line with <code>&gt;</code> to quote or four spaces for code. Use three backticks on a line before and after a code block. Add a language such as <code>go</code>, <code>c</code> or <code>python</code> after the opening backticks for highlighting.</p>
+  <form method="dialog" class="inline"><button>Close</button></form>
+</dialog>
+<dialog class="panel" id="draft-menu" aria-labelledby="draft-title">
+  <h2 id="draft-title">Draft in {{scope .Sub}}</h2>
+  <p>This browser can keep one draft per community for 30 days. Anyone using this browser may be able to read it, even if you plan to post anonymously. Logging out removes drafts on this device.</p>
+  <p>Turning off autosave removes this copy and keeps the editor open. Download a copy before leaving or clearing browser data.</p>
+  <form method="dialog" class="inline">
+    <button value="download">Download Markdown</button>
+    <button value="autosave" class="secondary">Disable autosave</button>
+    <button value="discard" class="danger">Discard draft</button>
+    <button value="cancel">Close</button>
+  </form>
+</dialog>
+{{end}}

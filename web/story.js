@@ -13,7 +13,8 @@
   const named = form.querySelector('[data-story-button]');
   const anonymous = form.querySelector('button[value=anonymous]');
   const hint = form.querySelector('#story-hint');
-  const counts = form.querySelectorAll('[data-count]');
+  const counts = form.querySelectorAll('[data-count],[data-review-count]');
+  const review = form.querySelector('#review-story');
   const format = new Intl.NumberFormat('en').format;
 
   // Some browsers emit an input event for every line of a single paste.
@@ -48,12 +49,13 @@
     if (named) {
       form.elements.price.value = charge;
       named.disabled = over || short;
-      for (const price of form.querySelectorAll('[data-charge]')) price.textContent = charge;
+      for (const price of form.querySelectorAll('[data-charge],[data-review-price]')) price.textContent = charge;
       if (paid) {
         named.querySelector('[data-extension]').hidden = !charge;
       } else {
         const increase = tier.price - tiers[0].price;
-        for (const extra of form.querySelectorAll('[data-extra]')) {
+        if (review) review.disabled = over;
+        for (const extra of form.querySelectorAll('[data-extra],[data-review-extra]')) {
           extra.hidden = !increase;
           extra.textContent = 'Includes ' + increase + ' for length';
         }

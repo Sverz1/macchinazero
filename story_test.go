@@ -166,3 +166,50 @@ func TestAnonymousArticleAndRemoval(t *testing.T) {
 	drainDeletion(t, s, now)
 	checkNoArticle(t, s, it.ID)
 }
+
+func TestWritingModeReceipt(t *testing.T) {
+	s := testStore(t)
+	key := founder(t, s, "writer")
+	q := authorRequest(t, s, "writer", time.Now().Unix())
+	must(t, q.login("writer", key))
+	cookie := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	p := &page{request: q}
+	slot := p.DraftKey()
+	p.Sub = "ai"
+	if slot == p.DraftKey() {
+		t.Fatal("draft key shared between communities")
+	}
+	for _, path := range []string{"/submit", "/anonymous", "/new"} {
+		doc := getPage(t, q.app, path, 200, cookie).Body.String()
+		if strings.Contains(doc, `data-draft-key="`+slot+`"`) != (path == "/submit") {
+			t.Fatalf("incorrect draft access on %s", path)
+		}
+	}
+	f := url.Values{"title": {"New text story"}, "text": {strings.Repeat("x", 5001)}, "byline": {"named"}, "price": {"4"}}
+	send := func(code int) *httptest.ResponseRecorder {
+		t.Helper()
+		r := httptest.NewRequest("POST", q.origin+"/submit", strings.NewReader(f.Encode()))
+		r.AddCookie(cookie)
+		r.Header.Set("Origin", q.origin)
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r.Header.Set("X-Fragment", "story")
+		w := httptest.NewRecorder()
+		q.app.ServeHTTP(w, r)
+		if w.Code != code || (code != 201 && w.Header().Get("Location") != "") {
+			t.Fatalf("got %d, want %d", w.Code, code)
+		}
+		return w
+	}
+	send(403)
+	f.Set("csrf", q.sign("form", cookie.Value, ""))
+	if w := send(400); !strings.Contains(w.Body.String(), "6 streetcred") || !strings.HasPrefix(w.Header().Get("Content-Type"), "text/plain") {
+		t.Fatal("client needs a readable error, without a successful publication receipt")
+	}
+	balance(t, s, "writer", 4096)
+	f.Set("price", "6")
+	w := send(201)
+	if w.Header().Get("Location") != "/item/1/new_text_story" || w.Body.Len() != 0 {
+		t.Fatal("acknowledge a successful insert with only its permalink")
+	}
+	balance(t, s, "writer", 4090)
+}
