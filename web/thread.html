@@ -5,11 +5,11 @@
   {{else}}{{template "story" (row . .Story)}}{{end}}
   {{if .Story.Text}}<div class="body">{{storyBody .Story.Text}}</div>{{end}}
 </section>
-<div class="bar thread-tabs" data-thread="{{.Story.ID}}" data-latest="{{.Latest}}" data-since="{{.Since}}">
+<div id="comments" class="bar thread-tabs" data-thread="{{.Story.ID}}" data-latest="{{.Latest}}" data-since="{{.Since}}">
   <h1>{{.Story.Count}} {{if eq .Story.Count 1}}comment{{else}}comments{{end}}</h1>
-  <a href="{{.Path}}" {{if not .Mode}}aria-current="page"{{end}}>Thread</a>
-  <a href="{{.Path}}?show=new" {{if and .Mode (not .Since)}}aria-current="page"{{end}}>Newest</a>
-  <a data-since-link {{if .Since}}aria-current="page"{{else}}hidden{{end}} href="{{.Path}}?show=new&amp;since={{.Since}}">Since last visit</a>
+  <a href="{{.Path}}#comments" {{if not .Mode}}aria-current="page"{{end}}>Thread</a>
+  <a href="{{.Path}}?show=new#comments" {{if and .Mode (not .Since)}}aria-current="page"{{end}}>Newest</a>
+  <a data-since-link {{if .Since}}aria-current="page"{{else}}hidden{{end}} href="{{.Path}}?show=new&amp;since={{.Since}}#comments">Since last visit</a>
   <button type="button" class="link" data-jump hidden>Next new ↓</button>
   <button type="button" class="link" data-open-all hidden>Open all threads</button>
   <a class="rss" href="{{.Story.Link}}/rss" title="Follow replies to this story">{{template "rss-icon"}} RSS</a>
@@ -22,7 +22,7 @@
 </div>
 <section class="comments"{{if not .Mode}} data-discussion{{end}}>
 {{if not .Items}}
-  <p class="empty">{{if .Since}}No new replies since your last visit. <a href="{{.Path}}?show=new">See the latest</a>{{else}}No comments yet.{{end}}</p>
+  <p class="empty">{{if .Since}}No new replies since your last visit. <a href="{{.Path}}?show=new#comments">See the latest</a>{{else}}No comments yet.{{end}}</p>
 {{end}}{{end}}
 
 {{define "placeholder-label"}}{{if eq .Status "removed"}}moderated comment{{else if eq .Status "deleted"}}deleted comment{{else}}unavailable comment{{end}}{{end}}

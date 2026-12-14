@@ -524,7 +524,7 @@ func TestLongThreadNewest(t *testing.T) {
 	for path, count := range map[string]int{
 		"/item/1/long_thread": 110, "/item/1/long_thread?focus=111": 110, "/item/1/long_thread?page=2": 110,
 		"/item/1/long_thread?show=new": 110, "/item/1/long_thread?show=new&since=5": 106,
-		"/item/1/long_thread?show=new&since=108": 3,
+		"/item/1/long_thread?show=new&since=108": 3, "/item/1/long_thread?show=new&since=111": 0,
 	} {
 		r := httptest.NewRequest("GET", "https://example.test"+path, nil)
 		w := httptest.NewRecorder()
@@ -535,6 +535,23 @@ func TestLongThreadNewest(t *testing.T) {
 		}
 		if strings.Count(html, `data-open-all hidden>Open all threads</button>`) != 1 {
 			t.Fatal(path, "expected one initially hidden control for reopening threads")
+		}
+		// Switching sort order must land on the tabs, even without JavaScript.
+		since := r.URL.Query().Get("since")
+		if since == "" {
+			since = "0"
+		}
+		if !strings.Contains(html, `id="comments" class="bar thread-tabs"`) ||
+			!strings.Contains(html, `href="/item/1/long_thread#comments"`) ||
+			!strings.Contains(html, `href="/item/1/long_thread?show=new#comments"`) ||
+			!strings.Contains(html, `href="/item/1/long_thread?show=new&amp;since=`+since+`#comments"`) {
+			t.Fatal(path, "missing comments anchor or view link")
+		}
+		if count == 0 {
+			if !strings.Contains(html, `href="/item/1/long_thread?show=new#comments">See the latest</a>`) {
+				t.Fatal(path, "empty view links back to the top of the story")
+			}
+			continue
 		}
 		// Only the full thread can handle a timestamp in place. All views
 		// must still provide a complete link for opening in another tab.
@@ -630,9 +647,9 @@ func TestInboxReplyHighlight(t *testing.T) {
 	const test = `
 const assert = require("node:assert/strict");
 const app = require("node:fs").readFileSync("web/app.js", "utf8");
-function visit(search, hash='') {
+function visit(search, hash='', boundary=80) {
   const highlights = [];
-  const link = {};
+  const link = new URL("https://example.test/item/33?show=new&since=0#comments");
   const elements = {
     "[data-thread]": {dataset:{thread:"33", latest:"83", since:"0"}},
     "[data-since-link]": link,
@@ -652,13 +669,15 @@ function visit(search, hash='') {
       addEventListener(){}
     }
   });
-  assert.equal(link.href, "/item/33?show=new&since=80");
+  assert.equal(link.href, "https://example.test/item/33?show=new&since="+boundary+"#comments");
   return highlights;
 }
 assert.deepEqual(visit("?focus=83"), []);
 assert.deepEqual(visit("", "#c83"), []);
 assert.deepEqual(visit("?focus=75", "#c83"), []);
 assert.deepEqual(visit(""), ["82"]);
+assert.deepEqual(visit("?show=new", "#comments", 1), []);
+assert.deepEqual(visit("", "#comments", 1), ["75", "82"]);
 `
 	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)

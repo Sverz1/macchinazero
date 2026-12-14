@@ -216,7 +216,8 @@ function markReplies(bar) {
   // visit, even when this tab was used to read the thread long ago.
   const focus = commentID(params);
   const ownFocus = focus && document.getElementById('c'+focus)?.hasAttribute('data-own');
-  const changingView = params.has('show') || (focus && !ownFocus);
+  // The Thread tab drops the filter but stays in the same visit.
+  const changingView = params.has('show') || location.hash === '#comments' || (focus && !ownFocus);
   const start = +since || (changingView && +sessionStorage.getItem(key)) || previous;
   sessionStorage.setItem(key, start);
   delete history[thread];
@@ -225,7 +226,7 @@ function markReplies(bar) {
   localStorage.setItem('threads',JSON.stringify(Object.fromEntries(recent)));
   if (!start) return;
   const link = $('[data-since-link]');
-  link.href = location.pathname + '?show=new&since=' + start;
+  link.search = '?show=new&since=' + start;
   link.hidden = false;
   // On return from posting, highlight only the targeted comment.
   if (ownFocus || params.has('show')) return;
