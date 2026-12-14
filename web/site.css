@@ -4,6 +4,8 @@
   --night:#1f1b48; --sun:#ffdc76; --border:#c6c5d6; --voted:#b24c2b;
   --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   color-scheme:light;background:var(--outer);
+  /* Keep the centered page still when the feed grows past the viewport. */
+  scrollbar-gutter:stable;
 }
 :root[data-theme=dark] {
   --outer:#14142a; --paper:#211f38; --ink:#f4f2e9; --muted:#b9b7cf;
