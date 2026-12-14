@@ -44,7 +44,8 @@ func TestBulletLists(t *testing.T) {
 		{"* foo\n * bar\n", "<ul><li>foo<ul><li>bar</li></ul></li></ul>"},
 		{"First\r\n- _two_\n+ ***three***\nLast", "First<ul><li><em>two</em></li><li><em><strong>three</strong></em></li></ul>Last"},
 		{"- a\n  + b\n   * c\n- d\n + e", "<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d<ul><li>e</li></ul></li></ul>"},
-		{"+ a\n\n* b", "<ul><li>a</li></ul><ul><li>b</li></ul>"},
+		{"+ a\n\n* b", "<ul><li>a</li></ul>\n<ul><li>b</li></ul>"},
+		{"Before\n\n- one\n\nAfter", "Before\n\n<ul><li>one</li></ul>\nAfter"},
 		{"*\n-   \n+\n-1\n++i\n2 * 3", "*\n-   \n+\n-1\n++i\n2 * 3"},
 		{"\\* one\n\\- two\n\\+ three", "* one\n- two\n+ three"},
 		{"- <script>\n + `_literal_`", "<ul><li>&lt;script&gt;<ul><li><code>_literal_</code></li></ul></li></ul>"},
@@ -168,6 +169,9 @@ func FuzzCommentMarkup(f *testing.F) {
 }
 
 func TestStoryMarkup(t *testing.T) {
+	if got := storyBody("Before\r\n\r\n1. one\r\n2. two\r\n\r\nAfter"); got != "Before\n\n<ol><li>one</li><li>two</li></ol>\nAfter" {
+		t.Errorf("spacing around a numbered list: %q", got)
+	}
 	src := "## <News> **today**\n### Topics\n1. **one**\n - sub\n2. two\n---\n" +
 		fence + "\n## stays literal\n1. code\n---\n" + fence
 	want := "<h2>&lt;News&gt; <strong>today</strong></h2><h3>Topics</h3>" +

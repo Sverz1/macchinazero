@@ -82,6 +82,8 @@ function validLink(raw) {
 
 function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
   const out = document.createDocumentFragment();
+  // A cached section only resumes in plain text after an empty line.
+  let blank = plain;
 
   function inline(parent, line) {
     const tokens = Array.from(line.matchAll(inlineToken));
@@ -160,6 +162,7 @@ function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
   while (i < lines.length) {
     const pattern = marker(lines[i]);
     if (pattern) {
+      if (plain && blank) out.append('\n');
       list(out,-1,pattern);
       plain = false;
       continue;
@@ -186,6 +189,7 @@ function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
       if (plain) out.append('\n');
       inline(out,line);
       plain = true;
+      blank = line === '';
       continue;
     }
     plain = false;

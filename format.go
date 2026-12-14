@@ -92,10 +92,15 @@ func writeBody(out *bytes.Buffer, text string) {
 
 func (f *formatter) render(text string, story bool) {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
-	plain := false
+	plain, blank := false, false
 	for len(lines) > 0 {
 		line := lines[0]
 		if tag, _ := listMarker(line, story); tag != "" {
+			// With pre-wrap the final newline ends the preceding line.
+			// Finish an explicit empty line before the block starts, too.
+			if plain && blank {
+				f.out.WriteByte('\n')
+			}
 			lines = f.list(lines, -1, tag, story)
 			plain = false
 			continue
@@ -140,7 +145,7 @@ func (f *formatter) render(text string, story bool) {
 				f.out.WriteByte('\n')
 			}
 			f.inline(line)
-			plain = true
+			plain, blank = true, line == ""
 			continue
 		}
 		plain = false

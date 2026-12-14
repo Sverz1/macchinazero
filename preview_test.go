@@ -57,6 +57,7 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		"## A <b> & **B**\n### Another title\n---\n1. one\n - sub\n2. two\n* three",
 		para + "first", para + "second", para + para + "second", para + "second",
 		links + links, para + links + links, strings.Repeat("https://a.org ", 127) + "\n\n" + links,
+		para + "1. one\n2. two\n\nAfter", para + "- one\n\n- two\n\nAfter",
 		para + fenced, para + fenced + "\n" + fence + "\n\n### Back",
 		para + "## Section\n1. https://a.org/\n2. <script>\n---\n" + links, "",
 	}
