@@ -256,7 +256,11 @@ func rssEntry(origin string, it *item, published int64) rssItem {
 	// The HTML renderer escapes user text. The XML encoder then escapes
 	// that HTML as character data for readers that render descriptions.
 	if it.Text != "" {
-		entry.Description = strings.ReplaceAll(string(body(it.Text)), "\n", "<br>") + "<br><br>"
+		render := body
+		if it.Story() {
+			render = storyBody
+		}
+		entry.Description = strings.ReplaceAll(string(render(it.Text)), "\n", "<br>") + "<br><br>"
 	}
 	entry.Description += `<a href="` + html.EscapeString(entry.Comments) + `">Discussion on Macchina Zero</a>`
 	return entry

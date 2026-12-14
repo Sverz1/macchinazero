@@ -166,3 +166,23 @@ func FuzzCommentMarkup(f *testing.F) {
 		}
 	})
 }
+
+func TestStoryMarkup(t *testing.T) {
+	src := "## <News> **today**\n### Topics\n1. **one**\n - sub\n2. two\n---\n" +
+		fence + "\n## stays literal\n1. code\n---\n" + fence
+	want := "<h2>&lt;News&gt; <strong>today</strong></h2><h3>Topics</h3>" +
+		"<ol><li><strong>one</strong><ul><li>sub</li></ul></li><li>two</li></ol><hr>" +
+		"<pre><code>## stays literal\n1. code\n---</code></pre>"
+	if got := string(storyBody(src)); got != want {
+		t.Errorf("rendered %q, want %q", got, want)
+	}
+	if got := string(body("## heading\n1. point\n---")); got != "## heading\n1. point\n---" {
+		t.Fatal("article formatting leaked into comments")
+	}
+	src = strings.Repeat("https://example.org/ ", 140) + "\n" + fence + "go\n" + strings.Repeat("func ", 2100)
+	got := string(storyBody(src))
+	if strings.Count(got, "<a ") != 128 || strings.Count(got, "<span ") != 2048 ||
+		strings.Count(got, "func") != 2100 || !strings.Contains(got, " https://example.org/ ") {
+		t.Fatal("article budget should leave excess tokens as text")
+	}
+}

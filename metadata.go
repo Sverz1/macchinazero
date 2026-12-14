@@ -29,14 +29,15 @@ func excerpt(text string) string {
 var formattingTags = regexp.MustCompile(`<[^>]*>`)
 var blockSpacing = strings.NewReplacer(
 	"<q>", "\n", "</q>", "\n", "<pre>", "\n", "</pre>", "\n",
-	"<ul>", "\n", "</li>", "\n",
+	"<ul>", "\n", "<ol>", "\n", "</li>", "\n", "<hr>", "\n",
+	"<h2>", "\n", "</h2>", "\n", "<h3>", "\n", "</h3>", "\n",
 )
 
 func storyPlain(raw string) string {
-	if !strings.ContainsAny(raw, "[]*_-+\\`>") {
+	if !strings.ContainsAny(raw, "[]*_-+#.\\`>") {
 		return raw
 	}
-	rendered := blockSpacing.Replace(string(body(raw)))
+	rendered := blockSpacing.Replace(string(storyBody(raw)))
 	return strings.TrimSpace(html.UnescapeString(formattingTags.ReplaceAllString(rendered, "")))
 }
 

@@ -272,6 +272,7 @@
     <h2 id="formatting">Formatting stories and comments</h2>
     <p>Use <em>*italics*</em> or <em>_italics_</em>, <strong>**bold**</strong> or <strong><em>***both***</em></strong>. Write <code>[label](https://example.com)</code> for a link. Start a line with <code>&gt;</code> to quote.</p>
     <p>For a bulleted list, start each line with <code>*</code>, <code>-</code> or <code>+</code> and a space. Indent a bullet by one to three spaces to nest it one level. A blank line ends the list.</p>
+    <p>In stories, write <code>## Heading</code> or <code>### Subheading</code> on a new line. For numbered lists, start items with <code>1.</code>, <code>2.</code> and a space. Use <code>---</code> on a line by itself for a divider. The first 128 link candidates in a story and 16 in a comment can become links.</p>
     <p>Use backticks for <code>`inline code`</code>. Indent by four spaces for code or put <code>```</code> on a line before and after a block. Add a language such as <code>```go</code> for highlighting. A backslash escapes a formatting character, so <code>\* item</code> displays as <code>* item</code>.</p>
     <h2>Reading</h2>
     <p>Each community, including Home, has its own Top, New and Comments tabs. Comments shows only replies to stories in that community. Top balances settled votes against age. The first eight points gradually increase the advantage a story gets from being new. New lists stories in publication order.</p>
@@ -375,7 +376,7 @@
   {{if .Story.Story}}
     <h2>{{.Story.Title}}</h2>
     {{if .Story.URL}}<p>{{.Story.URL}}</p>{{end}}
-    {{if .Story.Text}}<div class="body">{{body .Story.Text}}</div>{{end}}
+    {{if .Story.Text}}<div class="body">{{storyBody .Story.Text}}</div>{{end}}
     <p>{{.Story.Count}} comments</p>
     {{if .Target}}
       <h2>Move comments to <a href="{{.Target.Permalink}}">{{.Target.Title}}</a></h2>

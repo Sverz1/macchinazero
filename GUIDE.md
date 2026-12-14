@@ -793,8 +793,12 @@ stories. Thread feeds stay at `/item/ID/rss` and RSS identifiers stay fixed.
 ### Text formatting
 
 Go renders published content and escapes HTML. The live preview follows
-the same rules using DOM text nodes. The first 16 link candidates per body share a validation
-budget. Further links stay visible as plain text.
+the same rules using DOM text nodes. The server checks the first 128 link
+candidates in a story and the first 16 in a comment. Further links stay
+visible as plain text.
+
+* In stories, use `## Heading`, `### Subheading`, numbered lists
+  (`1. First`, `2. Second`) and `---` on a line by itself for a divider.
 
 * Use `[label](https://example.com)` for a named link. Labels are plain
   text. Bare HTTP and HTTPS URLs also become links. In
@@ -816,7 +820,7 @@ budget. Further links stay visible as plain text.
   `typescript` or `ts`, `python` or `py`, `java`, `rust` or `rs`, `sh` or
   `bash`, `sql` and `json`. Names are case-insensitive. Unknown languages
   stay plain. The editor and server share the same rules and stop coloring
-  after 128 spans per body.
+  after 2,048 spans in a story or 128 in a comment.
 
 ### Proof of work
 

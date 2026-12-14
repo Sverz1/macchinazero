@@ -3,7 +3,7 @@
 <section class="lead">
   {{if eq .Story.Status "discussion"}}<h1 class="removed-story">Discussion of a deleted story</h1>
   {{else}}{{template "story" (row . .Story)}}{{end}}
-  {{if .Story.Text}}<div class="body">{{body .Story.Text}}</div>{{end}}
+  {{if .Story.Text}}<div class="body">{{storyBody .Story.Text}}</div>{{end}}
 </section>
 <div class="bar thread-tabs" data-thread="{{.Story.ID}}" data-latest="{{.Latest}}" data-since="{{.Since}}">
   <h1>{{.Story.Count}} {{if eq .Story.Count 1}}comment{{else}}comments{{end}}</h1>

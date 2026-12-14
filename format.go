@@ -31,26 +31,44 @@ const fence = "```"
 // and some text, so a lone star, "-1" and "++i" stay literal.
 var bullet = regexp.MustCompile(`^( {0,3})[-*+][ \t]+([^ \t].*)$`)
 
-// A more deeply indented bullet belongs to the preceding item. Only the
-// outer list (parent == -1) can start a sublist, so recursion stops there.
-func (f *formatter) list(lines []string, parent int) []string {
-	f.out.WriteString("<ul>")
+// Keep the article-only syntax out of comments. In particular, a year
+// followed by a period in an old comment must not become a list.
+var numbered = regexp.MustCompile(`^( {0,3})[0-9]{1,9}\.[ \t]+([^ \t].*)$`)
+
+func listMarker(line string, story bool) (string, []string) {
+	if len(line) > 0 && strings.IndexByte(" -*+", line[0]) >= 0 {
+		if match := bullet.FindStringSubmatch(line); match != nil {
+			return "ul", match
+		}
+	}
+	if story {
+		if match := numbered.FindStringSubmatch(line); match != nil {
+			return "ol", match
+		}
+	}
+	return "", nil
+}
+
+// An indented marker belongs to the preceding item. Only the outer list
+// (parent == -1) can start a sublist, so recursion stops there.
+func (f *formatter) list(lines []string, parent int, tag string, story bool) []string {
+	f.out.WriteString("<" + tag + ">")
 	for len(lines) > 0 {
-		match := bullet.FindStringSubmatch(lines[0])
-		if match == nil || len(match[1]) <= parent {
+		kind, match := listMarker(lines[0], story)
+		if kind != tag || len(match[1]) <= parent {
 			break
 		}
 		lines = lines[1:]
 		f.out.WriteString("<li>")
 		f.inline(match[2])
 		if parent == -1 && len(lines) > 0 {
-			if next := bullet.FindStringSubmatch(lines[0]); next != nil && len(next[1]) > len(match[1]) {
-				lines = f.list(lines, len(match[1]))
+			if child, next := listMarker(lines[0], story); next != nil && len(next[1]) > len(match[1]) {
+				lines = f.list(lines, len(match[1]), child, story)
 			}
 		}
 		f.out.WriteString("</li>")
 	}
-	f.out.WriteString("</ul>")
+	f.out.WriteString("</" + tag + ">")
 	return lines
 }
 
@@ -60,15 +78,25 @@ func body(text string) template.HTML {
 	return template.HTML(out.String())
 }
 
+func storyBody(text string) template.HTML {
+	var out bytes.Buffer
+	f := formatter{out: &out, links: 128, highlights: 2048}
+	f.render(text, true)
+	return template.HTML(out.String())
+}
+
 func writeBody(out *bytes.Buffer, text string) {
-	// Bound validation work and extra markup across the entire body.
 	f := formatter{out: out, links: 16, highlights: 128}
+	f.render(text, false)
+}
+
+func (f *formatter) render(text string, story bool) {
 	lines := strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n")
 	plain := false
 	for len(lines) > 0 {
 		line := lines[0]
-		if len(line) > 0 && strings.IndexByte(" -*+", line[0]) >= 0 && bullet.MatchString(line) {
-			lines = f.list(lines, -1)
+		if tag, _ := listMarker(line, story); tag != "" {
+			lines = f.list(lines, -1, tag, story)
 			plain = false
 			continue
 		}
@@ -93,6 +121,16 @@ func writeBody(out *bytes.Buffer, text string) {
 				lines = lines[1:]
 			}
 			f.code(strings.Join(code, "\n"), "")
+		case story && (strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")):
+			tag, skip := "h2", 3
+			if line[2] == '#' {
+				tag, skip = "h3", 4
+			}
+			f.out.WriteString("<" + tag + ">")
+			f.inline(strings.TrimSpace(line[skip:]))
+			f.out.WriteString("</" + tag + ">")
+		case story && line == "---":
+			f.out.WriteString("<hr>")
 		case strings.HasPrefix(line, ">"):
 			f.out.WriteString("<q>")
 			f.inline(strings.TrimSpace(line[1:]))

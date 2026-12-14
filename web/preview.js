@@ -1,8 +1,9 @@
 // The editor mirrors format.go locally so the next paint always shows the
-// current draft. Only the server formats published comments. All user text
+// current draft. The server formats published text. All user text
 // goes through DOM text nodes, including link labels and highlighted code.
 const inlineToken = /\\[\\*_+>`-]|`[^`]+`|\[[^\[\]]+\]\(https?:\/\/(?:[^ \t\r\n\f\p{Z}<>"'`()]|\([^ \t\r\n\f\p{Z}<>"'`()]*\))+\)|https?:\/\/[^ \t\r\n\f\p{Z}<>"'`]+|\*+|_+/gu;
 const bullet = /^( {0,3})[-*+][ \t]+([^ \t].*)$/s;
+const numbered = /^( {0,3})[0-9]{1,9}\.[ \t]+([^ \t].*)$/s;
 // Only the server's fixed language definitions supply patterns. A fence
 // in the draft can only select one of these entries by name.
 const languages = new Map();
@@ -79,9 +80,8 @@ function validLink(raw) {
   }
 }
 
-function previewBody(text) {
+function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
   const out = document.createDocumentFragment();
-  let links = 16, highlights = 128;
 
   function inline(parent, line) {
     const tokens = Array.from(line.matchAll(inlineToken));
@@ -102,7 +102,9 @@ function previewBody(text) {
         const cut = raw[0] === '[' ? raw.indexOf('](') : -1;
         const href = cut < 0 ? bareURL(raw) : raw.slice(cut+2,-1);
         const label = cut < 0 ? href : raw.slice(1,cut);
-        if (links-- > 0 && label.trim() && validLink(href)) {
+        const allowed = budget.links > 0;
+        if (allowed) budget.links--;
+        if (allowed && label.trim() && validLink(href)) {
           const a = child(parent,'a');
           a.rel = 'ugc nofollow noreferrer';
           a.setAttribute('href',href);
@@ -118,9 +120,9 @@ function previewBody(text) {
     const lang = languages.get(name);
     const node = child(child(out,'pre'),'code');
     let last = 0;
-    if (lang && highlights) {
+    if (lang && budget.highlights) {
       for (const token of src.matchAll(lang.tokens)) {
-        if (!highlights) break;
+        if (!budget.highlights) break;
         const style = codeStyle(token[0], lang);
         if (!style) continue;
         node.append(src.slice(last,token.index));
@@ -128,7 +130,7 @@ function previewBody(text) {
         span.className = 'c-' + style;
         span.textContent = token[0];
         last = token.index + token[0].length;
-        highlights--;
+        budget.highlights--;
       }
     }
     node.append(src.slice(last));
@@ -136,24 +138,29 @@ function previewBody(text) {
 
   const lines = text.replace(/\r\n/g,'\n').split('\n');
   const fence = '```';
-  let i = 0, plain = false;
-  function list(parent, parentIndent) {
-    const ul = child(parent,'ul');
+  let i = 0;
+  function marker(line) {
+    if (bullet.test(line)) return bullet;
+    if (budget.story && numbered.test(line)) return numbered;
+  }
+  function list(parent, parentIndent, pattern) {
+    const group = child(parent,pattern === bullet ? 'ul' : 'ol');
     while (i < lines.length) {
-      const match = bullet.exec(lines[i]);
+      const match = pattern.exec(lines[i]);
       if (!match || match[1].length <= parentIndent) break;
       i++;
-      const li = child(ul,'li');
+      const li = child(group,'li');
       inline(li,match[2]);
       if (parentIndent === -1 && i < lines.length) {
-        const next = bullet.exec(lines[i]);
-        if (next && next[1].length > match[1].length) list(li,match[1].length);
+        const next = marker(lines[i]);
+        if (next && next.exec(lines[i])[1].length > match[1].length) list(li,match[1].length,next);
       }
     }
   }
   while (i < lines.length) {
-    if (bullet.test(lines[i])) {
-      list(out,-1);
+    const pattern = marker(lines[i]);
+    if (pattern) {
+      list(out,-1,pattern);
       plain = false;
       continue;
     }
@@ -170,7 +177,11 @@ function previewBody(text) {
       const block = [line.slice(4)];
       while (i < lines.length && lines[i].startsWith('    ')) block.push(lines[i++].slice(4));
       code(block.join('\n'));
-    } else if (line.startsWith('>')) inline(child(out,'q'),line.slice(1).trim());
+    } else if (budget.story && (line.startsWith('## ') || line.startsWith('### '))) {
+      const sub = line[2] === '#';
+      inline(child(out,sub ? 'h3' : 'h2'),line.slice(sub ? 4 : 3).trim());
+    } else if (budget.story && line === '---') child(out,'hr');
+    else if (line.startsWith('>')) inline(child(out,'q'),line.slice(1).trim());
     else {
       if (plain) out.append('\n');
       inline(out,line);
@@ -235,4 +246,62 @@ if (editor) {
   editor.addEventListener('submit',() => window.removeEventListener('beforeunload',warn));
   window.addEventListener('pageshow',update);
   update();
+}
+
+// A blank line outside a fence is a safe restart point for the parser.
+// Group short paragraphs to keep the number of DOM operations bounded.
+// The blank line belongs to the previous group, so the next one starts in
+// plain-text state. A missing closing fence consumes the rest of the draft.
+function* sections(text) {
+  const lines = text.split('\n');
+  let start = 0, size = 0, code = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    size += line.length + 1;
+    if (code) {
+      if (line.trim() === '```') code = false;
+    } else if (line.startsWith('```')) {
+      code = line.length < 6 || !line.endsWith('```');
+    } else if (!line && size >= 512) {
+      yield lines.slice(start,i+1).join('\n');
+      start = i+1;
+      size = 0;
+    }
+  }
+  if (start < lines.length) yield lines.slice(start).join('\n');
+}
+
+// Reuse unchanged sections, even after an insertion. The link and syntax
+// budgets flow across section boundaries just as they do on the server.
+function storyPreview(container) {
+  let previous = [];
+  return text => {
+    const budget = {story:true, links:128, highlights:2048};
+    const parts = Array.from(sections(text));
+    const next = [];
+    let suffix = 0;
+    while (suffix < Math.min(previous.length,parts.length) &&
+           previous.at(-1 - suffix).source === parts.at(-1 - suffix)) suffix++;
+    for (const [i, source] of parts.entries()) {
+      const remaining = parts.length - i;
+      let part = remaining <= suffix ? previous.at(-remaining) :
+        i < previous.length - suffix ? previous[i] : null;
+      if (!part || part.source !== source || part.first !== (i === 0) ||
+          part.links !== budget.links || part.highlights !== budget.highlights) {
+        const node = document.createElement('div');
+        part = {node, source, first:i === 0, links:budget.links, highlights:budget.highlights};
+        node.append(previewBody(source,budget,i > 0));
+        part.after = {...budget};
+      } else Object.assign(budget,part.after);
+      next.push(part);
+    }
+    const keep = new Set(next);
+    for (const part of previous) if (!keep.has(part)) part.node.remove();
+    let cursor = container.firstChild;
+    for (const part of next) {
+      if (part.node !== cursor) container.insertBefore(part.node,cursor);
+      else cursor = cursor.nextSibling;
+    }
+    previous = next;
+  };
 }

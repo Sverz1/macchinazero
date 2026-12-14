@@ -48,6 +48,18 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		drafts = append(drafts, text)
 	}
 	drafts = append(drafts, strings.Repeat("https://a.org ", 17), fence+"c\n"+strings.Repeat("int ", 150))
+	// Edit across the boundaries of cached paragraphs, repeated sections,
+	// and a fence containing blank lines. Exceed both budgets mid-article.
+	para := strings.Repeat("prose ", 90) + "\n\n"
+	links := strings.Repeat("[x](https://a.org) ", 124) + "\n\n"
+	fenced := fence + "go\n" + para + "## literal\n---\n" + strings.Repeat("func ", 2050)
+	articles := []string{
+		"## A <b> & **B**\n### Another title\n---\n1. one\n - sub\n2. two\n* three",
+		para + "first", para + "second", para + para + "second", para + "second",
+		links + links, para + links + links, strings.Repeat("https://a.org ", 127) + "\n\n" + links,
+		para + fenced, para + fenced + "\n" + fence + "\n\n### Back",
+		para + "## Section\n1. https://a.org/\n2. <script>\n---\n" + links, "",
+	}
 	const test = `
 const fs = require('node:fs');
 function escape(s) {
@@ -60,11 +72,19 @@ class Node {
     if (typeof x !== 'string') x.parentNode = this;
     this.children.push(x);
   }
+  get firstChild() { return this.children[0] || null; }
+  get nextSibling() { const a = this.parentNode.children; return a[a.indexOf(this)+1] || null; }
+  remove() { const a = this.parentNode.children; a.splice(a.indexOf(this),1); }
+  insertBefore(el, before) {
+    el.parentNode = this;
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length,0,el);
+  }
   set textContent(s) { this.children = [s]; }
   setAttribute(k,v) { if (k !== 'href') throw Error(k); this.href = v; }
   html() {
     const body = this.children.map(x => typeof x === 'string' ? escape(x) : x.html()).join('');
-    if (!this.tag) return body;
+    if (!this.tag || this.tag === 'div') return body;
+    if (this.tag === 'hr') return '<hr>';
     let attrs = '';
     if (this.href) attrs = ' rel="' + this.rel + '" href="' + escape(this.href) + '"';
     if (this.className) attrs = ' class="' + this.className + '"';
@@ -80,7 +100,7 @@ const editor = {
   querySelector: name => name === 'button' ? save : status
 };
 const preview = {childNodes: ['original'], replaceChildren(...nodes) { this.childNodes = nodes; }};
-const {drafts, languages} = JSON.parse(fs.readFileSync(0,'utf8'));
+const {drafts, articles, languages} = JSON.parse(fs.readFileSync(0,'utf8'));
 const elements = {'edit-comment': editor, 'comment-preview': preview, 'preview-title': heading,
   'code-languages': {textContent: JSON.stringify(languages)}};
 const document = {getElementById: id => elements[id], createElement: tag => new Node(tag), createDocumentFragment: () => new Node()};
@@ -103,10 +123,19 @@ field.value = field.defaultValue;
 input();
 checkSaved(true);
 assert.deepEqual(preview.childNodes, ['original']);
-process.stdout.write(JSON.stringify(drafts.map(s => ctx.previewBody(s).html())));
+const results = drafts.map(s => ctx.previewBody(s).html());
+const article = new Node();
+const render = ctx.storyPreview(article);
+for (const [i, source] of articles.entries()) {
+  const first = article.firstChild;
+  render(source);
+  if (i===2) assert.equal(article.firstChild,first);
+  results.push(article.html());
+}
+process.stdout.write(JSON.stringify(results));
 `
 	cmd := exec.Command(node, "-e", test)
-	input, err := json.Marshal(map[string]any{"drafts": drafts, "languages": codeLanguages})
+	input, err := json.Marshal(map[string]any{"drafts": drafts, "articles": articles, "languages": codeLanguages})
 	must(t, err)
 	cmd.Stdin = bytes.NewReader(input)
 	out, err := cmd.CombinedOutput()
@@ -115,8 +144,13 @@ process.stdout.write(JSON.stringify(drafts.map(s => ctx.previewBody(s).html())))
 	}
 	var results []string
 	must(t, json.Unmarshal(out, &results))
-	if len(results) != len(drafts) {
+	if len(results) != len(drafts)+len(articles) {
 		t.Fatal("incomplete preview output")
+	}
+	for i, source := range articles {
+		if results[len(drafts)+i] != string(storyBody(source)) {
+			t.Fatalf("story preview differs from published article at edit %d", i)
+		}
 	}
 	for i, text := range drafts {
 		if want := string(body(text)); results[i] != want {

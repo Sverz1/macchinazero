@@ -24,6 +24,7 @@ var helpers = template.FuncMap{
 	"icon":              icon,
 	"scope":             communityLabel,
 	"body":              body,
+	"storyBody":         storyBody,
 	"codeLanguages":     func() []*codeLanguage { return codeLanguages },
 	"domain":            domain,
 	"preview":           commentExcerpt,
