@@ -57,7 +57,7 @@ Open http://127.0.0.1:8080 and use the temporary operator key printed in your
 terminal. The demo uses a private Unix socket and discards its Redis data on
 exit. Set PORT to choose another port or REDIS_SERVER to select a Redis binary.
 Create a second account in a separate browser profile to try moderation.
-The operator is a site founder. Founders of individual communities have no
+The operator is a Home founder. Founders of individual communities have no
 site-wide privileges.
 
 ## Run a persistent instance
@@ -520,25 +520,29 @@ and profile entry. Private author metadata remains for inbox cleanup and
 pending votes. A deployment that reads originals without applying replacements
 would display obsolete content. Keep readers and writers on compatible builds.
 
-## Site founders
+## Founders
 
-Open **Account → Site founders** to review a username and nominate that
-member. This role grants site-wide moderation and the ability to transfer
-streetcred. It does not grant extra credit, access to the named operator’s
-privacy inbox or access to the host. Check the username and profile before voting.
+Open **[info] → Manage founders** in the community, or use its founders
+link in your account. For Home, choose **Home founders** in your account
+or the footer. The header, forms, alerts and log identify the community.
 
-One appointment or removal vote can be open at a time. The candidate receives a private
-header link to accept or decline. They can withdraw consent before the
-decision. The proposer can withdraw the proposal. Each action requires
-the member’s current access key. A sole founder’s nomination counts as
-approval and takes effect immediately on acceptance. In all other cases
-the proposer votes separately.
+A community's creator and backers become its initial founders. Founders
+can moderate and vote on roles in their own community. Home founders
+can also moderate everywhere and transfer streetcred. Home gives no
+extra vote in another community. Election grants no streetcred, access
+to the named operator’s privacy inbox or access to the host.
 
-Only current site founders vote. A vote is final. Two thirds of the whole
-group must vote in favor, rounded up. For example, one founder needs one
-vote, two need both, three need two, and nineteen need thirteen. The limit
-is 20 founders, including the original operator. Home moderators and
-community founders have no vote by virtue of those roles.
+Each community can have one open founder ballot at a time. The candidate
+receives a private header link to accept or decline. They can withdraw
+consent before the decision. The proposer can withdraw the proposal. Each
+action requires the member’s current access key. A sole founder’s
+nomination counts as approval and takes effect immediately on acceptance.
+In all other cases the proposer votes separately.
+
+Only current founders of that community vote. A vote is final. Two thirds
+of the whole group must vote in favor, rounded up. For example, one
+founder needs one vote, two need both, three need two, and nineteen need
+thirteen. The limit is 20 founders per community.
 
 With at least three founders, choose **Propose removal** beside another
 founder's name. The subject can see the proposal but cannot vote or veto
@@ -548,8 +552,9 @@ other three must approve.
 
 Choose **Step down** to resign immediately. Confirm with your username
 and access key. The last founder must appoint a successor first.
-All role changes appear in the Home log and end previous sessions.
-Leaving removes site-wide powers and the backup alert subscription.
+Role changes appear in the affected community’s moderation log.
+Home founder changes end previous sessions. Leaving Home’s founding
+team removes site-wide powers and the backup alert subscription.
 The account, balance and independent community roles stay intact.
 If the named privacy operator leaves, configure another founder as the
 operator to restore access to the privacy inbox.
@@ -570,33 +575,25 @@ writes. The live ballot is deleted at closure.
 
 ## Moderation
 
-Open **Account → Moderators** to manage Home or choose a community.
-Home has no founding group, so site founders appoint its moderators
-directly. A site founder can revoke a local role in any community.
-Both actions have a separate confirmation showing the member and scope.
-Home lists active site founders alongside appointed moderators. To list a
-pre-existing founder, pass their Redis account key to `-index-members` once,
-for example `echo mz:u:alice | ./macchinazero -index-members`. This updates
-the index without granting any permissions.
+Appointed admins have the regular moderator powers of a single community,
+including Home. They can review reports, edit the local description and
+moderate content. An admin appointment gives no say over roles.
 
-In a community, open **[info]** above the tabs.
-Moderators can set a plain-text description of up to 80 characters here.
-Clearing it leaves **[info]** in place. The public log records
-who changed the description and when, without storing the text.
-
-Choose **Moderators** in that panel to see the team. The original
-creator, founding backers and current moderators can nominate a member.
-The creator and backers have one vote each. Two distinct founding votes
-appoint the nominee immediately. A founder’s nomination counts as a vote.
-Self-nominations and self-votes are excluded. Pending votes can be withdrawn
-and nominations expire after seven days. Each community can have up to 16
-pending nominations and 64 appointed moderators. If fewer than two founders
-are available, appointments pause. Site founders can still moderate.
+In a community, open **[info] → Admins**. Home founders can choose **Admins**
+from their account. Only current founders of that scope can propose adding or
+removing an admin. Review the member and community before confirming.
+The proposal counts as one approval. A strict majority of all founders
+must agree within seven days. One founder can decide alone, two need
+both approvals and ten need six. Approvals may be withdrawn until a
+majority agrees. The public log shows the result without naming voters.
+A change to the electorate closes pending proposals. Each community can
+have up to 16 simultaneous admin proposals (three per founder) and 64
+appointed admins.
 
 Bylines show MOD only where the author can moderate. Profiles list the
 communities a member moderates. **To check** and individual report details
 are restricted to the same scope. Even moderators of two communities
-cannot move discussions between them. Site founders retain oversight of
+cannot move discussions between them. Home founders retain oversight of
 all queues, cross-community merges, profiles and avatars. Only the named
 operators can use the separate privacy and backup features.
 
@@ -606,11 +603,18 @@ the actor, time, action and affected item or moderator. Cross-community
 merges appear in both logs. Reports, nominations and removed text stay
 private. Names are resolved by member ID and disappear on account deletion.
 
-The user hash stores one local grant per community. The empty suffix in
-`mod:` means Home. The original `mod` field works only with `founder=1`.
+The user hash stores local moderation rights in `mod:<community>`,
+with an empty suffix for Home. Local founders have value `founder`.
+Home founders retain the original `mod=1` and `founder=1` flags.
 Use the forms so roster indexes, permissions and guest caches stay in sync.
-The first startup indexes existing reports in batches of 128. Stop older
-writers before upgrading. No member receives new privileges during upgrade.
+
+Before upgrading, take a snapshot and stop older writers. Startup seeds
+active teams from the original founding records in batches of eight
+communities. Original credits stay public after resignation or removal.
+Existing admins retain their role. Old two-approval nominations close
+and can be proposed again under the new rule. Once upgraded, use a
+compatible build for rollback. Older builds use historical credits as
+voting rights and cannot read the new admin ballots.
 
 All submissions publish immediately, including anonymous stories and comments.
 A comment costs 1 streetcred. A named story costs 4 for up to 5,000
@@ -682,7 +686,7 @@ stories and comments together.
 
 Reports from three different members put a story or comment in **To check**
 at /review. A header bar links moderators to their communities’ pending
-items. Site founders see the combined queue. Set `-reports N` to choose
+items. Home founders see the combined queue. Set `-reports N` to choose
 a different threshold. Authors cannot report their own signed posts.
 Keeping an item clears its count. The same reporters can report a new
 version after an edit. Editing never clears a pending report or lets one
@@ -823,11 +827,12 @@ Redis updates both indexes when a story enters or leaves New. The newest
 remaining story sets the activity date, and the size of New gives the count.
 The first startup rebuilds these indexes in batches of 32 communities.
 
-Proposals with more votes appear first, with newer proposals first on ties.
-Opening a community takes ten votes by default. The creator casts the first
-vote and needs nine other members (`-backers 9`). Upgrading with the new
-default raises outstanding three-person proposals to ten without changing
-votes, holds or start times. Other targets stay as proposed.
+Proposals with more votes appear first, with newer proposals first on
+ties. Opening a community takes ten votes by default. The creator casts
+the first vote and needs nine other members (`-backers 9`). The maximum is
+19 backers plus the proposer. Upgrading with the new default raises
+outstanding three-person proposals to ten without changing votes, holds or
+start times. Other targets stay as proposed.
 
 Each member can have three open proposals and start five per UTC day,
 including cancellations. The creator and each backer reserve 8 streetcred.
