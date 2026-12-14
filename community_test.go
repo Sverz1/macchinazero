@@ -465,7 +465,7 @@ func TestDirectoryBounds(t *testing.T) {
 		_, err := s.do("SET", s.prefix+key, "done")
 		must(t, err)
 	}
-	args := []any{s.prefix + "subs", now, "stale", now, "empty"}
+	args := []any{s.prefix + "subs", now, "stale", now, "empty", now, "summer"}
 	_, err := s.do("ZADD", s.prefix+"directory", now, "stale", now, "empty")
 	must(t, err)
 	_, err = s.do("ZADD", s.prefix+"directory:posts", -99, "stale", 0, "empty")
@@ -514,8 +514,11 @@ func TestDirectoryBounds(t *testing.T) {
 		t.Fatal("expected the first 25 alphabetical matches and a next page")
 	}
 	if body := search("sub&page=21"); !strings.Contains(body, "/s/sub500") || !strings.Contains(body, "/s/sub509") ||
-		strings.Contains(body, "/s/sub499") || strings.Contains(body, "More →") {
+		strings.Contains(body, "/s/sub499") || strings.Contains(body, "/s/summer") || strings.Contains(body, "More →") {
 		t.Fatal("search should include matches beyond the popular directory limit")
+	}
+	if body := search("sub&page=22"); !strings.Contains(body, "No open communities found") {
+		t.Fatal("search continued past the last matching name")
 	}
 }
 
