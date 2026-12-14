@@ -59,6 +59,9 @@ func TestShareLinks(t *testing.T) {
 		if !strings.Contains(html, `class="bookmark`) || strings.Contains(html, "data-share=") || strings.Contains(html, "share-menu") {
 			t.Errorf("%s: expected bookmarks without sharing controls", path)
 		}
+		if (path == "/" || path == "/new") && !strings.Contains(html, `class="discussion" href="/item/1/news"`) {
+			t.Errorf("%s: missing discussion link in story list", path)
+		}
 	}
 
 	// A headline can point off-site. Sharing always opens the discussion.
@@ -67,6 +70,9 @@ func TestShareLinks(t *testing.T) {
 		"/item/1/news?show=new": {"/item/1/news", "/item/1/news#c2"},
 	} {
 		html := getPage(t, a, path, 200, nil).Body.String()
+		if strings.Contains(html, `class="discussion"`) || !strings.Contains(html, "<h1>1 comment</h1>") {
+			t.Errorf("%s: expected the comment count only in the thread heading", path)
+		}
 		if strings.Count(html, `id="share-menu"`) != 1 || strings.Count(html, `data-share="`) != len(links) {
 			t.Errorf("%s: expected one menu and %d share buttons", path, len(links))
 		}

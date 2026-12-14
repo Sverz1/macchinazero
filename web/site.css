@@ -114,7 +114,7 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .save-share {display:flex}
 /* Reserve space while the share menu loads so titles and replies stay put. */
 .share:disabled {visibility:hidden}
-.story .save-share {margin-left:calc(var(--action-gap) + 6px)}
+main>.story .save-share {margin-left:calc(var(--action-gap) + 6px)}
 .bookmark .icon,.share .icon {width:17px;height:17px}
 .discussion:hover,.bookmark:hover,.share:hover,.share[aria-expanded=true],.marked {color:var(--active);opacity:1;text-decoration:none}
 .score {display:grid;width:var(--vote-width);grid-template-rows:24px 16px 24px;justify-items:center;color:var(--muted);font:600 13px/1.2 var(--mono)}
@@ -314,8 +314,12 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .lead,.thread-compose {padding:0 25px 16px var(--content-inset);font-size:14px}
 .thread-tabs {padding-left:var(--content-inset)}
 .thread-compose {padding-top:16px;border-bottom:1px solid var(--line)}
-.lead .story {margin:0 -25px 0 calc(-1 * var(--content-inset));padding-top:20px;border:0}
-.lead .story h2 {font-size:20px}
+.lead .story {grid-template-columns:var(--vote-column) minmax(0,1fr) auto;margin:0 -25px 0 calc(-1 * var(--content-inset));padding-top:20px;border:0}
+.lead .story h2,.lead .save-share {font-size:20px}
+/* Center the full-size buttons on the first line, even when the title wraps. */
+.lead .save-share {align-self:start;align-items:center;height:1.35em}
+.lead .bookmark,.lead .share {width:34px}
+.lead .save-share .icon {width:19px;height:19px}
 .lead .body {margin-top:7px}
 .meta .mod-link {color:var(--active)}
 .mod-badge {display:inline-block;background:var(--active);color:var(--paper);font:700 10px/1.5 var(--mono);letter-spacing:.04em;padding:0 4px;vertical-align:middle}
@@ -488,8 +492,8 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .meta {gap:5px;font-size:12px}
   .meta .tag {font-size:11px}
   .domain {font-size:11.5px;margin-left:2px}
-  /* Reserve the count row under all three story icons. */
-  .discussion,.story .bookmark,.story .share {display:grid;grid-template-rows:16px 1em;row-gap:2px;align-content:center;justify-items:center;font-size:12px;min-height:44px}
+  /* Align the feed bookmark with the icon above the comment count. */
+  .discussion,main>.story .bookmark {display:grid;grid-template-rows:16px 1em;row-gap:2px;align-content:center;justify-items:center;font-size:12px;min-height:44px}
   .discussion .icon,.bookmark .icon,.share .icon {width:16px;height:16px}
   .bookmark,.share {min-height:44px}
   .score {grid-template-rows:32px 16px 32px}
@@ -501,7 +505,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .lead,.thread-compose {padding:0 14px 14px}
   .thread-compose {padding-top:14px}
   .lead .story {margin:0 -14px}
-  .lead .story h2 {font-size:17px}
+  .lead .story h2,.lead .save-share {font-size:17px}
   .comment {padding:12px 8px 7px var(--vote-inset)}
   .branch {--indent:20px;min-width:15rem}
   .body {font-size:15.5px}

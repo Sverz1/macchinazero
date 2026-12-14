@@ -155,7 +155,7 @@
     </div>
     {{if and $review .Item.Text}}<p class="body">{{preview .Item.Text}}</p>{{end}}
   </div>
-  <a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>
+  {{if ne .View "thread"}}<a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>{{end}}
   {{.SaveShareHTML}}
   {{if $review}}{{template "review-actions" .}}{{end}}
 </article>
