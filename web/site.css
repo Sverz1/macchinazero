@@ -132,6 +132,10 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .fresh [data-fresh-for] {display:contents}
 .fresh b {font:600 12px var(--mono);white-space:nowrap}
 .fresh a {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* The HTML can arrive in chunks before the notice checks saved dismissals. */
+@media (scripting:enabled) {
+  .just-posted:not(.ready) {display:none}
+}
 .just-posted {position:relative;padding-right:52px}
 .just-posted button {position:absolute;right:9px;top:50%;transform:translateY(-50%);width:32px;height:32px;font:600 20px/1 var(--mono);color:var(--muted)}
 .just-posted button:hover {color:var(--ink);background:var(--paper)}

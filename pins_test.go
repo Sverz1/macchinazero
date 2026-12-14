@@ -195,6 +195,10 @@ func TestJustPostedExpiry(t *testing.T) {
 		if strings.Count(html, `data-fresh-for="1"`) != 1-i || strings.Count(html, "Just posted") != 1-i || strings.Count(html, `class="story"`) != 8 {
 			t.Fatal("shortcut lifetime or regular ranking changed")
 		}
+		if strings.Count(html, "<script>"+justPostedInit+"</script>") != 1-i ||
+			!strings.Contains(contentSecurityPolicy, scriptHash(justPostedInit)) {
+			t.Fatal("the notice must filter dismissed stories inline under the site CSP")
+		}
 		q.Now++
 	}
 }

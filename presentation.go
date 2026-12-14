@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"html/template"
 	"net/url"
 	"strings"
@@ -11,9 +12,15 @@ import (
 // the CSP. No request data enters the script, including on cached pages.
 const themeInit = `try{if(localStorage.getItem('theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=color-scheme]').content='dark';document.querySelector('meta[name=theme-color]').content='#14142a'}}catch{}`
 
+// Run inside the notice as it is parsed, before deferred scripts load.
+//
+//go:embed web/just-posted.js
+var justPostedInit string
+
 var helpers = template.FuncMap{
 	"dailyEarningLimit": func() int { return dailyEarningLimit },
 	"themeInit":         func() template.JS { return themeInit },
+	"justPostedInit":    func() template.JS { return template.JS(justPostedInit) },
 	"age":               age,
 	"day":               func(t int64) string { return time.Unix(t, 0).UTC().Format("2 Jan 2006") },
 	"date":              dateTime,

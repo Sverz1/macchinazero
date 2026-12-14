@@ -49,36 +49,6 @@ if (keyForm) {
 const back = $('[data-back]');
 if (back && history.length > 1) back.onclick = e => { e.preventDefault(); history.back(); };
 
-// Dismiss shortcuts through the newest publication shown in this tab.
-// The next submission can still appear, and the ranked list stays intact.
-const justPosted = $('.just-posted');
-if (justPosted) {
-  const dismiss = $('button',justPosted);
-  const shortcuts = justPosted.querySelectorAll('[data-fresh-for]');
-  function dismissedThrough() {
-    try { return Number(localStorage.getItem('dismissedThrough')) || 0; }
-    catch { return 0; }
-  }
-  const through = dismissedThrough();
-  for (const shortcut of shortcuts) {
-    function retire() {
-      shortcut.remove();
-      if (!$('[data-fresh-for]',justPosted)) justPosted.remove();
-    }
-    if (+shortcut.dataset.published <= through) retire();
-    else setTimeout(retire,Number(shortcut.dataset.freshFor)*1000);
-  }
-  dismiss.hidden = false;
-  dismiss.onclick = event => {
-    // Stories are newest first. An older tab must not undo a later dismissal.
-    const newest = Math.max(dismissedThrough(),+shortcuts[0].dataset.published);
-    try { localStorage.setItem('dismissedThrough',newest); } catch {}
-    const next = justPosted.nextElementSibling?.querySelector('.headline');
-    justPosted.remove();
-    if (event.detail === 0) next?.focus({preventScroll:true});
-  };
-}
-
 const copy = $('[data-copy]');
 if (copy) {
   copy.hidden = false;
