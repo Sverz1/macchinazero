@@ -61,7 +61,6 @@
     {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
     <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Admins</a>{{end}}
     {{if .User.Mod}}<a href="/founders">Home founders</a>{{end}}
-    {{range .User.Founds}}<a href="/founders?sub={{.}}">{{scope .}} founders</a>{{end}}
     {{range .Invitations}}<a href="/founders?sub={{.}}">Your nomination for {{scope .}}</a>{{end}}</p>
   {{template "profile-settings" .}}
   {{if .PrivacyOperator}}<p><a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a></p>{{end}}

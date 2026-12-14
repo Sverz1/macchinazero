@@ -74,6 +74,10 @@ func TestCommunityElections(t *testing.T) {
 	if !strings.Contains(view("/", dCookie), "nominated as a founder of /home") {
 		t.Fatal("other invitation was lost")
 	}
+	account := view("/account", dCookie)
+	if strings.Contains(account, `href="/founders?sub=music"`) || !strings.Contains(account, "Your nomination for /home") {
+		t.Fatal("account shortcuts should show invitations without listing every founding role")
+	}
 	if !strings.Contains(view("/modlog?sub=music", nil), "became a founder of /music") ||
 		strings.Contains(view("/modlog", nil), "david") {
 		t.Fatal("wrong outcome log")

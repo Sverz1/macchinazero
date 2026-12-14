@@ -522,9 +522,9 @@ would display obsolete content. Keep readers and writers on compatible builds.
 
 ## Founders
 
-Open **[info] → Manage founders** in the community, or use its founders
-link in your account. For Home, choose **Home founders** in your account
-or the footer. The header, forms, alerts and log identify the community.
+Open **[info] → Manage founders** in the community or use the founders
+link in its footer. For Home, choose **Home founders** in your account
+or the Home footer. The header, forms, alerts and log identify the community.
 
 A community's creator and backers become its initial founders. Founders
 can moderate and vote on roles in their own community. Home founders
