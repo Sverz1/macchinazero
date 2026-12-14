@@ -384,7 +384,7 @@ func TestSourceIsolation(t *testing.T) {
 	}
 }
 
-func TestEditBudget(t *testing.T) {
+func TestRepeatedEdits(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
 	founder(t, s, "writer")
@@ -395,20 +395,18 @@ func TestEditBudget(t *testing.T) {
 	must(t, err)
 	form := url.Values{"id": {"1"}, "version": {"0"}, "title": {"Original"}}
 	must(t, q.post("/edit", form))
-	// Five edits per ten minutes, even past the former daily cap of 20.
+	// No per-author quota. A rapid series of saves should invalidate only
+	// the affected pages, and only for actual changes.
 	const changes = 25
 	for i := range changes {
 		form.Set("title", "Revision "+num(int64(i)))
 		form.Set("version", num(int64(i)))
-		if i > 0 && i%5 == 0 {
-			refused(t, q.post("/edit", form))
-			q.Now += 600
-		}
 		must(t, q.post("/edit", form))
 		form.Set("version", num(int64(i+1)))
 		must(t, q.post("/edit", form))
 	}
-	form.Set("title", "Over budget")
+	form.Set("title", "Outdated edit")
+	form.Set("version", "0")
 	refused(t, q.post("/edit", form))
 	rev, err := redis.Int(s.do("GET", s.prefix+"revision"))
 	must(t, err)
@@ -420,11 +418,7 @@ func TestEditBudget(t *testing.T) {
 	if rev != changes {
 		t.Fatal("unchanged or rejected edits invalidated the cache", rev)
 	}
-	n, err := redis.Int(s.do("ZCARD", s.prefix+"edits:writer"))
-	must(t, err)
-	if n != 5 {
-		t.Fatalf("kept %d edit timestamps, want 5", n)
-	}
+	form.Set("version", num(changes))
 	form.Set("confirm", "yes")
 	must(t, q.post("/delete", form))
 }

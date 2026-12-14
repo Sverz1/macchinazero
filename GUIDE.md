@@ -464,9 +464,8 @@ The size limit reduces detail but cannot prevent abusive pixel art.
 For 24 hours after publication, authors can edit the title and text of
 a story, or the text of a comment. A story keeps its submitted URL and community.
 A link may have an empty body. Text-only stories require some text.
-Each author can make up to five edits in any ten minutes across all
-stories and comments. Unchanged text consumes no quota and leaves the
-guest cache intact. Story deletion has the same deadline and requires an empty
+There is no edit quota. Unchanged text leaves the guest cache intact.
+Story deletion has the same deadline and requires an empty
 thread, including hidden or deleted comments. Comment deletion has no deadline.
 Deleted comments disappear from the thread unless a reply needs a
 placeholder. It shows a shared ghost avatar, the label `deleted comment`,

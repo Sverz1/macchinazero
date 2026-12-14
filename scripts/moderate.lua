@@ -72,16 +72,6 @@ if op == 'edit' or deleting then
         if extra > 0 and tonumber(call('HGET',account,'balance')) < extra then
             return '!Not enough streetcred for this longer story.'
         end
-        -- A real edit invalidates guest pages immediately. Bound this work
-        -- per author across all posts, without ever limiting deletion.
-        local edits = p..'edits:'..user
-        local window, limit = 600, 5
-        if #call('ZRANGEBYSCORE',edits,'('..(now-window),'+inf') >= limit then
-            return '!You can make five edits in ten minutes. Please wait.'
-        end
-        call('ZADD',edits,now,id..':'..ARGV[7])
-        call('ZREMRANGEBYRANK',edits,0,-limit-1)
-        call('EXPIRE',edits,window)
         if root == id then
             if body then
                 -- Shrinking a story keeps the highest price already paid.
