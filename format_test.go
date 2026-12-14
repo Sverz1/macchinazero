@@ -39,6 +39,22 @@ func TestCommentFormatting(t *testing.T) {
 	}
 }
 
+func TestQuoteSpacing(t *testing.T) {
+	for _, tc := range []struct{ text, html string }{
+		{"> Primo\n\nCome è fatta.\n\n> Secondo\n\nRisposta", "<q>Primo</q>\nCome è fatta.\n\n<q>Secondo</q>\nRisposta"},
+		{"Prima\n> Uno\n> Due", "Prima<q>Uno</q><q>Due</q>"},
+		{"> Uno\r\n\r\n> Due", "<q>Uno</q>\n<q>Due</q>"},
+		{"Prima\n\n\n> Dopo", "Prima\n\n\n<q>Dopo</q>"},
+	} {
+		if got := string(body(tc.text)); got != tc.html {
+			t.Errorf("comment %q => %q, want %q", tc.text, got, tc.html)
+		}
+		if got := string(storyBody(tc.text)); got != tc.html {
+			t.Errorf("story %q => %q, want %q", tc.text, got, tc.html)
+		}
+	}
+}
+
 func TestBulletLists(t *testing.T) {
 	for _, tc := range []struct{ text, html string }{
 		{"* foo\n * bar\n", "<ul><li>foo<ul><li>bar</li></ul></li></ul>"},

@@ -23,6 +23,7 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		"Prima\r\n* foo\n * bar\n  + ***tre***\n- _quattro_\n\n+ [<x>](https://a.org)\nDopo",
 		"  * one\n   - two\n    - code\n> _quote_\n- `*literal*`\n\\- escaped\n+\tother",
 		"* foo\n * bar\n",
+		"> Primo\n\nCome è fatta.\n\n> Secondo\n> Terzo\r\n\r\n> Quarto",
 		"*a **b* c**\n> **sì** <script>\n\n    a\r\n    b",
 		"**[Go & C](https://example.org/a_(b)?x=y&z=w)** (https://a.org/).",
 		"https://example.org/Go_(language) (https://example.org/a_(b(c))). https://example.org/a_(b!),",
@@ -58,6 +59,7 @@ func TestPreviewMatchesPublishedComment(t *testing.T) {
 		para + "first", para + "second", para + para + "second", para + "second",
 		links + links, para + links + links, strings.Repeat("https://a.org ", 127) + "\n\n" + links,
 		para + "1. one\n2. two\n\nAfter", para + "- one\n\n- two\n\nAfter",
+		para + "> First\n\nReply\n\n> Second", para + "> First\n> Second",
 		para + fenced, para + fenced + "\n" + fence + "\n\n### Back",
 		para + "## Section\n1. https://a.org/\n2. <script>\n---\n" + links, "",
 	}

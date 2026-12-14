@@ -161,8 +161,9 @@ function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
   }
   while (i < lines.length) {
     const pattern = marker(lines[i]);
+    const quote = lines[i].startsWith('>');
+    if (plain && blank && (pattern || quote)) out.append('\n');
     if (pattern) {
-      if (plain && blank) out.append('\n');
       list(out,-1,pattern);
       plain = false;
       continue;
@@ -184,7 +185,7 @@ function previewBody(text, budget = {links:16, highlights:128}, plain = false) {
       const sub = line[2] === '#';
       inline(child(out,sub ? 'h3' : 'h2'),line.slice(sub ? 4 : 3).trim());
     } else if (budget.story && line === '---') child(out,'hr');
-    else if (line.startsWith('>')) inline(child(out,'q'),line.slice(1).trim());
+    else if (quote) inline(child(out,'q'),line.slice(1).trim());
     else {
       if (plain) out.append('\n');
       inline(out,line);

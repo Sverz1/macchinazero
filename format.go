@@ -95,12 +95,14 @@ func (f *formatter) render(text string, story bool) {
 	plain, blank := false, false
 	for len(lines) > 0 {
 		line := lines[0]
-		if tag, _ := listMarker(line, story); tag != "" {
-			// With pre-wrap the final newline ends the preceding line.
-			// Finish an explicit empty line before the block starts, too.
-			if plain && blank {
-				f.out.WriteByte('\n')
-			}
+		tag, _ := listMarker(line, story)
+		quote := strings.HasPrefix(line, ">")
+		// With pre-wrap the final newline ends the preceding line.
+		// Finish an explicit empty line before a list or quote, too.
+		if plain && blank && (tag != "" || quote) {
+			f.out.WriteByte('\n')
+		}
+		if tag != "" {
 			lines = f.list(lines, -1, tag, story)
 			plain = false
 			continue
@@ -136,7 +138,7 @@ func (f *formatter) render(text string, story bool) {
 			f.out.WriteString("</" + tag + ">")
 		case story && line == "---":
 			f.out.WriteString("<hr>")
-		case strings.HasPrefix(line, ">"):
+		case quote:
 			f.out.WriteString("<q>")
 			f.inline(strings.TrimSpace(line[1:]))
 			f.out.WriteString("</q>")
