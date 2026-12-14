@@ -536,7 +536,7 @@
     {{end}}
   {{else if .Story.HiddenComment}}
     {{template "placeholder-body" .Story}}
-    <p>The comment will be visible again with its original byline and posting time.</p>
+    <p>Restoring comment #{{.Story.ID}} makes its text and original byline public again. It will return to the discussion, feeds and inboxes at its original posting time.</p>
     <form method="post" action="/review" class="inline">
       {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">
       <input type="hidden" name="root" value="{{.Story.Root}}">
