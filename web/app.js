@@ -356,7 +356,8 @@ if (shareMenu) {
     }
   };
   more.onclick = async () => {
-    closeShare(true);
+    // Keep the native share popover anchored to the visible menu item on macOS.
+    more.focus({preventScroll:true});
     try {
       await navigator.share({url});
     } catch (err) {
