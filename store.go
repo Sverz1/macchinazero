@@ -141,6 +141,8 @@ func script(name string, helpers ...string) *redis.Script {
 	switch name {
 	case "account", "founder_vote", "founder_upgrade", "community":
 		fmt.Fprintf(&src, "local founderLimit = %d\n", founderLimit)
+	case "story_subscription":
+		fmt.Fprintf(&src, "local subscriptionLimit = %d\n", storySubscriptionLimit)
 	}
 	for _, helper := range helpers {
 		switch helper {

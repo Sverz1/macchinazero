@@ -87,6 +87,7 @@
     {{else if and (eq .Path "/replies") (eq .Mode "unread")}}You’re caught up. <a href="/replies?show=comments">See my comments</a>
     {{else if and (eq .Path "/replies") (eq .Mode "comments")}}You haven’t commented yet. <a href="/replies?show=all">See replies to your stories</a>
     {{else if .ManageSubscriptions}}You’re not subscribed to any posts. Choose <strong>Subscribe</strong> above a post’s comments.
+    {{else if and (eq .Path "/replies") .Next}}No visible replies in this batch. <a href="{{.Next}}">See older replies</a>
     {{else if and (eq .Path "/replies") (eq .Mode "subscribed")}}New top-level comments on posts you subscribe to will appear here.
     {{else if eq .Path "/replies"}}Replies to your stories, comments and subscribed posts will appear here.
     {{else if eq .Path "/review"}}No items to check.

@@ -16,6 +16,11 @@ var (
 const (
 	conversationPage = 10
 	replyPreview     = 3
+
+	// Each subscription adds a stream to the inbox merge. Bound both the
+	// number of streams and the work spent skipping a reader's own posts.
+	storySubscriptionLimit = 64
+	replyScanBatches       = 4
 )
 
 // The envelope opens unread comment replies first. Once caught up, show
@@ -74,7 +79,7 @@ func (p *page) replies(n int64, args url.Values) error {
 // comments are disjoint from the reader's own inbox because authors
 // already receive responses to their stories and cannot subscribe again.
 func (p *page) storyReplies(before string, n int64) error {
-	subs, err := redis.Int64s(p.do("ZREVRANGE", p.prefix+"subscriptions:"+p.viewer(), 0, -1, "WITHSCORES"))
+	subs, err := redis.Int64s(p.do("ZREVRANGE", p.prefix+"subscriptions:"+p.viewer(), 0, storySubscriptionLimit-1, "WITHSCORES"))
 	if err != nil {
 		return err
 	}
@@ -91,12 +96,17 @@ func (p *page) storyReplies(before string, n int64) error {
 	for i := 0; i < len(subs); i += 2 {
 		feeds = append(feeds, sequenceFeed{"responses:" + num(subs[i]), "(" + num(subs[i+1])})
 	}
-	// Refill after skipping self-replies and unavailable stories so they
-	// can't make an empty page or hide earlier replies behind a gap.
-	for len(feeds) > 0 && len(p.Items) <= feedSize {
+	// Refill after filtering. At the scan limit leave the lookahead for
+	// the next request, even if none of the scanned replies were visible.
+	next := "/replies?show=" + p.Mode + "&before="
+	for batch := 1; len(feeds) > 0 && len(p.Items) <= feedSize; batch++ {
 		entries, err := p.newestIDs(feeds, before)
 		if err != nil {
 			return err
+		}
+		if batch == replyScanBatches && len(entries) > feedSize {
+			entries = entries[:feedSize]
+			p.Next = next + num(entries[feedSize-1].seq)
 		}
 		items, err := p.items(itemIDs(entries), p.viewer())
 		if err != nil {
@@ -114,7 +124,7 @@ func (p *page) storyReplies(before string, n int64) error {
 	}
 	if len(p.Items) > feedSize {
 		p.Items = p.Items[:feedSize]
-		p.Next = "/replies?show=" + p.Mode + "&before=" + num(p.Items[feedSize-1].Seq)
+		p.Next = next + num(p.Items[feedSize-1].Seq)
 	}
 	return p.sources(false)
 }

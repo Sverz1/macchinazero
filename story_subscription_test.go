@@ -46,6 +46,9 @@ func TestStorySubscriptions(t *testing.T) {
 	refused(t, action(old, "subscribe"))
 	refused(t, action(story, "unexpected"))
 	must(t, action(story, "subscribe"))
+	if got := q.w.Header().Get("Location"); got != story.Link()+"#comments" {
+		t.Fatalf("subscription lost the reader's place: %q", got)
+	}
 	if !strings.Contains(view(story.Permalink()), `value="unsubscribe"`) || !strings.Contains(view(subscribed+"&manage=1"), "Watch this") {
 		t.Fatal("missing unsubscribe control or quiet subscribed story")
 	}
@@ -108,6 +111,72 @@ func TestStorySubscriptions(t *testing.T) {
 		t.Fatal("retirement left private subscriptions behind")
 	}
 	refused(t, action(story, "subscribe"))
+}
+
+func TestStorySubscriptionLimit(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "reader")
+	founder(t, s, "writer")
+	subscribe := func(id int) error {
+		_, err := s.run(storySubscription, "subscribe", now, "reader", id)
+		return err
+	}
+	for i := 1; i <= storySubscriptionLimit+1; i++ {
+		_, err := s.insert(&item{content: content{Title: "News"}}, "writer", "", "", now)
+		must(t, err)
+		if i <= storySubscriptionLimit {
+			must(t, subscribe(i))
+		}
+	}
+	refused(t, subscribe(storySubscriptionLimit+1))
+	must(t, subscribe(1)) // Retrying at capacity must preserve the initial cutoff.
+	key := s.prefix + "subscriptions:reader"
+	n, err := redis.Int(s.do("ZCARD", key))
+	must(t, err)
+	seq, err := redis.Int(s.do("ZSCORE", key, 1))
+	must(t, err)
+	if n != storySubscriptionLimit || seq != 1 {
+		t.Fatalf("got %d subscriptions, first cutoff %d", n, seq)
+	}
+	_, err = s.run(storySubscription, "unsubscribe", now, "reader", 1)
+	must(t, err)
+	must(t, subscribe(storySubscriptionLimit+1))
+}
+
+func TestStorySubscriptionScanBudget(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "reader")
+	founder(t, s, "writer")
+	q := authorRequest(t, s, "reader", now)
+	_, err := s.insert(&item{content: content{Title: "Follow me"}}, "writer", "", "", now)
+	must(t, err)
+	_, err = s.run(storySubscription, "subscribe", now, "reader", 1)
+	must(t, err)
+	reply := func(author string) {
+		_, err := s.insert(&item{Root: 1, Parent: 1, content: content{Text: "Reply"}}, author, "", "", now)
+		must(t, err)
+	}
+	reply("writer")
+	// The first unexamined entry is the only one the reader should see.
+	for range replyScanBatches*(feedSize+1) - 1 {
+		reply("reader")
+	}
+	for _, mode := range []string{"subscribed", "all"} {
+		p := &page{request: q, Path: "/replies"}
+		must(t, p.replies(1, url.Values{"show": {mode}}))
+		if len(p.Items) != 0 || p.Next == "" {
+			t.Fatal("an all-self page must stop scanning and offer a continuation")
+		}
+		next, err := url.Parse(p.Next)
+		must(t, err)
+		p = &page{request: q, Path: "/replies"}
+		must(t, p.replies(1, next.Query()))
+		if len(p.Items) != 1 || p.Items[0].ID != 2 || p.Next != "" {
+			t.Fatal("lost the reply just beyond the scan budget")
+		}
+	}
 }
 
 func TestStorySubscriptionPages(t *testing.T) {

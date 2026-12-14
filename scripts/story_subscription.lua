@@ -16,5 +16,10 @@ if now - tonumber(call('HGET',item,'time')) >= 1209600
     and call('HGET',p..'pins',feedKey('top',call('HGET',item,'sub'))) ~= id then
     return '!This discussion is closed.'
 end
-call('ZADD',key,'NX',call('GET',p..'published'),id)
+-- Check membership first so a retry at the limit is still a no-op.
+if call('ZSCORE',key,id) then return 'ok' end
+if call('ZCARD',key) >= subscriptionLimit then
+    return '!You follow '..subscriptionLimit..' stories. Unsubscribe from one in Replies → Subscribed → Manage subscriptions first.'
+end
+call('ZADD',key,call('GET',p..'published'),id)
 return 'ok'

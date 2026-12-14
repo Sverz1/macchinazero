@@ -280,7 +280,12 @@ func (q *request) post(path string, f url.Values) error {
 		if _, err := q.run(storySubscription, f.Get("action"), q.Now, name, id); err != nil {
 			return err
 		}
-		return q.redirect(localPath(f.Get("next")))
+		next := localPath(f.Get("next"))
+		if strings.HasPrefix(next, "/item/") {
+			path, _, _ := strings.Cut(next, "#")
+			next = path + "#comments"
+		}
+		return q.redirect(next)
 	case "/subscribe":
 		sub, op := f.Get("sub"), f.Get("action")
 		if !communityName.MatchString(sub) || (op != "subscribe" && op != "unsubscribe") {
