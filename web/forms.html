@@ -47,27 +47,67 @@
 {{define "welcome"}}<span>Our first users welcome you to Macchina Zero with a gift of <strong>42 streetcred</strong>. <a href="/about#streetcred">How streetcred works</a></span>{{end}}
 
 {{define "account"}}
+<section class="panel account">
+  <div class="account-heading">
+    <h1>{{.Title}}</h1>
+    <div class="account-links">
+      <a href="/saved">{{icon "save"}} Saved</a>
+      <a href="/replies">{{icon "mail"}} Replies</a>
+      <a href="/activity">{{icon "bubble"}} Your posts</a>
+    </div>
+  </div>
   {{if eq .Query "nomination-closed"}}<p class="notice">Nomination closed without an appointment.</p>{{end}}
   {{if and (eq .Query "resigned") (not .User.Founder)}}<p class="notice">You’ve stepped down as a Home founder. Your account is still active.</p>{{end}}
-  <div class="identity">{{template "account-name" .}} <strong>{{.User.Balance}} {{template "coin"}}</strong>
-    {{if .User.AvatarLocked}}<small>A moderator disabled avatar editing.</small>{{else}}
-    <button class="edit-avatar" type="button" aria-expanded="false" aria-controls="avatar-editor" hidden>Edit avatar</button>
-    <noscript>Enable JavaScript to edit your avatar.</noscript>{{end}}
+  <div class="account-overview">
+    <div class="identity">{{template "account-name" .}} <strong>{{.User.Balance}} {{template "coin"}}</strong>
+      {{if .User.AvatarLocked}}<small>A moderator disabled avatar editing.</small>{{else}}
+      <button class="edit-avatar" type="button" aria-expanded="false" aria-controls="avatar-editor" hidden>Edit avatar</button>
+      <noscript>Enable JavaScript to edit your avatar.</noscript>{{end}}
+    </div>
+    {{if or .User.Reviewer .Invitations .PrivacyOperator}}
+    <div class="account-links">
+      {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
+      <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Admins</a>{{end}}
+      {{if .User.Mod}}<a href="/founders">Home founders</a>{{end}}
+      {{range .Invitations}}<a href="/founders?sub={{.}}">Your nomination for {{scope .}}</a>{{end}}
+      {{if .PrivacyOperator}}<a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a>{{end}}
+    </div>
+    {{end}}
   </div>
   {{if not .User.AvatarLocked}}{{template "avatar-editor" .}}{{end}}
-  {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your balance limits.</p>{{end}}
-  {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
-  <p class="inline"><a href="/saved">Saved</a> <a href="/replies">Replies</a> <a href="/activity">Your posts</a>
-    {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
-    <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Admins</a>{{end}}
-    {{if .User.Mod}}<a href="/founders">Home founders</a>{{end}}
-    {{range .Invitations}}<a href="/founders?sub={{.}}">Your nomination for {{scope .}}</a>{{end}}</p>
-  {{template "profile-settings" .}}
-  {{if .PrivacyOperator}}<p><a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a></p>{{end}}
+  <div class="account-settings">
+    <section>{{template "profile-settings" .}}</section>
+    <section>{{template "account-streetcred" .}}</section>
+    <section>{{template "account-story-links" .}}</section>
+    <section class="account-security">{{template "account-security" .}}</section>
+  </div>
+</section>
+{{end}}
+
+{{define "account-name"}}<a class="author" href="/u/{{.User.Name}}">{{avatar .User.Name .User.Avatar}} <span>{{.User.Name}}</span></a>{{end}}
+
+{{define "account-streetcred"}}
   <h2>Recent streetcred</h2>
   {{template "transactions" .}}
   <p class="inline"><a href="/account/streetcred">View full history →</a><a href="/about#streetcred">How streetcred works</a></p>
   {{if and (eq .User.Balance 0) (not .DailyLimitReached)}}<p>Read a feed or discussion to <a href="/about#mining">mine streetcred</a>. After ten minutes of active reading, your browser can earn up to 5 streetcred.</p>{{end}}
+  {{if .User.Held}}<p>Another {{.User.Held}} streetcred is held for <a href="/communities">community proposals</a>. It counts toward your balance limits.</p>{{end}}
+  {{if .User.Welcome}}<p>You received a one-time welcome gift of 42 streetcred from our first users.</p>{{end}}
+  {{if .User.Founder}}
+  <details><summary>Send streetcred</summary>
+    <form method="post" action="/send" class="stack">
+      {{template "csrf" .}}<input type="hidden" name="nonce" value="{{.Secret}}">
+      <label>Recipient<input name="to" maxlength="16" required></label>
+      <label>Amount including fee<input name="amount" type="number" min="2" max="{{.User.Balance}}" required></label>
+      <small>The recipient gets the amount minus 10%, rounded down. Transfers are final.</small>
+      <label>Confirm with your access key<input type="password" name="key" required autocomplete="current-password"></label>
+      <button>Send streetcred</button>
+    </form>
+  </details>
+  {{end}}
+{{end}}
+
+{{define "account-story-links"}}
   <h2 id="story-links">Story links{{if .Message}} <span role="status">{{.Message}}</span>{{end}}</h2>
   <form method="post" action="/account/links" class="link-settings">
     {{template "csrf" .}}
@@ -87,18 +127,10 @@
     </fieldset>
     <button>Save</button>
   </form>
-  {{if .User.Founder}}
-  <details><summary>Send streetcred</summary>
-    <form method="post" action="/send" class="stack">
-      {{template "csrf" .}}<input type="hidden" name="nonce" value="{{.Secret}}">
-      <label>Recipient<input name="to" maxlength="16" required></label>
-      <label>Amount including fee<input name="amount" type="number" min="2" max="{{.User.Balance}}" required></label>
-      <small>The recipient gets the amount minus 10%, rounded down. Transfers are final.</small>
-      <label>Confirm with your access key<input type="password" name="key" required autocomplete="current-password"></label>
-      <button>Send streetcred</button>
-    </form>
-  </details>
-  {{end}}
+{{end}}
+
+{{define "account-security"}}
+  <h2>Security and data</h2>
   {{if .User.Linked}}
     <details><summary>Telegram recovery · linked</summary>
       <p>If you lose your key, send /recover in your linked private chat. Disconnecting removes that option.</p>
@@ -134,7 +166,6 @@
     <a href="/account/delete">Delete account…</a>
   </div>
 {{end}}
-{{define "account-name"}}<a class="author" href="/u/{{.User.Name}}">{{avatar .User.Name .User.Avatar}} <span>{{.User.Name}}</span></a>{{end}}
 
 {{define "story-form"}}
 {{$editing := eq .View "edit"}}

@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=93">
+<link rel="stylesheet" href="/static/site.css?v=94">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -109,6 +109,7 @@
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "thread"}}{{template "thread" .}}
+{{else if eq .View "account"}}{{template "account" .}}
 {{else if eq .View "pending"}}{{template "pending" .Proposal}}
 {{else}}<section class="panel{{if eq .View "edit-comment"}} editor{{else if eq .View "communities"}} communities{{end}}">
   <h1>{{.Title}}</h1>
@@ -156,7 +157,6 @@
   {{else if eq .View "modlog"}}{{template "modlog" .}}
   {{else if eq .View "delete-account"}}{{template "delete-account" .}}
   {{else if eq .View "deleted"}}{{template "deleted" .}}
-  {{else if eq .View "account"}}{{template "account" .}}
   {{else if eq .View "streetcred"}}
     <p><a href="/account">Account</a> · Available <strong>{{.User.Balance}} {{template "coin"}}</strong>{{if .User.Held}} · {{.User.Held}} held{{end}}</p>
     <p>Only you can see your last 1,000 transactions. A hold reduces your available balance immediately. Opening the community spends that hold without charging you again.</p>
