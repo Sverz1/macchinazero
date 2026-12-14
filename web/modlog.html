@@ -7,6 +7,7 @@
       <div><strong>{{template "log-user" .By}}</strong>
         {{if eq .Action "keep"}}kept {{if .Other}}<a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a>{{else}}<a href="/item/{{.ID}}">story #{{.ID}}</a>{{end}} visible
         {{else if eq .Action "hide"}}hid <a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a>
+        {{else if eq .Action "unhide"}}unhid <a href="/item/{{.Other}}#c{{.ID}}">comment #{{.ID}}</a>
         {{else if eq .Action "pin"}}pinned <a href="/item/{{.ID}}">story #{{.ID}}</a>{{if .Other}}, replacing #{{.Other}}{{end}}
         {{else if eq .Action "unpin"}}unpinned <a href="/item/{{.ID}}">story #{{.ID}}</a>
         {{else if eq .Action "exclude"}}kept <a href="/item/{{.ID}}">story #{{.ID}}</a> off Top

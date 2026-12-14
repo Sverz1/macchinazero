@@ -704,9 +704,14 @@ person count twice.
 Moderators can also act directly from any discussion. Hiding a comment
 preserves the branch. A `moderated comment` placeholder shows the ghost
 avatar, posting time and settled score. Its body explains that a moderator
-hid the comment.
-The original author and text stay hidden, including in parent previews. Removing
-a story unlists the thread and permanently deletes its story body from live
+hid the comment. The author and text stay private while hidden.
+
+Choose **Moderate → Unhide comment** on the placeholder to restore the
+latest text at its original position in the discussion, feeds and inboxes.
+The community log records both actions. Author-deleted comments cannot
+be restored.
+
+Removing a story unlists the thread and permanently deletes its body from live
 storage. Hidden comments, administrative metadata and historical backups
 remain private. A merge moves comments to the destination with their original
 IDs, order, nesting and votes. The destination keeps its story and score.

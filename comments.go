@@ -98,9 +98,9 @@ func (b *commentWriter) heading(r row) error {
 	}
 	if live {
 		b.authorActions(r)
-		if r.User.CanModerate(it.Sub) {
-			b.put(`<a class="mod-link" href="/review?id=`, decimal(it.ID), `">Hide</a>`)
-		}
+	}
+	if (live || it.HiddenComment()) && r.User.CanModerate(it.Sub) {
+		b.put(`<a class="mod-link" href="/review?id=`, decimal(it.ID), `">Moderate</a>`)
 	}
 	b.put(`</span></div>`)
 	if r.Story != nil {

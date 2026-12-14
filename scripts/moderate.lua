@@ -7,7 +7,9 @@ local account = p..'u:'..user
 local function field(name) return call('HGET', item, name) end
 local root, author = field('root'), field('author')
 local state = root and call('HGET',p..'i:'..root,'status')
-if field('status') ~= 'live' or (state ~= 'live' and state ~= 'discussion') then
+local status = field('status')
+local unhide = op == 'unhide' and status == 'removed' and root ~= id
+if (status ~= 'live' and not unhide) or (state ~= 'live' and state ~= 'discussion') then
     return '!Item unavailable.'
 end
 
@@ -113,6 +115,26 @@ if op == 'edit' or deleting then
     end
 elseif not moderates(account,sub) then
     return '!Moderator access required.'
+end
+
+if op == 'unhide' then
+    -- A second hide supersedes any open confirmation, even without an edit.
+    if not unhide or root ~= ARGV[6] or (field('hide_revision') or '0') ~= ARGV[7] then
+        return '!This comment changed. Reload the moderation page.'
+    end
+    local seq, parent = field('seq'), field('parent')
+    local signed = author and not string.match(author,'^ghost%-')
+    if not seq or not parent or not author or (signed and not call('HGET',p..'u:'..author,'created')) then
+        return '!Comment unavailable.'
+    end
+    call('HSET',item,'status','live','checked_by',user,'checked_at',now,'decision',op)
+    indexComment(p,id,root,parent,sub,author,seq,field('hidden_unread'))
+    call('HDEL',item,'hidden_unread')
+    if signed and call('ZADD',p..'by:'..author,seq,id) == 1 then
+        call('HINCRBY',p..'u:'..author,'accepted',1)
+    end
+    logDecision(p,sub,now,user,op,id,root)
+    return op
 end
 
 if op == 'pin' or op == 'unpin' or op == 'exclude' or op == 'restore' then
@@ -231,7 +253,8 @@ if root == id then
     unindex()
 else
     call('HINCRBY',p..'i:'..root,'count',-1)
-    removeReply(p,sub,field('parent'),id)
+    if not deleting then call('HINCRBY',item,'hide_revision',1) end
+    removeReply(p,sub,field('parent'),id,not deleting)
 end
 if op == 'merge' then
     invalidateMerge(p,id,sub,ARGV[7],destination)

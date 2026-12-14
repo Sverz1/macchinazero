@@ -185,7 +185,7 @@ func (p *page) moderationPreview(args url.Values) error {
 	if err != nil {
 		return err
 	}
-	if p.Story.Status != "live" || !p.User.CanModerate(p.Story.Sub) {
+	if (p.Story.Status != "live" && !p.Story.HiddenComment()) || !p.User.CanModerate(p.Story.Sub) {
 		return missing()
 	}
 	if p.Story.Reports > 0 {
@@ -195,6 +195,9 @@ func (p *page) moderationPreview(args url.Values) error {
 	}
 	p.View, p.Title = "moderate", "Hide comment"
 	if !p.Story.Story() {
+		if p.Story.HiddenComment() {
+			p.Title = "Unhide comment"
+		}
 		return nil
 	}
 	p.Title = "Moderate story"
@@ -231,14 +234,31 @@ func (q *request) decide(f url.Values) error {
 	if err != nil {
 		return err
 	}
-	if it.Status != "live" || !q.User.CanModerate(it.Sub) {
+	op := f.Get("decision")
+	unhide := op == "unhide" && it.HiddenComment()
+	if (it.Status != "live" && !unhide) || !q.User.CanModerate(it.Sub) {
 		return missing()
 	}
-	op := f.Get("decision")
 	var target int64
 	switch op {
 	case "pin", "unpin", "exclude", "restore":
 		return q.changePlacement(it, f)
+	case "unhide":
+		if !unhide || f.Get("root") != num(it.Root) {
+			return bad("Choose a hidden comment in this discussion.")
+		}
+		// The body may live on a separate shard. Never make a missing
+		// or unreadable comment public, or expose it in the preview.
+		if err := q.loadBodies(q.bodyShard(it), []*item{it}); err != nil {
+			if err == redis.ErrNil {
+				return missing()
+			}
+			return err
+		}
+		if _, err := q.run(moderate, op, q.Now, q.viewer(), id, it.Root, f.Get("revision")); err != nil {
+			return err
+		}
+		return q.redirect(it.Link())
 	case "keep", "remove":
 	case "merge":
 		target, err = parseID(f.Get("target"))

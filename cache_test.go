@@ -98,6 +98,13 @@ func TestGuestCacheScopes(t *testing.T) {
 			t.Fatal("hidden text in", path)
 		}
 	}
+	act("unhide", reply.ID, first.ID, 1)
+	check(affected...)
+	for _, path := range affected {
+		if !strings.Contains(read(path), "Updated reply") {
+			t.Fatal("restored edit missing from", path)
+		}
+	}
 	act("pin", first.ID, "top", 0, 0)
 	check("/", "/top/rss", first.Permalink(), "/item/1/rss")
 	act("pin", second.ID, "top", first.ID, 0)

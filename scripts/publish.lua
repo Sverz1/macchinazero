@@ -26,25 +26,8 @@ local function publish(root, parent, sub, author)
         end
         call('HDEL',item,'terms')
     else
-        call('HINCRBY', p..'i:'..root, 'count', 1)
-        index('thread:'..root, seq)
-        -- One stream per story, independent of how many readers follow it.
-        if parent == root then index('responses:'..root,seq) end
-        index(feedKey('comments',sub),seq)
-        local recipient = get(p..'i:'..parent, 'author')
-        local direct
-        if recipient and recipient ~= author and get(p..'u:'..recipient,'created') then
-            index('replies:'..recipient, seq)
-            -- Reading a reply clears the alert but keeps its place in
-            -- the direct history, even on a very busy story.
-            if parent ~= root then
-                direct = recipient
-                index('direct:'..recipient,seq)
-                index('alerts:'..recipient,seq)
-            end
-        end
-        trackComment(p,id,author,seq,parent,direct)
-        invalidateItem(p,sub,root,false)
+        index('thread:'..root,seq)
+        indexComment(p,id,root,parent,sub,author,seq,true)
     end
     if not string.match(author, '^ghost%-') then
         index('by:'..author, seq)

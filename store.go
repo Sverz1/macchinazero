@@ -198,6 +198,7 @@ type item struct {
 	Author, Sub, Status, Review string
 	Avatar                      string
 	Time, Seq, Version          int64
+	HideRevision                int64
 	TopAt                       int64
 	OffTop                      bool
 	replacement                 string
@@ -224,8 +225,9 @@ type item struct {
 	DirectReplies               int
 }
 
-func (it *item) Story() bool     { return it.ID == it.Root }
-func (it *item) Anonymous() bool { return strings.HasPrefix(it.Author, "ghost-") }
+func (it *item) Story() bool         { return it.ID == it.Root }
+func (it *item) HiddenComment() bool { return !it.Story() && it.Status == "removed" }
+func (it *item) Anonymous() bool     { return strings.HasPrefix(it.Author, "ghost-") }
 
 // Keep the stored marker and avatar seed stable for old and new posts.
 func (it *item) Byline() string {
@@ -580,6 +582,8 @@ func (it *item) readFields(fields []any) {
 			it.WTF = int(number(string(value)))
 		case "sad":
 			it.Sad = int(number(string(value)))
+		case "hide_revision":
+			it.HideRevision = number(string(value))
 		case "version":
 			it.Version = number(string(value))
 		case "replacement":

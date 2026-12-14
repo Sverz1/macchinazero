@@ -340,7 +340,7 @@
     <p>Streetcred held for a proposal counts toward your balance limits. Your balance shows what you can spend.</p>
     <h3>Reporting stories and comments</h3>
     <p>Choose Report under a story or comment, pick a reason, then select Send report. Cancel sends nothing. Each report costs 1 streetcred. You can send up to 10 per UTC day across stories and comments. Reports leave the score and visibility unchanged.</p>
-    <p>After {{.Reports}} distinct reports, the community’s moderators get an alert. They see the reasons and counts without reporters’ names. They can keep the post, hide a comment while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
+    <p>After {{.Reports}} distinct reports, the community’s moderators get an alert. They see the reasons and counts without reporters’ names. They can keep the post, hide or unhide a comment while keeping replies visible, remove a story and its discussion, or merge duplicate discussions.</p>
     <h3>Founders and admins</h3>
     <p>Home and each community have their own founders and admins. Both can moderate stories, comments and reports. Only Home founders can moderate everywhere. They get no extra votes elsewhere.</p>
     <p>The creator and backers become the first founders when a community opens. Open <strong>[info] → Manage founders</strong> or <strong>[info] → Admins</strong> in that community. For Home, use the Home founders link in your account or the footer.</p>
@@ -503,6 +503,15 @@
         <button name="decision" value="remove">Remove story permanently</button><a href="{{.Story.Permalink}}">Cancel</a>
       </form>
     {{end}}
+  {{else if .Story.HiddenComment}}
+    {{template "placeholder-body" .Story}}
+    <p>The comment will be visible again with its original byline and posting time.</p>
+    <form method="post" action="/review" class="inline">
+      {{template "csrf" .}}<input type="hidden" name="id" value="{{.Story.ID}}">
+      <input type="hidden" name="root" value="{{.Story.Root}}">
+      <input type="hidden" name="revision" value="{{.Story.HideRevision}}">
+      <button name="decision" value="unhide">Unhide comment</button><a href="{{.Story.Link}}">Cancel</a>
+    </form>
   {{else}}
     <div class="body">{{body .Story.Text}}</div>
     {{if .Story.Reports}}<div class="inline check">{{template "report-summary" .Story}}</div>{{end}}

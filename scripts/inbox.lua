@@ -11,9 +11,31 @@ local function trackComment(p,id,author,seq,parent,recipient)
     end
 end
 
+-- Publishing and unhiding a comment use the same indexes. Restoring the
+-- original sequence preserves chronology and the reader's subscription cutoff.
+local function indexComment(p,id,root,parent,sub,author,seq,unread)
+    local call = redis.call
+    local function add(key) call('ZADD',p..key,seq,id) end
+    call('HINCRBY',p..'i:'..root,'count',1)
+    add(feedKey('comments',sub))
+    if parent == root then add('responses:'..root) end
+    local recipient = call('HGET',p..'i:'..parent,'author')
+    local direct
+    if recipient and recipient ~= author and call('HGET',p..'u:'..recipient,'created') then
+        add('replies:'..recipient)
+        if parent ~= root then
+            direct = recipient
+            add('direct:'..recipient)
+            if unread then add('alerts:'..recipient) end
+        end
+    end
+    trackComment(p,id,author,seq,parent,direct)
+    invalidateItem(p,sub,root,false)
+end
+
 -- Remove a reply from public feeds and inboxes together, whether it was hidden,
 -- erased by its author or removed with the surrounding discussion.
-local function removeReply(p,sub,parent,id)
+local function removeReply(p,sub,parent,id,hiding)
     local comments = p..feedKey('comments',sub)
     redis.call('ZREM',comments,id)
     local author = redis.call('HGET',p..'i:'..id,'author')
@@ -27,7 +49,9 @@ local function removeReply(p,sub,parent,id)
     if not recipient then return end
     redis.call('ZREM',p..'replies:'..recipient,id)
     redis.call('ZREM',p..'direct:'..recipient,id)
-    redis.call('ZREM',p..'alerts:'..recipient,id)
+    if redis.call('ZREM',p..'alerts:'..recipient,id) == 1 and hiding then
+        redis.call('HSET',p..'i:'..id,'hidden_unread',1)
+    end
     local answers = p..'answers:'..parent
     if redis.call('ZREM',answers,id) == 0 then return end
     local latest = redis.call('ZREVRANGE',answers,0,0,'WITHSCORES')[2]
