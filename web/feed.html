@@ -39,9 +39,7 @@
           <span><strong>{{.Profile.Comments}}</strong> {{if eq .Profile.Comments 1}}comment{{else}}comments{{end}}</span>
           <span{{if .Profile.SpentPartial}} title="Some earlier transactions are missing. This is the minimum spent."{{end}}><strong>{{.Profile.Spent}}{{if .Profile.SpentPartial}}+{{end}}</strong> {{template "coin"}} spent</span>
         </span>
-        {{if and .User (eq .User.Name .Profile.Name)}}<a href="/account#public-profile">Edit profile</a>
-          <a href="/account#story-links">Story links</a>
-          {{if not .Profile.AvatarLocked}}<a href="/account#avatar">Edit avatar</a>{{end}}
+        {{if and .User (eq .User.Name .Profile.Name)}}<a href="/account">Edit profile</a>
         {{else if and .User .User.Mod (ne .User.Name .Profile.Name) (or .Profile.Avatar .Profile.AvatarLocked)}}
         <details><summary>Moderate avatar</summary>
           <form method="post" class="inline" action="/account/avatar">{{template "csrf" .}}
