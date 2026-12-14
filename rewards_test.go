@@ -28,7 +28,8 @@ func TestStoryRewardTiers(t *testing.T) {
 	var earned int64
 	for n := 1; n <= 32; n++ {
 		reader := fmt.Sprintf("reader%d", n)
-		founder(t, s, reader)
+		_, err = s.run(accounts, "register", now, reader, digest(token()), token(), reader, reader, 192)
+		must(t, err)
 		_, err = s.run(votes, "up", now, reader, story.ID)
 		must(t, err)
 		_, err = s.run(votes, "settle", now+59)

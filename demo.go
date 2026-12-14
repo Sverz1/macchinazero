@@ -109,6 +109,9 @@ func (s *store) seed() error {
 		if _, err := s.do("HSET", s.prefix+"u:"+name, "founder", 0, "mod", 0, "balance", 16); err != nil {
 			return err
 		}
+		if _, err := s.do("ZREM", s.prefix+"site-founders", name); err != nil {
+			return err
+		}
 	}
 	return nil
 }
