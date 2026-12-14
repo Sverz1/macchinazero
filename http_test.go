@@ -401,6 +401,49 @@ func TestVotedArrows(t *testing.T) {
 	}
 }
 
+func TestVoteWithoutCredit(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	founder(t, s, "reader")
+	story := &item{content: content{Title: "Test story"}}
+	_, err := s.insert(story, "writer", "", "", now)
+	must(t, err)
+	q := authorRequest(t, s, "reader", now)
+	q.r = httptest.NewRequest("POST", "/vote", nil)
+	for _, tc := range []struct {
+		action, price string
+		balance, used int
+	}{
+		{"up", "2", 0, 0},
+		{"down", "3", 2, dailyEarningLimit},
+	} {
+		_, err := s.do("HSET", s.prefix+"u:reader", "balance", tc.balance, "earned_day", now/86400, "earned", tc.used)
+		must(t, err)
+		q.User, err = s.lookup("reader")
+		must(t, err)
+		form := url.Values{"id": {num(story.ID)}, "action": {tc.action}, "cost": {tc.price}, "next": {story.Link()}}
+		w := httptest.NewRecorder()
+		q.w = w
+		must(t, q.vote(form))
+		doc := w.Body.String()
+		if w.Code != 400 || !strings.Contains(doc, "Not enough streetcred.") ||
+			!strings.Contains(doc, "This vote costs "+tc.price+".") || !strings.Contains(doc, `href="/about#mining"`) ||
+			!strings.Contains(doc, `href="`+story.Link()+`" data-back`) {
+			t.Fatal("missing vote price, mining guide or return link")
+		}
+		if strings.Contains(doc, "Keep reading") != (tc.used == 0) || strings.Contains(doc, "after midnight UTC") != (tc.used == dailyEarningLimit) {
+			t.Fatal("incorrect advice for the daily allowance")
+		}
+		balance(t, s, "reader", int64(tc.balance))
+		it, err := s.get(story.ID, "reader")
+		must(t, err)
+		if it.Vote != "" {
+			t.Fatal("recorded an unaffordable vote")
+		}
+	}
+}
+
 func TestDownvoteConfirmation(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()

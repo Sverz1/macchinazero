@@ -287,7 +287,7 @@ function toast(message, undo) {
     box.append(button);
   }
   box.hidden = false;
-  hideToast = setTimeout(() => {box.hidden = true;},7000);
+  hideToast = setTimeout(() => {box.hidden = true;},box.querySelector('a') ? 12000 : 7000);
 }
 
 // Share the discussion, even when the headline opens an external article.
@@ -470,7 +470,7 @@ document.addEventListener('submit',async e => {
     const res = await fetch('/vote',{method:'POST',body,headers:{'X-Fragment':'vote'}});
     if (res.status === 204) return toast('There is no vote to undo.');
     const doc = new DOMParser().parseFromString(await res.text(),'text/html');
-    if (!res.ok) return toast($('.notice',doc)?.textContent || 'Please try again.');
+    if (!res.ok) return toast($('.notice [data-vote-help]',doc) || $('.notice',doc)?.textContent || 'Please try again.');
     const data = $('[data-result]',doc);
     if (!data) return location.reload();
     const row = item.classList.contains('comment') ? $('.comment-row',item) : item;

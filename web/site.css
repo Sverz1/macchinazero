@@ -276,6 +276,8 @@ button:disabled {opacity:.65;cursor:progress}
 #share-menu button:hover,#share-menu button:focus-visible {background:var(--tint);color:var(--active)}
 #toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--night);color:white;box-shadow:3px 3px 0 var(--active);padding:12px 20px;max-width:90vw;font-size:14px}
 #toast button {color:var(--sun);margin-left:18px}
+#toast:has([data-vote-help]) {width:28em;text-wrap:balance}
+#toast a {color:var(--sun);text-decoration:underline;white-space:nowrap}
 /* A reader may be far below the balance when the proof finishes. */
 #mining-status:not(:empty) {
   position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,50% - 506px);z-index:5;pointer-events:none;

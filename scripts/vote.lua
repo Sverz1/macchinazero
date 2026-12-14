@@ -193,7 +193,7 @@ elseif op == 'up' or op == 'down' then
         if ARGV[6] ~= tostring(cost) then return '!Check the downvote cost and try again.' end
     end
     local balance = tonumber(get(account,'balance'))
-    if balance < cost then return '!This vote costs '..cost..' streetcred.' end
+    if balance < cost then return 'insufficient:'..cost end
     -- A vote can cross the cap (256 -> 254). Remember its eligibility for
     -- a full refund only through the undo window, without changing roles.
     if balance > earningLimit(account) then call('SET',p..'grant-refund:'..tag,1,'EX',120) end

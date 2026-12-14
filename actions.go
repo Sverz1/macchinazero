@@ -502,6 +502,11 @@ func (q *request) vote(f url.Values) error {
 	if err != nil {
 		return err
 	}
+	if cost, short := strings.CutPrefix(result, "insufficient:"); short {
+		// Use the price Redis checked, even if this tab has an old balance.
+		return q.render(http.StatusBadRequest, &page{request: q, View: "vote-credit",
+			Title: "Vote not recorded", Message: cost, Return: localPath(f.Get("next"))})
+	}
 	if result == "absent" {
 		if q.r.Header.Get("X-Fragment") == "vote" {
 			q.w.WriteHeader(http.StatusNoContent)

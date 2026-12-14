@@ -31,14 +31,14 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=83">
+<link rel="stylesheet" href="/static/site.css?v=84">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=2"></script>
 {{end}}
-<script src="/static/app.js?v=33" defer></script>
+<script src="/static/app.js?v=34" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=3" defer></script>{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
@@ -105,7 +105,12 @@
 {{else if eq .View "thread"}}{{template "thread" .}}
 {{else}}<section class="panel{{if eq .View "edit-comment"}} editor{{else if eq .View "communities"}} communities{{end}}">
   <h1>{{.Title}}</h1>
-  {{if eq .View "error"}}<p class="notice">{{.Message}}</p><p><a href="/" data-back>Go back</a></p>
+  {{if eq .View "vote-credit"}}
+    <p class="notice"><span data-vote-help><strong>Not enough streetcred.</strong> This vote costs {{.Message}}.
+      {{if .DailyLimitReached}}You’ve reached today’s earning limit. Try again after midnight UTC.{{else}}Keep reading to earn streetcred automatically.{{end}}
+      <a href="/about#mining">How it works</a></span></p>
+    <p><a href="{{.Return}}" data-back>Go back</a></p>
+  {{else if eq .View "error"}}<p class="notice">{{.Message}}</p><p><a href="/" data-back>Go back</a></p>
   {{else if eq .View "message"}}<p>{{.Message}}</p>
     <a href="{{if $base}}{{$base}}{{else}}/{{end}}">Back to Top</a>
   {{else if eq .View "privacy"}}{{template "privacy" .}}
