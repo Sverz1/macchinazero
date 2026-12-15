@@ -174,7 +174,7 @@
     <a href="/about">Site guide</a>
     <a href="/privacy">Privacy</a>
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
-    {{if .User.FounderOf .CurrentSub}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} founders</a>{{end}}
+    {{if and .CurrentSub (.User.FounderOf .CurrentSub)}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} founders</a>{{end}}
     {{if .User.CanModerate ""}}<a href="/server">Server info</a>{{end}}
   </div>
   <div class="rss-links">
