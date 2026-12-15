@@ -31,12 +31,12 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=132">
+<link rel="stylesheet" href="/static/site.css?v=133">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
-<script src="/static/sky.js?v=2"></script>
+<script src="/static/sky.js?v=5"></script>
 {{end}}
 <script src="/static/app.js?v=50" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=3" defer></script>{{end}}
@@ -64,6 +64,13 @@
 <header{{if $banner}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
     <img class="computer" src="/static/computer.svg" width="52" height="46" alt="">
+    <svg class="hat" aria-hidden="true" viewBox="0 0 25 14" shape-rendering="crispEdges">
+      <path fill="#411d45" d="M0 9h1V8h2V5h2V3h3V1h3V0h8v1h2v2h2v2h1v3h1v4h-5V9h-1v4H0z"/>
+      <path fill="#d53544" d="M3 9V7h1V5h3V3h3V2h2V1h6v1h2v1h1v2h1v3h-2V7h-2V5h-2v2h1v2z"/>
+      <path fill="#ff6551" d="M4 8V6h2V5h2V3h3V2h5v1h-3v1h-2v2h-1v2z"/>
+      <path fill="#fff9dc" d="M1 9h17v3H1zM20 8h1V7h3v1h1v3h-1v1h-3v-1h-1z"/>
+      <path fill="#e1cee0" d="M1 11h17v1H1zM21 11h3v1h-3z"/>
+    </svg>
     <span><img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">
       <small>News &amp; discussion from Italy<span class="cursor"></span></small>
     </span>

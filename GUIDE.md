@@ -9,10 +9,28 @@ Redis is the only database. Redigo is the only non-standard Go runtime dependenc
 The header follows the approximate daylight hours in Rome. Two cached
 scripts load in order in the page head so the sky is drawn before the
 first paint, even on a long thread. While the tab is visible,
-`web/sky.js` redraws the sky once a minute. Cloud shapes and
+`web/sky.js` normally redraws the sky once a minute. Cloud shapes and
 positions come from the time, so they continue across page loads without
 cookies or server requests. The original sunset SVG stays in place if
 JavaScript or canvas is unavailable.
+
+From December 8 through January 6 (Rome time), the same clock adds snow,
+a decorated tree and a strand of lights between street lamps. Adjust
+`decemberStart` and `januaryEnd` in `web/sky.js` to change the dates.
+On the first visit of the season a comet reveals the snowy skyline.
+The browser stores the season's starting year in `mz:christmas` and removes
+it on the first ordinary header after the holidays. The next December
+still gets a fresh entrance if the browser skipped the intervening months.
+Reduced motion or unavailable local storage skips the entrance. At each
+seasonal midnight a shooting star crosses the header for one minute,
+advancing once a second. With reduced motion the star stays still.
+
+Three events run from 00:00 until 06:00 in Rome. Santa crosses the sky
+on December 25, fireworks light up the new year on January 1 and La Befana
+flies over Rome on January 6. Presents stay under the tree from December 25
+through January 6. Every five-minute window throughout the season has
+a 1 in 1,000 chance of a UFO sighting. The renderer hashes the time so
+all visitors see the same encounters, even across reloads.
 
 Run `python3 scripts/art.py` to regenerate the header, skyline data, icons,
 social image and card background. Add `--check` to compare the generated
