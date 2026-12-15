@@ -43,7 +43,7 @@ type account struct {
 	Founder, Mod, Linked             bool
 	Moderates, Founds                []string
 	Headline                         string
-	NewTab                           bool
+	NewTab, NewTabExternalOnly       bool
 	Welcome, WelcomePending          bool
 }
 
@@ -66,7 +66,7 @@ func (s *store) lookup(name string) (*account, error) {
 		earnedDay: number(m["earned_day"]), earned: number(m["earned"]),
 		Spent: number(m["spent"]), SpentPartial: m["spent_partial"] == "1",
 		Welcome: m["welcome"] == "42", WelcomePending: m["welcome_pending"] == "1",
-		Headline: m["headline"], NewTab: m["tab"] == "new",
+		Headline: m["headline"], NewTab: m["tab"] == "new", NewTabExternalOnly: m["tab_external_only"] == "1",
 		Mod: m["founder"] == "1" && m["mod"] == "1", Moderates: moderates, Founds: founds,
 		Founder: m["founder"] == "1", Linked: m["telegram"] != ""}, nil
 }
@@ -205,7 +205,7 @@ func (q *request) post(path string, f url.Values) error {
 		if (headline != "external" && headline != "comments") || (tab != "same" && tab != "new") {
 			return bad("Choose how to open story links.")
 		}
-		if _, err := q.run(accounts, "links", q.Now, name, headline, tab); err != nil {
+		if _, err := q.run(accounts, "links", q.Now, name, headline, tab, f.Get("external_only") == "1"); err != nil {
 			return err
 		}
 		return q.redirect("/account?saved=links#story-links")

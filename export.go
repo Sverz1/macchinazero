@@ -38,7 +38,7 @@ type accountExport struct {
 	SpentPartial                                           bool
 	TelegramLinked, Moderator, Founder                     bool
 	StoryTitles                                            string
-	NewTab                                                 bool
+	NewTab, NewTabExternalOnly                             bool
 	Following                                              []string
 	Moderates, Founds                                      []string
 	Bookmarks, UnreadReplies, SubscribedStories            []int64
@@ -74,7 +74,8 @@ func (q *request) exportAccount(f url.Values) error {
 	data := accountExport{Name: u.Name, Bio: u.Bio, Website: u.Website, Avatar: u.Avatar,
 		Created: u.Created, Balance: u.Balance, Held: u.Held, ReadingSeconds: number(fields["reading"]), NextMiningTime: number(fields["next"]),
 		Spent: u.Spent, SpentPartial: u.SpentPartial, EarnedToday: q.EarnedToday(),
-		TelegramLinked: u.Linked, Moderator: u.Reviewer(), Moderates: u.Moderates, Founds: u.Founds, Founder: u.Founder, StoryTitles: u.Headline, NewTab: u.NewTab, Following: p.Followed, Streetcred: p.Transactions}
+		TelegramLinked: u.Linked, Moderator: u.Reviewer(), Moderates: u.Moderates, Founds: u.Founds, Founder: u.Founder,
+		StoryTitles: u.Headline, NewTab: u.NewTab, NewTabExternalOnly: u.NewTabExternalOnly, Following: p.Followed, Streetcred: p.Transactions}
 	if data.StoryTitles == "" {
 		data.StoryTitles = "external"
 	}

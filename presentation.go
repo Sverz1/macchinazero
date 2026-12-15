@@ -168,6 +168,24 @@ func (r row) CanReply() bool {
 	return !r.Closed && !r.ClosedThreads[r.Item.Root] && (r.Item.Source == nil || r.Item.Source.Status != "discussion")
 }
 
+func (p *page) NewTabFor(raw string) bool {
+	if p.User == nil || !p.User.NewTab {
+		return false
+	}
+	if !p.User.NewTabExternalOnly {
+		return true
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	// The www alias and community subdomains lead back to this site.
+	site := url.URL{Host: p.host}
+	local := strings.ToLower(strings.TrimSuffix(site.Hostname(), "."))
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	return host != local && !strings.HasSuffix(host, "."+local)
+}
+
 func domain(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {

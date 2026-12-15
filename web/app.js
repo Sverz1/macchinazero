@@ -39,6 +39,44 @@ if (communities) {
   });
 }
 
+const linkHelp = $('#external-help');
+if (linkHelp?.showPopover) {
+  const trigger = $('[popovertarget="external-help"]');
+  let timer, preview = false;
+  function showHelp() {
+    clearTimeout(timer);
+    if (linkHelp.matches(':popover-open')) return;
+    preview = true;
+    linkHelp.showPopover({source:trigger});
+  }
+  function leaveHelp() {
+    clearTimeout(timer);
+    if (!preview) return;
+    timer = setTimeout(() => {
+      if (!trigger.matches(':hover,:focus-visible') && !linkHelp.matches(':hover')) linkHelp.hidePopover();
+    }, 150);
+  }
+  trigger.onpointerenter = e => {
+    if (e.pointerType === 'touch') return;
+    clearTimeout(timer);
+    timer = setTimeout(showHelp, 300);
+  };
+  trigger.onfocus = () => { if (trigger.matches(':focus-visible')) showHelp(); };
+  trigger.onblur = trigger.onpointerleave = linkHelp.onpointerleave = leaveHelp;
+  linkHelp.onpointerenter = () => clearTimeout(timer);
+  // A click keeps a preview open. Further clicks, outside taps and Escape
+  // use the browser's normal popover behavior.
+  trigger.onclick = e => {
+    clearTimeout(timer);
+    if (preview) e.preventDefault();
+    preview = false;
+  };
+  linkHelp.onbeforetoggle = e => {
+    clearTimeout(timer);
+    if (e.newState === 'closed') preview = false;
+  };
+}
+
 const keyForm = $('#confirm-key');
 if (keyForm) {
   const saved = keyForm.elements.saved;

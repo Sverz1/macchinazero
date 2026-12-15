@@ -219,6 +219,57 @@ func TestStoryPreferencesAndOPML(t *testing.T) {
 	}
 }
 
+func TestExternalOnlyStoryLinks(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	key := founder(t, s, "reader")
+	q := authorRequest(t, s, "reader", now)
+	must(t, q.login("reader", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	view := func(path string) string { return getPage(t, q.app, path, 200, session).Body.String() }
+	const checked = `name="external_only" value="1" checked`
+	if strings.Contains(view("/account"), checked) {
+		t.Fatal("external links only should be opt-in")
+	}
+	story := &item{content: content{Title: "Article", URL: "https://example.org/article"}}
+	_, err := s.insert(story, "reader", "", "", now)
+	must(t, err)
+	form := url.Values{"headline": {"comments"}, "tab": {"new"}, "external_only": {"1"}}
+	must(t, q.post("/account/links", form))
+	if !strings.Contains(view("/account"), checked) {
+		t.Fatal("external links only was not saved")
+	}
+	thread := view(story.Permalink())
+	if !strings.Contains(thread, `href="`+story.Permalink()+`">Article</a>`) ||
+		!strings.Contains(thread, `href="`+story.URL+`" rel="ugc nofollow noreferrer noopener" target="_blank"`) {
+		t.Fatal("the discussion should stay in this tab while its source opens in a new tab")
+	}
+	form.Set("headline", "external")
+	must(t, q.post("/account/links", form))
+	if !strings.Contains(view("/"), `href="`+story.URL+`" target="_blank">Article</a>`) {
+		t.Fatal("the external title should open in a new tab")
+	}
+	q = authorRequest(t, s, "reader", now)
+	p := &page{request: q}
+	for _, local := range []string{"/item/1", q.origin + "/about", "https://WWW.example.test/", "https://music.example.test/"} {
+		if p.NewTabFor(local) {
+			t.Errorf("same-site destination opened in a new tab: %s", local)
+		}
+	}
+	if !p.NewTabFor("https://anotherexample.test/") {
+		t.Fatal("a hostname suffix alone is not a site match")
+	}
+	must(t, q.exportAccount(url.Values{"key": {key}}))
+	if !strings.Contains(q.w.(*httptest.ResponseRecorder).Body.String(), `"NewTabExternalOnly":true`) {
+		t.Fatal("account export omitted the tab preference")
+	}
+	form.Del("external_only")
+	must(t, q.post("/account/links", form))
+	if strings.Contains(view("/account"), checked) {
+		t.Fatal("unchecking external links only did not clear the preference")
+	}
+}
+
 func TestSeedExistingFrontPages(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()
