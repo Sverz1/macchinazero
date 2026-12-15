@@ -200,7 +200,7 @@ func TestStoryPreferencesAndOPML(t *testing.T) {
 	checkSettings("/account?saved=links", "comments", "new", true)
 	checkSettings("/account", "comments", "new", false)
 	thread := getPage(t, q.app, story.Permalink(), 200, session).Body.String()
-	if !strings.Contains(thread, `href="`+story.Permalink()+`" rel="noopener" target="_blank">Story</a>`) ||
+	if !strings.Contains(thread, `href="`+story.Permalink()+`">Story</a>`) ||
 		!strings.Contains(thread, `class="story-source" href="`+story.URL+`" rel="ugc nofollow noreferrer noopener" target="_blank"`) ||
 		!strings.Contains(getPage(t, q.app, "/", 200, nil).Body.String(), defaultLink) {
 		t.Fatal("title or source preferences incorrect or visible to guests")
@@ -227,31 +227,37 @@ func TestExternalOnlyStoryLinks(t *testing.T) {
 	must(t, q.login("reader", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
 	view := func(path string) string { return getPage(t, q.app, path, 200, session).Body.String() }
-	const checked = `name="external_only" value="1" checked`
-	if strings.Contains(view("/account"), checked) {
-		t.Fatal("external links only should be opt-in")
+	settings := view("/account")
+	if !strings.Contains(settings, "<legend>Open external links in</legend>") || strings.Contains(settings, `name="external_only"`) {
+		t.Fatal("tab preference should apply only to external links without a separate checkbox")
 	}
 	story := &item{content: content{Title: "Article", URL: "https://example.org/article"}}
 	_, err := s.insert(story, "reader", "", "", now)
 	must(t, err)
-	form := url.Values{"headline": {"comments"}, "tab": {"new"}, "external_only": {"1"}}
-	must(t, q.post("/account/links", form))
-	if !strings.Contains(view("/account"), checked) {
-		t.Fatal("external links only was not saved")
-	}
+	// Existing accounts with the old checkbox unchecked keep their tab choice.
+	_, err = s.do("HSET", s.prefix+"u:reader", "headline", "comments", "tab", "new", "tab_external_only", "0")
+	must(t, err)
 	thread := view(story.Permalink())
 	if !strings.Contains(thread, `href="`+story.Permalink()+`">Article</a>`) ||
 		!strings.Contains(thread, `href="`+story.URL+`" rel="ugc nofollow noreferrer noopener" target="_blank"`) {
 		t.Fatal("the discussion should stay in this tab while its source opens in a new tab")
 	}
-	form.Set("headline", "external")
+	form := url.Values{"headline": {"external"}, "tab": {"new"}}
 	must(t, q.post("/account/links", form))
 	if !strings.Contains(view("/"), `href="`+story.URL+`" target="_blank">Article</a>`) {
 		t.Fatal("the external title should open in a new tab")
 	}
+	localStory := &item{content: content{Title: "Community", URL: "https://music.example.test/"}}
+	_, err = s.insert(localStory, "reader", "", "", now)
+	must(t, err)
+	thread = view(localStory.Permalink())
+	if !strings.Contains(thread, `href="`+localStory.URL+`">Community</a>`) ||
+		!strings.Contains(thread, `class="story-source" href="`+localStory.URL+`" rel="ugc nofollow noreferrer noopener" title=`) {
+		t.Fatal("same-site story titles and source links should stay in the current tab")
+	}
 	q = authorRequest(t, s, "reader", now)
 	p := &page{request: q}
-	for _, local := range []string{"/item/1", q.origin + "/about", "https://WWW.example.test/", "https://music.example.test/"} {
+	for _, local := range []string{"/item/1", q.origin + "/about", "https://WWW.example.test/", "https://music.example.test.:443/"} {
 		if p.NewTabFor(local) {
 			t.Errorf("same-site destination opened in a new tab: %s", local)
 		}
@@ -260,13 +266,16 @@ func TestExternalOnlyStoryLinks(t *testing.T) {
 		t.Fatal("a hostname suffix alone is not a site match")
 	}
 	must(t, q.exportAccount(url.Values{"key": {key}}))
-	if !strings.Contains(q.w.(*httptest.ResponseRecorder).Body.String(), `"NewTabExternalOnly":true`) {
-		t.Fatal("account export omitted the tab preference")
+	data := q.w.(*httptest.ResponseRecorder).Body.String()
+	if !strings.Contains(data, `"NewTab":true`) || strings.Contains(data, "NewTabExternalOnly") {
+		t.Fatal("account export should include only the current tab preference")
 	}
-	form.Del("external_only")
+	form.Set("tab", "same")
 	must(t, q.post("/account/links", form))
-	if strings.Contains(view("/account"), checked) {
-		t.Fatal("unchecking external links only did not clear the preference")
+	thread = view(story.Permalink())
+	if !strings.Contains(thread, `href="`+story.URL+`">Article</a>`) ||
+		!strings.Contains(thread, `class="story-source" href="`+story.URL+`" rel="ugc nofollow noreferrer noopener" title=`) {
+		t.Fatal("same tab should apply to both the external title and source link")
 	}
 }
 

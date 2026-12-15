@@ -235,7 +235,7 @@ label input,label select,label textarea {margin-top:5px}
 .panel .secondary,.inline .secondary {color:var(--ink);background:var(--tint);border:1px solid var(--border)}
 #story-links {scroll-margin-top:24px}
 .account-settings [role=status] {margin-left:8px;color:var(--active);font:600 12px var(--mono)}
-#story-links:has(+ form input:checked:not([checked]),+ form input[checked]:not(:checked)) [role=status] {display:none}
+#story-links:has(+ form input:checked:not([checked])) [role=status] {display:none}
 .link-settings {display:grid;gap:14px;margin-top:16px;font-size:14px}
 .link-settings fieldset {display:grid;grid-template-columns:1fr 1fr;min-width:0;margin:0;padding:0;border:0}
 .link-settings legend {padding:0;margin-bottom:6px;color:var(--muted);font-size:13px;font-weight:600}
@@ -248,15 +248,6 @@ label input,label select,label textarea {margin-top:5px}
 .link-settings input:checked+span {background:var(--tint);color:var(--active);border-color:currentColor;box-shadow:inset 0 -2px;font-weight:650}
 .link-settings label:has(:checked) {z-index:1}
 .link-settings input:focus-visible+span {outline:3px solid #e27546;outline-offset:2px}
-.external-only {grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:8px}
-.external-only label {display:flex;align-items:center;gap:8px;cursor:pointer}
-.external-only input {width:17px;height:17px;margin:0;accent-color:var(--active);cursor:pointer}
-.external-only button {anchor-name:--external-help;min-height:28px;padding:0;background:transparent;box-shadow:none;color:var(--muted);font:500 13px system-ui,sans-serif;cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
-.external-only button:hover,.external-only:has(:popover-open) button {color:var(--active)}
-#external-help {width:min(300px,100vw - 28px);padding:10px 12px;border:0;background:var(--night);color:white;box-shadow:2px 2px var(--active);font:13px/1.45 var(--mono)}
-@supports (position-area:top) {
-  #external-help {inset:auto;margin:0 14px;position-anchor:--external-help;position-area:top;position-try-fallbacks:flip-block}
-}
 .link-settings>button {justify-self:start;min-height:40px;min-width:84px}
 @media(forced-colors:active) {
   .link-settings input:checked+span {border-bottom:4px solid Highlight}

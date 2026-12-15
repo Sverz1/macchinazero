@@ -79,7 +79,7 @@ local function readingReward()
 end
 local founder = field('founder') == '1'
 if op == 'links' then
-    call('HSET',key,'headline',ARGV[5],'tab',ARGV[6],'tab_external_only',ARGV[7])
+    call('HSET',key,'headline',ARGV[5],'tab',ARGV[6])
 elseif op == 'rotate' then
     if field('key') ~= ARGV[5] then return '!Your access key changed. Sign in again.' end
     cancelInvitation(p,name)

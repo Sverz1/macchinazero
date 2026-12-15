@@ -95,7 +95,7 @@
   {{if .Fresh}}<div class="fresh just-posted"><b>Just posted</b>
     {{range .Fresh}}
       <span data-fresh-for="{{$.FreshSeconds .}}" data-published="{{.Seq}}">
-        <a href="{{.Permalink}}" title="Open discussion"{{if $.NewTabFor .Permalink}} target="_blank" rel="noopener"{{end}}>{{.Title}}</a>
+        <a href="{{.Permalink}}" title="Open discussion">{{.Title}}</a>
       </span>
     {{end}}
     <button type="button" aria-label="Dismiss just posted stories" title="Dismiss these stories" hidden>×</button>
@@ -125,14 +125,13 @@
   {{template "score" .}}
   <div class="story-main">
     {{$useSource := and .Item.URL (not (and .User (eq .User.Headline "comments")))}}
-    {{$titleURL := $discussion}}{{if $useSource}}{{$titleURL = .Item.URL}}{{end}}
-    {{$blank := .NewTabFor $titleURL}}
+    {{$blank := .NewTabFor .Item.URL}}
     <h2>{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}
-      <a class="headline" {{if $useSource}}rel="ugc nofollow noreferrer noopener" {{end}}href="{{$titleURL}}"{{if and $blank (not $useSource)}} rel="noopener"{{end}}{{if $blank}} target="_blank"{{end}}>{{.Item.Title}}</a>
+      <a class="headline" {{if $useSource}}rel="ugc nofollow noreferrer noopener" href="{{.Item.URL}}"{{if $blank}} target="_blank"{{end}}{{else}}href="{{$discussion}}"{{end}}>{{.Item.Title}}</a>
       {{if and .Item.URL (not .Story)}}<span class="domain">{{domain .Item.URL}}</span>{{end}}
     </h2>
     {{if and .Story .Item.URL}}
-    <a class="story-source" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if .NewTabFor .Item.URL}} target="_blank"{{end}} title="{{.Item.URL}}">
+    <a class="story-source" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if $blank}} target="_blank"{{end}} title="{{.Item.URL}}">
       <span dir="ltr">{{.Item.URL}}</span><b>Open ↗</b>
     </a>
     {{end}}

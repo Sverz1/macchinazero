@@ -126,16 +126,11 @@
         <span>{{icon "bubble"}}Comments</span></label>
     </fieldset>
     <fieldset>
-      <legend>Open links in</legend>
+      <legend>Open external links in</legend>
       <label><input type="radio" name="tab" value="same"{{if not .User.NewTab}} checked{{end}}>
         <span>{{icon "tab"}}Same tab</span></label>
       <label><input type="radio" name="tab" value="new"{{if .User.NewTab}} checked{{end}}>
         <span>{{icon "new-tab"}}New tab</span></label>
-      <div class="external-only">
-        <label><input type="checkbox" name="external_only" value="1"{{if .User.NewTabExternalOnly}} checked{{end}}>Apply only to external links</label>
-        <button type="button" popovertarget="external-help" aria-describedby="external-help">How it works</button>
-        <small id="external-help" popover role="tooltip">When checked, <strong>New tab</strong> applies only to links to other sites. Discussions and other Macchina Zero links stay in the current tab.</small>
-      </div>
     </fieldset>
     <button>Save</button>
   </form>

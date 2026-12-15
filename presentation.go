@@ -172,11 +172,8 @@ func (r row) CanReply() bool {
 }
 
 func (p *page) NewTabFor(raw string) bool {
-	if p.User == nil || !p.User.NewTab {
+	if raw == "" || p.User == nil || !p.User.NewTab {
 		return false
-	}
-	if !p.User.NewTabExternalOnly {
-		return true
 	}
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {

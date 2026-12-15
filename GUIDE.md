@@ -374,18 +374,17 @@ to members.
 
 ## Reading and syndication
 
-Under `/account#story-links`, choose whether a title opens the article or the
-discussion and whether to open a new tab. Link stories default to the article
-in the current tab. Text stories always lead to the discussion. The source
-address and Open button on a discussion always lead to the article.
-With **New tab** selected, check **Apply only to external links** to keep
-discussions and other same-site destinations in the current tab. This option
-is off by default.
+Under `/account#story-links`, choose whether a title opens the article
+(the default) or the discussion. Text stories always lead to the discussion.
+The source address and Open button on a discussion always lead to the article.
+**Open external links in** controls whether articles on other sites open
+in the same tab (the default) or a new tab. Macchina Zero links always
+stay in the current tab.
 
 Just posted gives the two newest submissions up to ten minutes of extra
 visibility on Top. It skips negative scores and stories already in the first
-six positions. Its links always open the discussion, honoring the tab
-preference. Click × to dismiss the strip in this browser until a newer
+six positions. Its links always open the discussion in the current tab.
+Click × to dismiss the strip in this browser until a newer
 submission qualifies. A shortcut never changes the ranking or qualifies for Top RSS.
 
 Public RSS 2.0 feeds each hold up to 50 entries. They ignore sessions, use
