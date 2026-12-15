@@ -54,6 +54,27 @@ func (p *page) roleScope(args url.Values) error {
 	return p.communityHeader(args.Get("sub"))
 }
 
+// Keep validation failures in the selected community. Authorization and
+// scope failures must still use the ordinary not-found page.
+func (p *page) roleError(err error) error {
+	refusal, ok := err.(*problem)
+	if !ok || (refusal.code != 400 && refusal.code != 404) {
+		return err
+	}
+	canVote := p.Board != nil && p.Board.CanVote || p.Election != nil && p.Election.CanVote
+	if !canVote {
+		return err
+	}
+	p.Mode, p.Message = "role-error", refusal.message
+	if refusal.code == 404 {
+		p.Message = "That member isn’t available for this role."
+	}
+	if err := p.navigation(); err != nil {
+		return err
+	}
+	return p.render(refusal.code, p)
+}
+
 // Preserve the original Home markers for an election open at upgrade.
 func (q *request) founderMarker(sub, round string) string {
 	if sub != "" {

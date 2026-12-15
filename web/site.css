@@ -830,42 +830,39 @@ details.composer>summary {color:inherit;gap:5px}
 .role-picker label {flex:1 1 9rem;min-width:0;max-width:22rem;font-size:14px;font-weight:600}
 .role-picker button {min-height:43px}
 .role-actions {display:flex;flex-wrap:wrap;gap:10px}
-.admin-rosters,.role-nomination,.election {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
-.role-roster,.role-nomination,.election {margin-top:24px}
+.admin-rosters,.role-nomination,.role-review {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.role-roster,.role-nomination,.role-review {margin-top:24px}
 .role-roster {padding:22px 0 25px;border-block:1px solid var(--line)}
-.role-roster h2,.role-nomination h2,.election h2 {margin:0}
-.role-roster h2 small,.admin-vote small strong,.founder-candidate strong {font:600 13px var(--mono);color:var(--ink);background:var(--highlight);padding:2px 6px}
+.role-roster h2,.role-nomination h2,.role-review h2 {margin:0}
+.role-roster h2 small,.role-candidate strong {font:600 13px var(--mono);color:var(--ink);background:var(--highlight);padding:2px 6px}
 .role-roster h2 small {margin-left:4px;vertical-align:2px}
 .role-roster p,.role-nomination p {font-size:14px;color:var(--muted);margin:6px 0 0}
 .role-members+p {margin-top:16px}
 .role-roster:last-child {border-bottom:0;padding-bottom:0}
 .admin-rosters .admin-empty {margin-top:18px;background:var(--tint);padding:13px 15px}
-.role-members {display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:18px 8px;list-style:none;padding:0;margin:20px 0 0;text-align:center;font:600 13px var(--mono)}
-.role-members li {min-width:0}
+.role-members {display:flex;flex-wrap:wrap;gap:18px 12px;list-style:none;padding:0;margin:20px 0 0;text-align:center;font:600 13px var(--mono)}
+.role-members li {min-width:82px;max-width:100%}
 .role-members .avatar {width:52px;height:52px}
 .role-members span {display:block;margin-top:8px}
 .role-change {display:inline-block;margin-top:6px;font:12px system-ui;color:var(--muted)}
 .role-change:hover {color:var(--voted)}
-.admin-vote {padding:15px 0}
-h2+.admin-vote {border:0}
-.admin-candidate {display:flex;align-items:center;gap:12px;font-size:16px}
-.admin-candidate .avatar {width:44px;height:44px}
-.admin-candidate small {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px}
-.role-nomination,.election {background:var(--tint);padding:18px 20px}
+.role-review.admin-vote {align-items:center}
+.admin-vote+.admin-vote {margin-top:10px}
+.role-page [role=status] {border-left-color:var(--active);font-size:15px}
+.role-nomination,.role-review {background:var(--tint);padding:18px 20px}
 .role-nomination {align-items:center}
 .role-nomination strong {color:var(--ink)}
-.admin-review {max-width:620px}
 @media(max-width:850px) {
-  .role-nomination,.election {grid-template-columns:1fr;gap:16px}
+  .role-nomination,.role-review {grid-template-columns:1fr;gap:16px}
 }
 @media(max-width:690px) {
   .role-page .panel-links {font-size:13px;column-gap:12px}
   .admin-rosters {grid-template-columns:1fr;gap:22px}
   .role-roster {padding:18px 0;margin-top:18px}
-  .role-members {margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+  .role-members {margin-top:14px}
+  .role-members li {min-width:74px}
   .role-members .avatar {width:46px;height:46px}
-  .role-nomination,.election {padding:14px;margin-top:16px}
-  .admin-vote {gap:14px}
+  .role-nomination,.role-review {padding:14px;margin-top:16px}
 }
 
 /* Keep the length and the next price in sight on narrow story forms. */
@@ -893,17 +890,18 @@ h2+.admin-vote {border:0}
 .story-tools label {width:auto}
 .story-tools [data-count] {margin-left:auto}
 
-.founder-candidate {display:flex;align-items:center;gap:14px}
-.founder-candidate .avatar {width:52px;height:52px}
-.founder-candidate strong {display:inline-block;margin-top:4px}
-.founder-candidate small {display:block;margin-top:4px}
-.election {font-size:15px;align-items:start}
-.election p,.election details,.election .stack {margin:12px 0 0}
-.election .stack:first-child,.election p:first-child {margin:0}
-.election .notice {background:var(--paper)}
-.election .secondary {background:var(--paper)}
-.election .role-actions {align-items:center;gap:14px}
-.election fieldset {border:0;margin:0;padding:0;min-width:0}
-.election legend {padding:0;font-weight:600}
-.election fieldset label {display:inline-flex;align-items:center;width:auto;gap:7px;margin:12px 20px 0 0;cursor:pointer}
-.election input[type=radio] {width:18px;height:18px;margin:0;accent-color:var(--active)}
+.role-candidate {display:flex;align-items:center;gap:14px}
+.role-candidate .avatar {width:52px;height:52px}
+.role-candidate strong {display:inline-block;margin-top:4px}
+.role-candidate small {display:block;margin-top:4px}
+.role-review {font-size:15px;align-items:start}
+.role-review p,.role-review details,.role-review .stack {margin:12px 0 0}
+.role-review .stack:first-child,.role-review p:first-child {margin:0}
+.role-review .notice {background:var(--paper)}
+.role-review .secondary {background:var(--paper)}
+.role-review .role-actions {align-items:center;gap:14px}
+.role-review button {max-width:100%;overflow-wrap:anywhere}
+.role-review fieldset {border:0;margin:0;padding:0;min-width:0}
+.role-review legend {padding:0;font-weight:600}
+.role-review fieldset label {display:inline-flex;align-items:center;width:auto;gap:7px;margin:12px 20px 0 0;cursor:pointer}
+.role-review input[type=radio] {width:18px;height:18px;margin:0;accent-color:var(--active)}

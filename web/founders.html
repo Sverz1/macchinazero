@@ -36,9 +36,9 @@
 {{define "founder-vote"}}
   {{$e := .Election}}
   {{if eq $e.Eligible 1}}
-    <p class="notice">Your nomination counts as approval. No further vote is needed.</p>
+    <p class="notice" role="status">Your nomination counts as approval. No further vote is needed.</p>
   {{else if $e.Voted}}
-    <p class="notice">Vote recorded. The result is decided at the deadline or once everyone responds.</p>
+    <p class="notice" role="status">Vote recorded. The result is decided at the deadline or once everyone responds.</p>
   {{else}}
     <form class="stack" action="/founders" method="post">
       <fieldset>
@@ -63,50 +63,37 @@
   {{end}}
 {{end}}
 
+{{define "founder-rules"}}
+  {{$e := .Election}}
+  {{if $e.Removal}}
+    <p>Removal needs support from {{template "founder-majority" $e}}. The founder under review can’t vote or veto the decision.</p>
+    <p>Only the founder role in <strong>{{scope .Sub}}</strong> ends. Their account, balance and other roles stay intact.</p>
+    {{if and (not .Sub) (eq .OperatorName $e.Candidate)}}<p class="notice">This founder manages privacy requests. The server operator will need to designate another founder to keep the inbox accessible.</p>{{end}}
+  {{else}}
+    {{template "founder-powers" .}}
+    {{if eq $e.Eligible 1}}
+      <p>{{if $e.CanVote}}The nomination takes effect as soon as the candidate accepts.{{else}}The sole founder has approved your nomination. Accepting makes you a founder immediately.{{end}}</p>
+    {{else}}
+      <p>Appointment requires support from {{template "founder-majority" $e}}. {{if not $e.Accepted}}Founders can vote before {{if $e.CanVote}}the candidate accepts{{else}}you accept{{end}}.{{end}}</p>
+    {{end}}
+  {{end}}
+{{end}}
+
 {{define "founder-proposal"}}
   {{$e := .Election}}
   <div>
-    <div class="founder-candidate">
-      {{if .Profile}}{{avatar .Profile.Name .Profile.Avatar}}{{else}}{{avatar $e.Candidate (index $e.Avatars $e.Candidate)}}{{end}}
+    <div class="role-candidate">
+      {{avatar $e.Candidate (index $e.Avatars $e.Candidate)}}
       <div>
         <h2><a href="/u/{{$e.Candidate}}">{{$e.Candidate}}</a></h2>
-        {{if .Profile}}
-          <small>Joined {{date .Profile.Created}}</small>
-          <small>{{.Profile.Accepted}} published</small>
-        {{else}}
-          <strong>{{if $e.Removal}}Removal proposed{{else if $e.Accepted}}Nomination accepted{{else if $e.CanVote}}Awaiting acceptance{{else}}Awaiting your decision{{end}}</strong>
-          <small>Closes {{date $e.Expires}}</small>
-        {{end}}
+        <strong>{{if $e.Removal}}Removal proposed{{else if $e.Accepted}}Nomination accepted{{else if $e.CanVote}}Awaiting acceptance{{else}}Awaiting your decision{{end}}</strong>
+        <small>Closes {{date $e.Expires}}</small>
       </div>
     </div>
-    {{if $e.Removal}}
-      <p>Removal needs support from {{template "founder-majority" $e}}. The founder under review can’t vote or veto the decision.</p>
-      <p>Only the founder role in <strong>{{scope .Sub}}</strong> ends. Their account, balance and other roles stay intact.</p>
-      {{if and (not .Sub) (eq .OperatorName $e.Candidate)}}<p class="notice">This founder manages privacy requests. The server operator will need to designate another founder to keep the inbox accessible.</p>{{end}}
-    {{else}}
-      {{template "founder-powers" .}}
-      {{if eq $e.Eligible 1}}
-        <p>{{if $e.CanVote}}The nomination takes effect as soon as the candidate accepts.{{else}}The sole founder has approved your nomination. Accepting makes you a founder immediately.{{end}}</p>
-      {{else}}
-        <p>Appointment requires support from {{template "founder-majority" $e}}. {{if not $e.Accepted}}Founders can vote before {{if $e.CanVote}}the candidate accepts{{else}}you accept{{end}}.{{end}}</p>
-      {{end}}
-    {{end}}
-    {{if .Profile}}
-      <p>The proposal lasts seven days. {{if $e.Removal}}Only founders here can see it.{{else}}Only founders and the candidate can see it.{{end}} {{if gt $e.Eligible 1}}You’ll vote separately.{{end}}</p>
-    {{end}}
+    {{template "founder-rules" .}}
   </div>
   <div>
-    {{if .Profile}}
-      <h2>{{if $e.Removal}}Propose removing {{$e.Candidate}}{{else}}Nominate {{$e.Candidate}}{{end}} as a founder of {{scope .Sub}}?</h2>
-      <form class="stack" action="/founders" method="post">
-        {{template "founder-fields" .}}
-        <div class="role-actions">
-          {{if $e.Removal}}<button name="action" value="remove" class="danger">Start removal vote</button>
-          {{else}}<button name="action" value="nominate">Nominate {{$e.Candidate}}</button>{{end}}
-          <a href="{{.ScopedURL "/founders"}}">Cancel</a>
-        </div>
-      </form>
-    {{else if not $e.CanVote}}
+    {{if not $e.CanVote}}
       <h2>{{if $e.Accepted}}You accepted this nomination{{else}}Accept your nomination?{{end}}</h2>
       <p>{{if gt $e.Eligible 1}}You can withdraw your acceptance until the vote closes. Voting ends at the deadline or once everyone responds. {{end}}Appointments are public. {{if not .Sub}}You may need to sign in again.{{end}}</p>
       <form class="stack" action="/founders" method="post">
@@ -117,7 +104,7 @@
         </div>
       </form>
     {{else if and $e.Removal (eq $e.Candidate .User.Name)}}
-      <p class="notice">This vote concerns your role. No action is needed from you.</p>
+      <p class="notice" role="status">This vote concerns your role. No action is needed from you.</p>
     {{else}}
       {{template "founder-vote" .}}
     {{end}}
@@ -131,54 +118,44 @@
 
 {{define "founders"}}
   {{$e := .Election}}
-  <section class="panel role-page">
-    <div class="panel-heading">
-      <h1>{{if $e.CanVote}}Founders of{{else}}Your founder nomination for{{end}} <a href="{{if .Sub}}/s/{{.Sub}}{{else}}/{{end}}">{{scope .Sub}}</a></h1>
-      <div class="panel-links">
-        <a href="{{.ScopedURL "/admins"}}">Admins</a>
-        <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
-      </div>
-    </div>
-    {{if .Message}}<p class="notice" role="status">{{.Message}}</p>{{end}}
-    {{if eq .Mode "resign"}}
-      <section class="election">{{template "founder-resign" .}}</section>
-    {{else}}
-      {{if $e.Candidate}}
-        <section class="election">{{template "founder-proposal" .}}</section>
-      {{end}}
-      <section class="role-roster">
-        <h2>Current founders <small>{{len $e.Members}} / 20</small></h2>
-        {{if not $e.Candidate}}{{template "founder-powers" .}}{{end}}
-        <ul class="role-members">
-          {{range $e.Members}}
-            <li>
-              <a href="/u/{{.}}">{{avatar . (index $e.Avatars .)}}<span>{{.}}</span></a>
-              {{if and $e.CanVote (not $.Profile)}}
-                {{if eq . $.User.Name}}
-                  {{if gt (len $e.Members) 1}}<a class="role-change" href="/founders?sub={{$.Sub}}&amp;resign=1">Step down…</a>{{end}}
-                {{else if and (not $e.Candidate) (ge (len $e.Members) 3)}}
-                  <a class="role-change" href="/founders?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1" aria-label="Propose removing {{.}} as founder">Remove…</a>
-                {{end}}
-              {{end}}
-            </li>
-          {{end}}
-        </ul>
-        {{if not $e.Candidate}}
-          {{if eq (len $e.Members) 1}}<p>Appoint a second founder before stepping down.</p>
-          {{else if eq (len $e.Members) 2}}<p>Either founder can step down. Removal by vote requires at least three founders.</p>
-          {{else if $e.Full}}<p>All 20 founder positions are filled.</p>{{end}}
-        {{end}}
-      </section>
-      {{if and $e.CanVote (not $e.Candidate) (not $e.Full)}}
-        <section class="role-nomination">
-          <div>
-            <h2>Nominate a founder</h2>
-            {{if eq $e.Eligible 1}}<p>You’re the sole founder, so no vote is needed. The nominee has seven days to accept and becomes a founder as soon as they do.</p>
-            {{else}}<p>Nominate one member at a time. They must accept and win the support of {{template "founder-majority" $e}} within seven days.</p>{{end}}
-          </div>
-          {{template "role-picker" .}}
-        </section>
-      {{end}}
+  {{if eq .Mode "resign"}}
+    <section class="role-review">{{template "founder-resign" .}}</section>
+  {{else}}
+    {{if and $e.Candidate (not .Profile)}}
+      <section class="role-review">{{template "founder-proposal" .}}</section>
     {{end}}
-  </section>
+    <section class="role-roster">
+      <h2>Current founders <small>{{len $e.Members}} / 20</small></h2>
+      {{if not $e.Candidate}}{{template "founder-powers" .}}{{end}}
+      <ul class="role-members">
+        {{range $e.Members}}
+          <li>
+            <a href="/u/{{.}}">{{avatar . (index $e.Avatars .)}}<span>{{.}}</span></a>
+            {{if and $e.CanVote (not $.Profile)}}
+              {{if eq . $.User.Name}}
+                {{if gt (len $e.Members) 1}}<a class="role-change" href="/founders?sub={{$.Sub}}&amp;resign=1">Step down…</a>{{end}}
+              {{else if and (not $e.Candidate) (ge (len $e.Members) 3)}}
+                <a class="role-change" href="/founders?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1" aria-label="Propose removing {{.}} as founder">Remove…</a>
+              {{end}}
+            {{end}}
+          </li>
+        {{end}}
+      </ul>
+      {{if not $e.Candidate}}
+        {{if eq (len $e.Members) 1}}<p>Appoint a second founder before stepping down.</p>
+        {{else if eq (len $e.Members) 2}}<p>Either founder can step down. Removal by vote requires at least three founders.</p>
+        {{else if $e.Full}}<p>All 20 founder positions are filled.</p>{{end}}
+      {{end}}
+    </section>
+    {{if and $e.CanVote (not $e.Candidate) (not $e.Full)}}
+      <section class="role-nomination">
+        <div>
+          <h2>Nominate a founder</h2>
+          {{if eq $e.Eligible 1}}<p>You’re the sole founder, so no vote is needed. The nominee has seven days to accept and becomes a founder as soon as they do.</p>
+          {{else}}<p>Nominate one member at a time. They must accept and win the support of {{template "founder-majority" $e}} within seven days.</p>{{end}}
+        </div>
+        {{template "role-picker" .}}
+      </section>
+    {{end}}
+  {{end}}
 {{end}}

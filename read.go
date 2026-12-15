@@ -258,11 +258,11 @@ func (q *request) read(path string) error {
 			p.Title, key = "Your posts", "by:"+q.viewer()
 		case "/admins":
 			if err := p.moderatorPage(args); err != nil {
-				return err
+				return p.roleError(err)
 			}
 		case "/founders":
 			if err := p.founderPage(args); err != nil {
-				return err
+				return p.roleError(err)
 			}
 		case "/review":
 			if !q.User.Reviewer() {
