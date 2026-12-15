@@ -312,8 +312,11 @@ Redis does not roll back a script that fails partway through.
 Bodies are immutable JSON records in 4,096-slot buckets. The store selects
 Redis Arrays if ARSET is available on first use and otherwise uses hashes. It
 pins that choice per namespace and instance. COMMAND INFO must be permitted for
-Array detection. Search indexes up to 16 title words and keeps 500 recent
-matches per word. The search form accepts one keyword.
+Array detection. Search indexes up to 16 title words and the hostname of
+the submitted URL. Each index keeps the 500 newest matches. On the first
+startup after upgrading, the server reads existing stories from the body
+shards in batches of up to 128 IDs. It saves progress on the primary and
+resumes after a restart.
 
 By default everything lives in the primary. To preassign future ranges, set
 MZ_RANGES to increasing first story IDs and Redis endpoints. For example,
@@ -373,6 +376,10 @@ history. The upgrade never changes balances or attributes anonymous posts
 to members.
 
 ## Reading and syndication
+
+Search accepts a single title word or a source such as `from:example.com`.
+The source matches the URL field only. Case, ports and a leading `www.`
+are ignored. Use `from:blog.example.com` to search that subdomain separately.
 
 Under `/account#story-links`, choose whether a title opens the article
 (the default) or the discussion. If you choose **Comments**, the domain

@@ -98,13 +98,13 @@ func (q *request) read(path string) error {
 			return err
 		}
 	case "/search":
-		p.Title, p.Query = "Search recent titles", strings.TrimSpace(args.Get("q"))
+		p.Title, p.Query = "Search stories", strings.TrimSpace(args.Get("q"))
 		if p.Query != "" {
-			words := terms(p.Query)
-			if len(words) == 0 {
-				return bad("Search for a word of at least two characters.")
+			var err error
+			key, err = searchKey(p.Query)
+			if err != nil {
+				return err
 			}
-			key = "word:" + words[0]
 		}
 	case "/edit", "/delete":
 		if q.User == nil {

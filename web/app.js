@@ -39,6 +39,27 @@ if (communities) {
   });
 }
 
+const searchQuery = $('.search-query');
+if (searchQuery) {
+  // Keep the entire query in the native input for selection, undo and Backspace.
+  const input = $('input',searchQuery);
+  const token = $('.source-token',searchQuery);
+  const hint = $('.domain-hint',searchQuery);
+  const showSource = () => {
+    const from = input.value.match(/^from:/i)?.[0];
+    const empty = from === input.value;
+    if (from && token.textContent !== from) token.textContent = from;
+    // Reveal the original characters when editing or selecting the prefix.
+    const editing = document.activeElement === input && input.selectionStart < 5;
+    token.hidden = !from || editing;
+    hint.hidden = !empty || editing;
+    input.setCustomValidity(empty ? 'Enter a domain such as example.com.' : '');
+  };
+  for (const event of ['input','selectionchange','focus','blur']) input.addEventListener(event,showSource);
+  window.addEventListener('pageshow',showSource);
+  showSource();
+}
+
 const keyForm = $('#confirm-key');
 if (keyForm) {
   const saved = keyForm.elements.saved;

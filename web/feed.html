@@ -1,8 +1,12 @@
 {{define "feed"}}
 {{if eq .Path "/search"}}
   <form class="bar title-search" role="search" method="get" action="/search">
-    <input aria-label="One keyword from a title" name="q" value="{{.Query}}" placeholder="One keyword" maxlength="48" required>
-    <button>Search recent titles</button>
+    <div class="search-query">
+      <input aria-label="Title keyword or from:example.com" name="q" value="{{.Query}}" placeholder="One keyword" maxlength="259" autocapitalize="none" spellcheck="false" required>
+      <span class="source-token" aria-hidden="true" hidden>from:</span>
+      <span class="domain-hint" aria-hidden="true" hidden>domain.com</span>
+    </div>
+    <button>Search stories</button>
   </form>
 {{else if eq .Path "/following"}}<div class="bar"><h1>Following</h1><span>Newest stories from your communities</span>
   {{if .Followed}}<a href="/following.opml" download title="Download your community feeds for a news reader">Export OPML</a>{{end}}</div>
@@ -73,7 +77,7 @@
   {{else}}{{(row $ .).CommentHTML}}{{end}}
 {{else}}
   <div class="empty">
-    {{if eq .Path "/search"}}{{if .Query}}No recent titles match “{{.Query}}”.{{else}}Enter one word to find up to 500 matching stories, newest first.{{end}}
+    {{if eq .Path "/search"}}{{if .Query}}No recent stories match “{{.Query}}”.{{else}}Enter one word from a title or <code>from:example.com</code> to search by the submitted URL.<br>Up to 500 results, newest first.{{end}}
     {{else if and .Sub (eq .Mode "comments")}}No comments yet. <a href="/s/{{.Sub}}">See stories</a>
     {{else if eq .Path "/following"}}No stories here yet. <a href="/communities">Browse communities</a>
     {{else if eq .Path "/saved"}}No bookmarks yet. Use the bookmark beside a story or comment to save it here.

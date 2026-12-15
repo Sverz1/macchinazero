@@ -16,6 +16,7 @@ local function publish(root, parent, sub, author)
         if link then call('SET',p..'url:'..link,id,'EX',604800) end
         local top = feedKey('top',sub)
         index(feedKey('new',sub),seq)
+        indexDomain(p,id,seq,ARGV[15])
         updateDirectory(p,sub,now-directoryLifetime)
         index(top,now)
         recordFront(p,top,id,now)

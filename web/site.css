@@ -223,13 +223,23 @@ footer a:hover,footer .link:hover {color:var(--active)}
 .bar h1 {font-size:17px}
 .bar>span {color:var(--muted)}
 .bar a[aria-current] {font-weight:650;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.title-search input {max-width:350px;flex:1 1 9rem}
+.search-query {display:grid;grid-template-columns:max-content minmax(0,1fr);max-width:350px;min-width:0;flex:1 1 9rem}
+/* The badge measures the same text as the prefix underneath it. */
+.search-query input {grid-area:1/1/2/-1}
+.search-query:has(.source-token:not([hidden])) input {padding-left:27px}
+.source-token {
+  grid-area:1/1;margin:1px;padding:0 6px;pointer-events:none;
+  display:grid;place-items:center;background:var(--sun);border:7px solid var(--paper);color:var(--night)
+}
+.domain-hint {grid-area:1/2;align-self:center;padding-left:2px;pointer-events:none;color:var(--muted)}
+.title-search+.empty {overflow-wrap:anywhere}
 @media(max-width:390px) {
-  .title-search input,.title-search button {flex-basis:100%;max-width:none}
+  .search-query,.title-search button {flex-basis:100%;max-width:none}
 }
 .stack {display:flex;flex-direction:column;align-items:flex-start;gap:14px;max-width:620px;margin:18px 0 22px}
 .stack label {font-size:14px;font-weight:600;width:100%}
-input,textarea,select {display:block;min-width:0;width:100%;border:1px solid var(--border);background:var(--paper);font:16px/1.45 system-ui,sans-serif;padding:9px 11px}
+input,textarea,select,.search-query {font:16px/1.45 system-ui,sans-serif}
+input,textarea,select {display:block;min-width:0;width:100%;border:1px solid var(--border);background:var(--paper);padding:9px 11px}
 input:focus,textarea:focus,select:focus {border-color:var(--active)}
 textarea {resize:vertical;min-height:90px}
 input[readonly] {font:14px var(--mono)}
