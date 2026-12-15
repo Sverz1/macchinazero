@@ -32,7 +32,7 @@ small {font-size:13px;color:var(--muted);font-weight:400}
 .icon {width:16px;height:16px;flex-shrink:0;vertical-align:-.16em}
 .avatar {width:24px;height:24px;flex:none;border-radius:50%;vertical-align:middle}
 .login .avatar {width:28px;height:28px}
-.story .avatar,.comment .avatar {width:var(--byline-avatar-size);height:var(--byline-avatar-size)}
+.story .avatar,.comment .avatar,.review-item .avatar {width:var(--byline-avatar-size);height:var(--byline-avatar-size)}
 .profile h1,.identity,.identity strong {display:flex;align-items:center;gap:8px}
 .identity {flex-wrap:wrap;gap:14px}
 .identity .author {font-size:17px;font-weight:650;color:var(--ink);gap:10px}
@@ -85,12 +85,6 @@ main>.story:hover,main>.story.pinned {background:var(--tint)}
 main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .pin-badge {display:inline-flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;vertical-align:middle;margin:0 3px 1px 0;background:var(--sun);color:var(--night);font:700 12px/1.2 var(--mono);letter-spacing:0}
 .pin-badge .icon {width:13px;height:13px}
-.pin-options {display:grid;grid-template-columns:fit-content(45%) 1fr;align-items:center;gap:16px 20px;margin-top:16px}
-.pin-options button {overflow-wrap:anywhere}
-@media(max-width:520px) {
-  .pin-options {grid-template-columns:1fr;justify-items:start;gap:8px}
-  .pin-options small+button {margin-top:10px}
-}
 .story h2 {font-size:16px;font-weight:600;letter-spacing:-.012em}
 .headline {color:var(--ink)}
 .headline:visited {color:var(--muted)}
@@ -237,7 +231,7 @@ input:focus,textarea:focus,select:focus {border-color:var(--active)}
 textarea {resize:vertical;min-height:90px}
 input[readonly] {font:14px var(--mono)}
 label input,label select,label textarea {margin-top:5px}
-.panel button,.inline button,.stack button,.bar:not(.thread-tabs) button {background:var(--active);color:var(--paper);font:600 14px var(--mono);box-shadow:2px 2px 0 var(--ink);padding:10px 15px}
+.panel button,.inline button,.stack button,.bar:not(.thread-tabs) button,.review-more {background:var(--active);color:var(--paper);font:600 14px var(--mono);box-shadow:2px 2px 0 var(--ink);padding:10px 15px}
 .panel .secondary,.inline .secondary {color:var(--ink);background:var(--tint);border:1px solid var(--border)}
 #story-links {scroll-margin-top:24px}
 .account-settings [role=status] {margin-left:8px;color:var(--active);font:600 12px var(--mono)}
@@ -351,8 +345,6 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .lead .body {margin-top:7px}
 .meta .mod-link {color:var(--active)}
 .mod-badge {display:inline-block;background:var(--active);color:var(--paper);font:700 10px/1.5 var(--mono);letter-spacing:.04em;padding:0 4px;vertical-align:middle}
-.check {font-size:13px;background:var(--tint);padding:10px;margin:10px 0}
-.story .check {grid-column:2/-1;margin:0}
 [data-tip] {position:relative;white-space:nowrap}
 [data-tip]:hover::after,[data-tip]:focus-visible::after {
   content:attr(data-tip);position:absolute;z-index:4;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
@@ -774,12 +766,43 @@ details.composer>summary {color:inherit;gap:5px}
 .profile .bio p {font-size:16px}
 .profile-roles a {margin-left:5px}
 .profile>.avatar {align-self:start}
-.panel.account,.panel.role-page {max-width:none}
+.panel.account,.panel.role-page,.panel.review {max-width:none}
 .panel-heading,.account-overview,.panel-links {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
 .panel-heading,.account-overview {justify-content:space-between}
 .panel-heading h1,.account-moderation h2,.account-settings h2 {margin:0}
 .panel-links {font-size:14px;font-weight:550;row-gap:8px}
 .panel-links a {display:flex;align-items:center;gap:6px}
+.review .panel-heading {font-size:14px;color:var(--active)}
+.review h1 {color:var(--ink)}
+.review>p {font-size:14px;color:var(--muted);margin:7px 0 0}
+.review .panel-links {margin-top:14px}
+.review-item,.review-section {margin-top:20px;padding-top:20px;border-top:1px solid var(--line)}
+.review-item,.review-option {display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:28px;align-items:start}
+.review-item>div:only-child {grid-column:1/-1}
+.review-item .meta {margin:0;gap:5px 12px}
+.review-item h2 {margin-top:9px}
+.review-source {font-size:14px;font-weight:550;color:var(--muted)}
+.review-url {font:13px/1.5 var(--mono);color:var(--muted);margin-top:4px}
+.review-item .body {margin-top:6px;font-size:15px}
+.review-context {display:inline-block;margin-top:10px;font-size:13px;font-weight:550}
+.review-item .check {display:grid;gap:3px;padding:14px 16px;background:var(--tint);color:var(--muted);font-size:13px}
+.review-item .check strong {font:600 14px/1.5 var(--mono);color:var(--ink)}
+.review-item .check p {margin:0;color:var(--ink);font-size:14px}
+.review-item .check span+p {margin-top:10px}
+.review-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;font-size:14px;font-weight:550;margin-top:10px}
+.review .review-more {padding:9px 14px;background:var(--paper)}
+.review-section h2,.review-item h2:first-child {margin:0 0 12px}
+.review-option {align-items:center;font-size:14px;color:var(--muted)}
+.review-option+.review-option {margin-top:16px}
+.review-option p {margin:0}
+.review-option button {justify-self:start;max-width:100%;overflow-wrap:anywhere}
+.review-option label {color:var(--ink)}
+.review-option label+button {align-self:end}
+.review .pager {padding-inline:0}
+@media(max-width:760px) {
+  .review-item,.review-option {grid-template-columns:minmax(0,1fr);gap:12px}
+  .review-item .check {padding:12px 14px}
+}
 .account-overview {margin:18px 0 24px;padding:14px 18px;background:var(--tint)}
 .account-overview .identity {row-gap:4px}
 .account-overview strong {font:600 15px var(--mono);gap:5px}

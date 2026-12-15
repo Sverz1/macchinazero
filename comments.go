@@ -199,11 +199,6 @@ func (b *commentWriter) comment(r row) error {
 		b.put(`>`)
 		writeBody(&b.Buffer, it.Text)
 		b.put(`</div>`)
-		if r.Path == "/review" {
-			if err := r.pages.ExecuteTemplate(b, "review-actions", r); err != nil {
-				return err
-			}
-		}
 	} else if err := r.pages.ExecuteTemplate(b, "placeholder-body", it); err != nil {
 		return err
 	}

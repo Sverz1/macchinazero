@@ -701,11 +701,12 @@ stories and comments together.
 
 Reports from three different members put a story or comment in **Review reports**
 at /review. A header bar links moderators to their communities’ pending
-items. Home founders see the combined queue. Set `-reports N` to choose
-a different threshold. Authors cannot report their own signed posts.
-Keeping an item clears its count. The same reporters can report a new
-version after an edit. Editing never clears a pending report or lets one
-person count twice.
+items. Home founders can switch between **All communities**, Home and
+each community with pending items. **View in context** opens the original discussion.
+**Keep** clears the reports and returns to the same queue.
+Set `-reports N` to choose a different threshold. Authors cannot report
+their own signed posts. The same reporters can report a new version after
+an edit. Editing never clears a pending report or lets one person count twice.
 
 Moderators can also act directly from any discussion. Hiding a comment
 preserves the branch. A `moderated comment` placeholder shows the ghost

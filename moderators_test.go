@@ -325,17 +325,72 @@ func TestReviewAlert(t *testing.T) {
 		!strings.Contains(body, `href="/founders">Home founders</a>`) {
 		t.Fatal("missing Home founder shortcuts or combined report count")
 	}
-	queue := page(local, "/review?sub=", "/review?sub=", "2 items")
-	if !strings.Contains(queue, "Home (1)") || !strings.Contains(queue, "/music (1)") {
+	queue := page(local, "/review?sub=", "", "")
+	if !strings.Contains(queue, "2 items to check") || !strings.Contains(queue, "Home (1)") ||
+		!strings.Contains(queue, `href="/review?sub=music">/music (1)`) || strings.Contains(queue, `href="/review?sub="`) ||
+		strings.Contains(queue, "All communities") || strings.Contains(queue, "/home (1)") {
 		t.Fatal("missing per-community counts in the review queue")
 	}
-	_, err = s.run(moderate, "keep", now, "david", main, "")
-	must(t, err)
+	all := page(admin, "/review", "", "")
+	for _, want := range []string{"3 items to check", `aria-current="page">All communities`,
+		`href="/review?sub=">Home (1)`, `href="/review?sub=home">/home (1)`, `href="/review?sub=music">/music (1)`,
+		`href="/review?id=` + num(main) + `">Moderate</a>`, `href="/review?id=` + num(music) + `">Moderate</a>`, "View in context", "Reply", "Spam or advertising × 3"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("missing %q in combined review queue", want)
+		}
+	}
+	for _, unexpected := range []string{`href="/review"`, `action="/vote"`, `action="/comment"`, `class="score"`, `class="save-share"`, `data-react`, `data-composer`} {
+		if strings.Contains(all, unexpected) {
+			t.Errorf("unexpected %q in review queue", unexpected)
+		}
+	}
+	scoped := page(admin, "/review?sub=", "", "")
+	if !strings.Contains(scoped, `href="/review">All communities`) || !strings.Contains(scoped, `name="sub" value=""`) ||
+		!strings.Contains(scoped, `aria-current="page">Home (1)`) || !strings.Contains(scoped, `href="/review?sub=music">/music (1)`) {
+		t.Fatal("scoped review should link back to all communities and preserve Home on Keep")
+	}
+	must(t, q.decide(url.Values{"decision": {"keep"}, "id": {num(main)}, "sub": {""}}))
+	if got := q.w.Header().Get("Location"); got != "/review?sub=" {
+		t.Fatalf("Keep left Home queue for %s", got)
+	}
+	empty := page(admin, "/review?sub=", "", "")
+	if !strings.Contains(empty, `aria-current="page">Home</strong>`) || !strings.Contains(empty, "No items to check") {
+		t.Fatal("cleared queue lost its active filter")
+	}
 	page(local, "/s/music", "/review?sub=music", "1 item")
 	_, err = s.run(moderate, "remove", now, "david", music, "")
 	must(t, err)
 	page(local, "/review", "", "")
 	page(admin, "/", "/review", "1 item")
+}
+
+func TestFounderReviewFiltersAcrossPages(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	key := founder(t, s, "reviewer")
+	q := authorRequest(t, s, "reviewer", now)
+	must(t, q.login("reviewer", key))
+	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	// Put the only /music item beyond both the first page and the first
+	// batch of queue lookups. Seed the queues directly to skip daily limits.
+	for i := 1; i <= 129; i++ {
+		sub := ""
+		if i == 129 {
+			sub = "music"
+		}
+		story := &item{Sub: sub, content: content{Title: "Reported story"}}
+		_, err := s.insert(story, "operator", "", "", now)
+		must(t, err)
+		for _, k := range []string{"check", "check:" + sub} {
+			_, err = s.do("ZADD", s.prefix+k, i, story.ID)
+			must(t, err)
+		}
+	}
+	for _, path := range []string{"/review", "/review?page=6", "/review?sub=music"} {
+		html := getPage(t, q.app, path, 200, session).Body.String()
+		if !strings.Contains(html, "Home (128)") || !strings.Contains(html, "/music (1)") || !strings.Contains(html, "129 items to check") {
+			t.Fatalf("incomplete review filters on %s", path)
+		}
+	}
 }
 
 func TestModeratorBadgesAndRetirement(t *testing.T) {

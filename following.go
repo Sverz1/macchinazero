@@ -99,16 +99,21 @@ func (p *page) headerControls(checks []pendingRole) error {
 		if err != nil {
 			return err
 		}
-		if n == 0 {
+		if n == 0 && p.View != "review" {
 			continue
 		}
 		sub := p.User.Moderates[i]
 		if p.ReviewCounts == nil {
 			p.ReviewCounts = make(map[string]int)
+		}
+		if n > 0 && p.PendingReviews == 0 {
 			p.ReviewURL = "/review?sub=" + sub
 		}
 		p.ReviewCounts[sub] = n
 		p.PendingReviews += n
+	}
+	if p.View == "review" && p.User.Mod {
+		return p.founderReviewCounts(c)
 	}
 	return nil
 }

@@ -268,9 +268,12 @@ func (q *request) read(path string) error {
 			if !q.User.Reviewer() {
 				return missing()
 			}
-			p.Title, key = "Review reports", "check"
+			p.View, p.Title, key = "review", "Review reports", "check"
 			if args.Has("id") {
 				if err := p.moderationPreview(args); err != nil {
+					if p.View == "moderate" && p.Story.Story() && args.Has("target") {
+						return p.mergeError(err)
+					}
 					return err
 				}
 				key = ""
@@ -348,7 +351,7 @@ func (q *request) read(path string) error {
 			return err
 		}
 	}
-	if path == "/review" && len(p.Items) > 0 {
+	if p.View == "review" && len(p.Items) > 0 {
 		if err := p.reportCounts(p.Items); err != nil {
 			return err
 		}
@@ -357,7 +360,7 @@ func (q *request) read(path string) error {
 		p.Secret = q.issue("propose", q.CSRF, q.Now)
 	}
 	// Show the gift after signup, never alongside the private access key.
-	if q.User != nil && q.User.WelcomePending && q.r.Method == "GET" && (p.View == "feed" || p.View == "thread") {
+	if q.User != nil && q.User.WelcomePending && q.r.Method == "GET" && (p.View == "feed" || p.View == "thread" || p.View == "review") {
 		shown, err := redis.Bool(q.do("HDEL", q.prefix+"u:"+q.viewer(), "welcome_pending"))
 		if err != nil {
 			return err
@@ -401,12 +404,14 @@ func (p *page) FreshSeconds(it *item) int64 {
 
 func (p *page) feed(key string, n int64) error {
 	start := (n - 1) * feedSize
+	viewer := p.viewer()
 	var ids []int64
 	var err error
 	switch {
 	case key == "top" || strings.HasPrefix(key, "top:"):
 		ids, err = p.topIDs(key, start)
-	case key == "check" || strings.HasPrefix(key, "check:"):
+	case p.View == "review":
+		viewer = "" // The queue needs no personal votes, reactions or bookmarks.
 		ids, err = redis.Int64s(p.do("ZRANGE", p.prefix+key, start, start+feedSize))
 	default:
 		if err := p.refreshTop(key); err != nil {
@@ -418,7 +423,7 @@ func (p *page) feed(key string, n int64) error {
 		return err
 	}
 	ids = p.paginate(ids, feedSize, n)
-	p.Items, err = p.items(ids, p.viewer())
+	p.Items, err = p.items(ids, viewer)
 	if err != nil {
 		return err
 	}

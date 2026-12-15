@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=121">
+<link rel="stylesheet" href="/static/site.css?v=125">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -98,7 +98,7 @@
   {{else}}{{range .RoleNotices}}
   <a class="review-alert" href="{{.URL}}"><span>{{.Label}}</span><strong>Review →</strong></a>
   {{end}}{{end}}
-  {{if .PendingReviews}}
+  {{if and .PendingReviews (ne .Path "/review")}}
   <a class="review-alert" href="{{.ReviewURL}}">
     <span>{{.PendingReviews}} item{{if ne .PendingReviews 1}}s{{end}} to check</span>
     <strong>Review →</strong>
@@ -108,6 +108,7 @@
 <main id="main">
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
+{{else if eq .View "review" "moderate"}}{{template "review" .}}
 {{else if eq .View "thread"}}{{template "thread" .}}
 {{else if eq .View "account"}}{{template "account" .}}
 {{else if or (eq .View "admins") (eq .View "founders")}}{{template "role-page" .}}
@@ -152,7 +153,6 @@
   {{else if or (eq .View "recover") (eq .View "link")}}{{template "recovery" .}}
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}
   {{else if eq .View "delete"}}{{template "delete" .}}
-  {{else if eq .View "moderate"}}{{template "moderate" .}}
   {{else if eq .View "modlog"}}{{template "modlog" .}}
   {{else if eq .View "delete-account"}}{{template "delete-account" .}}
   {{else if eq .View "deleted"}}{{template "deleted" .}}
@@ -189,8 +189,11 @@
   </div>
 </footer>
 </div>
-{{if and .User (or (eq .View "feed") (eq .View "thread"))}}
+{{if and .User (eq .View "feed" "thread" "review")}}
 <output id="mining-status" aria-atomic="true"></output>
+<form hidden id="visit" data-limit="100" data-held="{{.User.Held}}" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
+{{end}}
+{{if and .User (eq .View "feed" "thread")}}
 <dialog id="downvote" class="panel" aria-labelledby="confirm-title" aria-describedby="downvote-reason downvote-price">
   <h2 id="confirm-title">Are you sure?</h2>
   {{template "downvote-copy" ""}}
@@ -210,7 +213,6 @@
     </div>
   </form>
 </dialog>
-<form hidden id="visit" data-limit="100" data-held="{{.User.Held}}" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
 {{end}}
 {{if and .User (or (and (eq .View "feed") .Items) (eq .View "thread") (eq .View "submit"))}}
 <dialog id="anonymous-post" class="panel" aria-labelledby="anonymous-title">

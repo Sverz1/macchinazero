@@ -484,7 +484,7 @@ func TestStoryReports(t *testing.T) {
 		must(t, err)
 	}
 	queue := view("/review?sub=music")
-	for _, want := range []string{"1 item to check", "New title", "3 reports", "Spam or advertising × 2", "Scam or phishing × 1", "Moderate story", `value="keep"`} {
+	for _, want := range []string{"1 item to check", "New title", "3 reports", "Spam or advertising × 2", "Scam or phishing × 1", `href="/review?id=` + id + `">Moderate</a>`, `value="keep"`} {
 		if !strings.Contains(queue, want) {
 			t.Fatalf("review queue missing %q", want)
 		}
@@ -594,4 +594,59 @@ func TestVisibleReactionCounts(t *testing.T) {
 	if html := view("reader"); strings.Contains(html, "reaction-picker") || !strings.Contains(html, `aria-label="Love, 2"`) {
 		t.Fatal("closed voting should keep the counts")
 	}
+}
+
+func TestReviewDetails(t *testing.T) {
+	s, now, key := moderatorFixture(t)
+	insert := func(it *item) int64 {
+		t.Helper()
+		_, err := s.insert(it, "operator", "", "", now)
+		must(t, err)
+		return it.ID
+	}
+	text := strings.Repeat("Long story. ", 15) + "End of the article."
+	first := insert(&item{Sub: "music", content: content{Title: "First story", Text: text}})
+	second := insert(&item{Sub: "music", content: content{Title: "Destination story"}})
+	home := insert(&item{content: content{Title: "Out of scope"}})
+	comment := insert(&item{Root: first, Parent: first, content: content{Text: "A comment"}})
+	_, err := s.run(moderate, "report", now, "bruno", first, 1, false, "spam")
+	must(t, err)
+	local := authorRequest(t, s, "alice", now)
+	must(t, local.login("alice", key))
+	session := local.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	view := func(path string, status int, want ...string) {
+		t.Helper()
+		body := getPage(t, local.app, path, status, session).Body.String()
+		for _, part := range append(want, `class="panel review"`, `href="/review?sub=music"`) {
+			if !strings.Contains(body, part) {
+				t.Errorf("%s missing %q", path, part)
+			}
+		}
+		for _, part := range []string{"Out of scope", `class="review-alert"`, `action="/vote"`, `action="/comment"`, `class="save-share"`} {
+			if strings.Contains(body, part) {
+				t.Errorf("%s unexpectedly includes %q", path, part)
+			}
+		}
+	}
+	path := "/review?id=" + num(first)
+	view(path, 200, "Moderate story", "End of the article.", "Spam or advertising × 1", `value="pin"`, `value="exclude"`, `name="target"`, `value="remove"`)
+	view("/review?id="+num(comment), 200, "First story", "A comment", "Hide comment", `value="remove"`)
+	view(path+"&target="+num(second), 200, "Merge stories", "Destination story", `value="merge"`, `href="`+path+`"`)
+	for _, target := range []string{"invalid", num(first), num(comment), num(home)} {
+		view(path+"&target="+target, 400, `role="alert"`, "Preview merge")
+	}
+	view(path+"&target=9999", 404, `role="alert"`, "Preview merge")
+	getPage(t, local.app, "/review?id="+num(home)+"&target="+num(second), 404, session)
+
+	must(t, local.decide(pinForm("pin", "top:music", second, 0)))
+	view("/review?id="+num(second), 200, `value="unpin"`)
+	view(path, 200, "Replace pin", "Destination story")
+	global := authorRequest(t, s, "operator", now)
+	f := pinForm("exclude", "top:music", first, second)
+	f.Set("sub", "music")
+	must(t, global.decide(f))
+	if got := global.w.Header().Get("Location"); got != path+"&sub=music" {
+		t.Fatalf("lost community after exclusion: %s", got)
+	}
+	view(path, 200, `value="restore"`)
 }

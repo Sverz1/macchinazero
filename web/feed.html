@@ -6,13 +6,6 @@
   </form>
 {{else if eq .Path "/following"}}<div class="bar"><h1>Following</h1><span>Newest stories from your communities</span>
   {{if .Followed}}<a href="/following.opml" download title="Download your community feeds for a news reader">Export OPML</a>{{end}}</div>
-{{else if eq .Path "/review"}}
-  <div class="bar">
-    <h1>{{.Title}}</h1>
-    {{if .User.Mod}}<a href="/review">All communities</a>{{if .ScopedReview}}<strong>{{scope .Sub}}</strong>{{end}}
-    {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}{{with index $.ReviewCounts .}} ({{.}}){{end}}</a>{{end}}{{end}}
-    <span>Stories and comments reported by at least {{.Reports}} member{{if ne .Reports 1}}s{{end}}. Reports alone never hide a post.</span>
-  </div>
 {{else if eq .Path "/replies"}}
   <div class="bar" data-replies>
     <h1>Replies</h1>
@@ -90,7 +83,6 @@
     {{else if and (eq .Path "/replies") .Next}}No visible replies on this page. Choose More to check older replies.
     {{else if and (eq .Path "/replies") (eq .Mode "subscribed")}}New top-level comments on posts you subscribe to will appear here.
     {{else if eq .Path "/replies"}}Replies to your stories, comments and subscribed posts will appear here.
-    {{else if eq .Path "/review"}}No items to check.
     {{else if eq .Path "/activity"}}You haven’t posted yet.
     {{else if or .Profile (eq .Path "/comments")}}Nothing here yet.
     {{else}}<h1>No stories yet</h1><a href="{{.ScopedURL "/submit"}}">Submit the first story</a>{{end}}
@@ -126,24 +118,8 @@
   {{end}}
 {{end}}
 
-{{define "report-summary"}}
-  <strong>{{.Reports}} report{{if ne .Reports 1}}s{{end}}</strong>
-  {{range .ReportCounts}}<span>{{.}}</span>{{end}}
-  {{if .Review}}<span>Model · {{.Review}}</span>{{end}}
-{{end}}
-
-{{define "review-actions"}}
-  <form method="post" action="/review" class="inline check">
-    {{template "csrf" .}}<input type="hidden" name="id" value="{{.Item.ID}}">
-    {{template "report-summary" .Item}}
-    <button name="decision" value="keep">Keep</button>
-    <a href="/review?id={{.Item.ID}}">{{if .Item.Story}}Moderate story…{{else}}Hide comment…{{end}}</a>
-  </form>
-{{end}}
-
 {{define "story"}}
 {{$pinned := eq .PinID .Item.ID}}
-{{$review := eq .Path "/review"}}
 {{$discussion := .DiscussionLink .Item}}
 <article class="story{{if $pinned}} pinned{{end}}" id="i{{.Item.ID}}">
   {{template "score" .}}
@@ -165,17 +141,15 @@
       <a href="{{$discussion}}" title="{{date .Item.Time}}">{{age .Now .Item.Time}}</a>
       {{if and .Item.Sub (not .Opened)}}<span class="dot">·</span><a class="tag" href="/s/{{.Item.Sub}}">{{scope .Item.Sub}}</a>{{end}}
       {{.AuthorActions}}
-      {{if not $review}}{{template "story-report" .}}{{end}}
+      {{template "story-report" .}}
       {{if .User.CanModerate .Item.Sub}}
         {{if .Item.OffTop}}<span>Off Top</span>{{end}}
-        {{if not $review}}<a class="mod-link" href="/review?id={{.Item.ID}}">Moderate</a>{{end}}
+        <a class="mod-link" href="/review?id={{.Item.ID}}">Moderate</a>
       {{end}}
     </div>
-    {{if and $review .Item.Text}}<p class="body">{{preview .Item.Text}}</p>{{end}}
   </div>
   {{if ne .View "thread"}}<a class="discussion" href="{{$discussion}}" title="Discussion" aria-label="{{.Item.Count}} comments">{{icon "bubble"}} <span>{{.Item.Count}}</span></a>{{end}}
   {{.SaveShareHTML}}
-  {{if $review}}{{template "review-actions" .}}{{end}}
 </article>
 {{end}}
 
