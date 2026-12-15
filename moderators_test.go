@@ -290,17 +290,25 @@ func TestReviewAlert(t *testing.T) {
 		}
 		return target.ID
 	}
+	for _, session := range []*http.Cookie{nil, reader, local, admin} {
+		_, footer, _ := strings.Cut(page(session, "/", "", ""), `<footer id="footer">`)
+		_, after, linked := strings.Cut(footer, `href="/admins">Admins</a>`)
+		if linked != (session != nil) || linked && !strings.Contains(after, `href="/modlog"`) {
+			t.Fatal("Home admins link should precede the moderation log for signed-in users only")
+		}
+	}
 	music := report("music", true)
 	page(nil, "/", "", "")
 	page(reader, "/", "", "")
-	if body := page(reader, "/account", "", ""); strings.Contains(body, "<h2>Moderation</h2>") || strings.Contains(body, ">Admins</a>") {
+	body, _, _ := strings.Cut(page(reader, "/account", "", ""), "</main>")
+	if strings.Contains(body, "<h2>Moderation</h2>") || strings.Contains(body, ">Admins</a>") {
 		t.Fatal("ordinary member has moderation shortcuts on their account")
 	}
-	if body := page(reader, "/s/music", "", ""); !strings.Contains(body, `href="/admins?sub=music"`) {
-		t.Fatal("ordinary member cannot find the community admin list")
+	if body := page(reader, "/s/music", "", ""); !strings.Contains(body, `href="/admins?sub=music"`) || strings.Contains(body, `href="/admins"`) {
+		t.Fatal("community page should link to its own admins")
 	}
 	page(local, "/following", "/review?sub=music", "1 item")
-	account := page(local, "/account", "/review?sub=music", "1 item")
+	account, _, _ := strings.Cut(page(local, "/account", "/review?sub=music", "1 item"), "</main>")
 	if !strings.Contains(account, `href="/review?sub=music">Review reports (1)</a>`) ||
 		!strings.Contains(account, ">Admins</a>") || strings.Contains(account, ">Home founders</a>") {
 		t.Fatal("incorrect account shortcuts for an appointed admin")

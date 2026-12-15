@@ -579,6 +579,7 @@ Appointed admins have the regular moderator powers of a single community,
 including Home. They can review reports, edit the local description and
 moderate content. An admin appointment gives no say over roles.
 
+When signed in, choose **Admins** in the Home footer to see the Home team.
 In a community, open **[info] → Admins**. Admins and founders also have an
 **Admins** shortcut under **Account → Moderation**. Only current founders
 of that scope can propose adding or removing an admin. Review the member

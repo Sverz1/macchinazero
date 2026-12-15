@@ -173,6 +173,7 @@
   <div>
     <a href="/about">Site guide</a>
     <a href="/privacy">Privacy</a>
+    {{if and .User (not .CurrentSub)}}<a href="/admins">Admins</a>{{end}}
     <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
     {{if and .CurrentSub (.User.FounderOf .CurrentSub)}}<a href="{{.ScopedURL "/founders"}}">{{scope .CurrentSub}} founders</a>{{end}}
     {{if .User.CanModerate ""}}<a href="/server">Server info</a>{{end}}
