@@ -110,7 +110,7 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .meta {gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:5px}
 .meta a {color:inherit}
 .story-report button {min-height:24px}
-.story-report button:hover,.actions button[value=report]:hover {color:var(--active);text-decoration:underline;text-underline-offset:3px}
+.story-report button:hover,.actions button[value=report]:hover,details.composer>summary:hover {color:var(--active);text-decoration:underline;text-underline-offset:3px}
 .author {display:inline-flex;gap:6px;color:var(--muted);font-weight:500}
 .dot {color:var(--muted)}
 .meta .tag,.tag {color:var(--active);font:12px var(--mono)}
@@ -379,15 +379,17 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .c-number {color:var(--voted)}
 .c-string {color:#11694d}
 :root[data-theme=dark] .c-string {color:#82d7b2}
-.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;color:var(--muted);font-size:13px}
+.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(4px,25% - 61px,14px);color:var(--muted);font-size:13px}
 .actions,.actions form,details.composer {display:contents}
-.comment-controls .save-share {margin-left:-7px}
+.comment-controls .save-share {gap:4px}
+.share[aria-expanded=true]::after {content:none}
 /* Keep the summary with the controls. Only the editor gets a new row. */
 details.composer:not([open])::details-content {display:none}
 details.composer::details-content {order:1;flex-basis:100%;min-width:0}
 details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-width:0}
 .composer {font-size:13px}
-.actions button {padding:6px 0;min-height:34px}
+.actions :where([value=report]) {min-height:36px}
+.actions .report-status {color:var(--active)}
 .reaction-options button:hover,.reaction-options button[aria-pressed=true] {color:var(--active);background:var(--tint)}
 .reaction-counts {display:flex;align-items:center;font:600 12px var(--mono)}
 .reaction-breakdown {display:flex;align-items:center;gap:10px}
@@ -443,26 +445,28 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .reaction-breakdown:has(>:nth-child(4)) {grid-auto-flow:column;grid-template-rows:repeat(2,auto)}
   .reaction-breakdown:has(>:nth-child(5)) {grid-template-rows:repeat(3,auto)}
 }
-/* Make room for the total in narrow and deeply nested action rows. */
-.actions :is([value=report],.report-status) svg {display:none}
-.comment-controls:has(>.reaction-counts) {column-gap:clamp(4px,25% - 52px,12px)}
-@container (max-width:350px) {
-  .reaction-counts+.actions .reaction-picker summary span {display:none}
-  .reaction-counts+.actions .reaction-picker summary {min-width:24px;justify-content:center}
+/* Keep the action row together as replies get more deeply nested. */
+@container (265px < width <= 352px) {
+  .comment-controls .save-share {gap:0;margin-inline:-6px}
 }
-@container (max-width:310px) {
-  .reaction-counts+.actions:has(.reaction-picker)~.composer>summary :is(span span,.coin) {position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+@container (max-width:332px) {
+  .reaction-counts~form .reaction-picker summary span {display:none}
+  .reaction-counts~form .reaction-picker summary {justify-content:center;min-width:24px}
 }
-@container (max-width:260px) {
-  .reaction-counts+.actions :is([value=report],.report-status) {width:24px;text-align:center}
-  .reaction-counts+.actions .report-status {color:var(--active)}
-  .reaction-counts+.actions :is([value=report],.report-status) svg {display:inline-block;vertical-align:middle}
-  .reaction-counts+.actions :is([value=report],.report-status) span {display:none}
-}
-@container (max-width:220px) {
-  .reaction-counts~.save-share {margin-left:-3px}
+@container (max-width:265px) {
+  .comment-controls .save-share {gap:0}
+  .actions :is([value=report],.report-status) {font-size:12px}
   .reaction-counts summary {gap:3px;font-size:11px}
   .reaction-stack svg:nth-child(3) {display:none}
+}
+@container (max-width:252px) {
+  details.composer:has(+.actions .reaction-counts)>summary>span {position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+  details.composer:has(+.actions .reaction-counts)>summary {justify-content:center;min-width:24px}
+}
+@container (max-width:225px) {
+  details.composer:has(+.actions .reaction-counts)>summary,.reaction-counts~form .reaction-picker summary {min-width:20px}
+  .comment-controls .save-share {margin-inline:-3px}
+  .comment-controls .save-share>* {width:20px}
 }
 .reaction-options>* {position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0}
 .reaction-options .reaction-icon {width:32px;height:32px}
@@ -477,10 +481,12 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .reaction-options {font-size:10px}
 }
 .composer summary {position:relative;padding:5px 0;list-style:none}
-/* Reserve the reply price's width so the row doesn't wrap when the label changes. */
-.composer summary .close-reply {display:none;position:absolute;left:0}
-.composer[open]>summary>:not(.close-reply) {visibility:hidden}
-.composer[open]>summary .close-reply {display:block}
+/* Let both labels reserve the same space so opening the editor never shifts the row. */
+details.composer>summary {display:inline-grid;grid-auto-flow:column;color:inherit;gap:5px}
+details.composer>summary>span {grid-area:1/2}
+.composer summary .close-reply,.composer[open]>summary>span:not(.close-reply) {visibility:hidden}
+.composer[open]>summary .close-reply {visibility:visible}
+.composer summary .close-reply>span {position:absolute;clip-path:inset(50%)}
 .composer [data-hint] small {display:block}
 .stack .post-options {gap:10px 14px;margin:0}
 .post-options button {min-height:42px}

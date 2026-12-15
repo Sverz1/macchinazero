@@ -377,8 +377,10 @@ document.addEventListener('toggle', e => {
   // out from under the pointer before its click fires.
   if (getComputedStyle(panel).position !== 'absolute') return;
   picker.addEventListener('focusout', leaveReactionPicker);
-  const room = picker.closest('.comment-controls').getBoundingClientRect().top;
-  picker.classList.toggle('below',room < panel.offsetHeight + 8);
+  // The thread's scroll area can clip the first comment's menu above the row.
+  const top = picker.closest('.comments')?.getBoundingClientRect().top || 0;
+  const room = picker.closest('.comment-controls').getBoundingClientRect().top - Math.max(8,top);
+  picker.classList.toggle('below',room < panel.offsetHeight);
 },true);
 document.addEventListener('click', e => {
   const picker = $('details[name=reactions][open]');
@@ -479,14 +481,16 @@ document.addEventListener('submit',async e => {
     const actions = $('.actions',row);
     if (actions) {
       const refocus = button.closest('.reaction-picker') && actions.contains(document.activeElement);
-      const counts = $('.reaction-counts',doc);
-      $('.reaction-counts',row)?.remove();
-      if (counts) $('.comment-controls',row).prepend(counts);
-      actions.replaceWith($('.actions',doc));
+      const next = $('.actions',doc);
+      // The vote fragment has no thread URL. Keep the original share link.
+      const share = $('[data-share]',actions);
+      if (share) $('.save-share',next).append(share);
+      actions.replaceWith(next);
       if (refocus) $('.reaction-picker summary',row)?.focus({preventScroll:true});
+    } else {
+      $('.bookmark',row).replaceWith($('.bookmark',doc));
+      if (report) form.replaceWith($('.story-report',doc));
     }
-    $('.bookmark',row).closest('form').replaceWith($('.bookmark',doc).closest('form'));
-    if (report && item.classList.contains('story')) form.replaceWith($('.story-report',doc));
     const undo = $('.score [value=undo]',row);
     if (button.value === 'up' || button.value === 'down') toast('Vote counts in 60s · −'+data.dataset.paid+' streetcred',undo);
     if (report) toast('Report sent. The score is unchanged.');

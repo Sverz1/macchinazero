@@ -333,21 +333,24 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	if strings.Count(page, "<details data-hint") != 2 || strings.Count(page, "<summary>Formatting help</summary>") != 2 {
 		t.Fatal("the top-level composer and reply form each need collapsible formatting help")
 	}
-	// Live balance updates replace the numeric text. Keep the currency
-	// outside that node and include it in the accessible reply price.
+	// Prices belong on the submission buttons, not the editor toggle.
 	if !strings.Contains(page, `data-balance>`+num(q.User.Balance)+`</span> <img class="coin"`) ||
-		!strings.Contains(page, `Reply<span> for 1</span></span> <img class="coin"`) ||
 		strings.Count(page, `Comment for 1</span> <img class="coin"`) != 2 ||
 		strings.Count(page, `Comment anonymously for 12</span> <img class="coin"`) != 2 ||
 		!strings.Contains(page, `Send report for 1 <img class="coin"`) {
 		t.Fatal("balance or reply price missing its streetcred icon")
 	}
 	controls := page[first:]
-	reply := strings.Index(controls, `Reply<span> for 1`)
-	save := strings.Index(controls, `class="bookmark`)
-	share := strings.Index(controls, `class="share"`)
-	if reply < 0 || save <= reply || share <= save {
-		t.Fatal("expected Reply, Save and Share in that order")
+	reply := strings.Index(controls, string(icon("bubble"))+`<span>Reply</span>`)
+	react := strings.Index(controls, `class="reaction-picker"`)
+	save := strings.Index(controls, `data-tip="Save"`)
+	share := strings.Index(controls, `data-tip="Share comment"`)
+	report := strings.Index(controls, `value="report"`)
+	if reply < 0 || react <= reply || save <= react || share <= save || report <= share {
+		t.Fatal("expected Reply, React, Save, Share and Report in that order")
+	}
+	if !strings.Contains(controls[report:], `aria-haspopup="dialog">Report</button>`) {
+		t.Fatal("expected a text-only Report button")
 	}
 	if !strings.Contains(page, `<span class="close-reply">Close<span> editor</span></span></summary>`) {
 		t.Fatal("reply toggle missing its close label")

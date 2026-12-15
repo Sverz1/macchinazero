@@ -90,31 +90,53 @@ func (b *markup) score(r row) {
 	b.put(`<b>`, decimal(int64(it.Score)), `</b></div>`)
 }
 
+// Keep the native titles on stories. Comment actions use the same hints as votes.
+func (b *markup) actionLabel(it *item, label string) {
+	text := escaped(label)
+	b.put(` aria-label="`, text)
+	if it.Story() {
+		b.put(`" title="`, text, `"`)
+	} else {
+		b.put(`" data-tip="`, text, `"`)
+	}
+}
+
 func (b *markup) bookmark(r row) {
 	if r.User == nil {
-		b.put(`<a class="bookmark" href="/login?next=`, escaped(url.QueryEscape(r.Return)),
-			`" title="Log in to save" aria-label="Log in to save">`, icon("save"), `</a>`)
+		b.put(`<a class="bookmark" href="/login?next=`, escaped(url.QueryEscape(r.Return)), `"`)
+		b.actionLabel(r.Item, "Log in to save")
+		b.put(`>`, icon("save"), `</a>`)
 		return
 	}
-	b.voteForm(r)
 	if r.Item.Saved {
-		b.put(`<button class="bookmark marked" name="action" value="save" aria-label="Remove bookmark" title="Remove bookmark">`, icon("saved"))
+		b.put(`<button class="bookmark marked" name="action" value="save"`)
+		b.actionLabel(r.Item, "Remove bookmark")
+		b.put(`>`, icon("saved"))
 	} else {
-		b.put(`<button class="bookmark " name="action" value="save" aria-label="Save" title="Save">`, icon("save"))
+		b.put(`<button class="bookmark" name="action" value="save"`)
+		b.actionLabel(r.Item, "Save")
+		b.put(`>`, icon("save"))
 	}
-	b.put(`</button></form>`)
+	b.put(`</button>`)
 }
 
 func (b *markup) saveShare(r row) {
 	b.put(`<div class="save-share">`)
-	b.bookmark(r)
+	if r.Item.Story() && r.User != nil {
+		b.voteForm(r)
+		b.bookmark(r)
+		b.put(`</form>`)
+	} else {
+		b.bookmark(r)
+	}
 	if r.View == "thread" {
 		label := "Share comment"
 		if r.Item.Story() {
 			label = "Share story"
 		}
-		b.put(`<button type="button" class="share" data-share="`, escaped(r.DiscussionLink(r.Item)), `" aria-label="`, escaped(label),
-			`" title="`, escaped(label), `" aria-controls="share-menu" aria-expanded="false" disabled>`, icon("share"), `</button>`)
+		b.put(`<button type="button" class="share" data-share="`, escaped(r.DiscussionLink(r.Item)), `"`)
+		b.actionLabel(r.Item, label)
+		b.put(` aria-controls="share-menu" aria-expanded="false" disabled>`, icon("share"), `</button>`)
 	}
 	b.put(`</div>`)
 }
@@ -137,20 +159,11 @@ func (b *markup) authorActions(r row) {
 
 func (b *markup) reportButton(it *item) {
 	if it.Reported {
-		if it.Story() {
-			b.put(`<span>Reported</span>`)
-		} else {
-			b.put(`<span class="report-status" role="img" aria-label="Reported" title="Reported">`, icon("flag"), `<span>Reported</span></span>`)
-		}
+		b.put(`<span class="report-status">Reported</span>`)
 		return
 	}
 	b.put(`<button name="action" value="report" data-version="`, decimal(it.Version),
-		`" aria-haspopup="dialog"`)
-	if it.Story() {
-		b.put(`>Report</button>`)
-	} else {
-		b.put(` aria-label="Report">`, icon("flag"), `<span>Report</span></button>`)
-	}
+		`" aria-haspopup="dialog">Report</button>`)
 }
 
 // A reaction's artwork, labels and button attributes are fixed. Only
@@ -241,28 +254,32 @@ func (b *markup) reactionCounts(it *item, total int) {
 	b.put(`</span></details>`)
 }
 
-func (b *markup) reactions(r row) {
-	it := r.Item
-	if total := it.ReactionCount(); total > 0 {
-		b.reactionCounts(it, total)
-	}
+func (b *markup) commentActions(r row) {
 	b.put(`<div class="actions">`)
-	if r.User != nil && r.User.Name != it.Author {
+	if total := r.Item.ReactionCount(); total > 0 {
+		b.reactionCounts(r.Item, total)
+	}
+	if r.User != nil {
 		b.voteForm(r)
-		if r.CanReact() {
-			b.reactionPicker(it)
+	}
+	if r.CanReact() {
+		b.reactionPicker(r.Item)
+	}
+	b.saveShare(r)
+	if r.User != nil {
+		if r.User.Name != r.Item.Author {
+			b.reportButton(r.Item)
 		}
-		b.reportButton(it)
 		b.put(`</form>`)
 	}
 	b.put(`</div>`)
 }
 
 // Small fragments also used outside a discussion by html/template.
-func (r row) ScoreHTML() template.HTML     { var b markup; b.score(r); return b.html() }
-func (r row) SaveShareHTML() template.HTML { var b markup; b.saveShare(r); return b.html() }
-func (r row) BookmarkHTML() template.HTML  { var b markup; b.bookmark(r); return b.html() }
-func (r row) ReactionHTML() template.HTML  { var b markup; b.reactions(r); return b.html() }
-func (r row) AuthorActions() template.HTML { var b markup; b.authorActions(r); return b.html() }
-func (r row) VoteFields() template.HTML    { var b markup; b.voteFields(r); return b.html() }
-func (r row) ReportButton() template.HTML  { var b markup; b.reportButton(r.Item); return b.html() }
+func (r row) ScoreHTML() template.HTML          { var b markup; b.score(r); return b.html() }
+func (r row) SaveShareHTML() template.HTML      { var b markup; b.saveShare(r); return b.html() }
+func (r row) BookmarkHTML() template.HTML       { var b markup; b.bookmark(r); return b.html() }
+func (r row) CommentActionsHTML() template.HTML { var b markup; b.commentActions(r); return b.html() }
+func (r row) AuthorActions() template.HTML      { var b markup; b.authorActions(r); return b.html() }
+func (r row) VoteFields() template.HTML         { var b markup; b.voteFields(r); return b.html() }
+func (r row) ReportButton() template.HTML       { var b markup; b.reportButton(r.Item); return b.html() }
