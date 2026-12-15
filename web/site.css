@@ -110,7 +110,7 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 .meta {gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:5px}
 .meta a {color:inherit}
 .story-report button {min-height:24px}
-.story-report button:hover {color:var(--active);text-decoration:underline;text-underline-offset:3px}
+.story-report button:hover,.actions button[value=report]:hover {color:var(--active);text-decoration:underline;text-underline-offset:3px}
 .author {display:inline-flex;gap:6px;color:var(--muted);font-weight:500}
 .dot {color:var(--muted)}
 .meta .tag,.tag {color:var(--active);font:12px var(--mono)}
@@ -388,7 +388,7 @@ details.composer::details-content {order:1;flex-basis:100%;min-width:0}
 details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-width:0}
 .composer {font-size:13px}
 .actions button {padding:6px 0;min-height:34px}
-.actions button:hover,.actions button[aria-pressed=true] {color:var(--active);background:var(--tint)}
+.reaction-options button:hover,.reaction-options button[aria-pressed=true] {color:var(--active);background:var(--tint)}
 .reaction-counts {display:flex;align-items:center;font:600 12px var(--mono)}
 .reaction-breakdown {display:flex;align-items:center;gap:10px}
 .reaction-counts summary,.reaction-picker summary {display:flex;align-items:center;gap:5px;min-height:36px;color:inherit;list-style:none}
@@ -403,7 +403,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .reaction-counts [role=img]>span {display:none}
 .reaction-counts .mine {color:var(--active);box-shadow:inset 0 -2px var(--active)}
 .reaction-counts:has(.mine) summary b {color:var(--active);text-decoration:underline;text-underline-offset:4px}
-.reaction-counts [role=img]:first-child::after,.reaction-picker summary[data-tip]::after {left:0;transform:none}
+.reaction-counts [role=img]:first-child::after {left:0;transform:none}
 @container (min-width:660px) {
   /* Keep the native summary focusable across the entire expanded group. */
   .reaction-counts[open] {position:relative;min-height:36px;cursor:pointer}
@@ -414,7 +414,6 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
     .reaction-breakdown {pointer-events:none}
   }
 }
-.reaction-picker[open] summary::after {display:none}
 /* A finger resting on the reactions while scrolling can emulate hover.
    Keep native taps, scrolling and keyboard focus on the disclosure. */
 @media (hover:none), (pointer:coarse) {

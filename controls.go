@@ -145,11 +145,11 @@ func (b *markup) reportButton(it *item) {
 		return
 	}
 	b.put(`<button name="action" value="report" data-version="`, decimal(it.Version),
-		`" aria-haspopup="dialog" title="Choose a reason to report this `)
+		`" aria-haspopup="dialog"`)
 	if it.Story() {
-		b.put(`story">Report</button>`)
+		b.put(`>Report</button>`)
 	} else {
-		b.put(`comment" aria-label="Report">`, icon("flag"), `<span>Report</span></button>`)
+		b.put(` aria-label="Report">`, icon("flag"), `<span>Report</span></button>`)
 	}
 }
 
@@ -177,11 +177,9 @@ var reactionIcons = func() map[string]reactionArt {
 
 func (b *markup) reactionPicker(it *item) {
 	selected := it.SelectedReaction()
-	b.put(`<details class="reaction-picker" name="reactions"><summary data-tip="`)
+	b.put(`<details class="reaction-picker" name="reactions"><summary aria-label="React`)
 	if selected.Name != "" {
-		b.put(`Change or remove" aria-label="React · You chose `, escaped(selected.Label))
-	} else {
-		b.put(`React for free" aria-label="React`)
+		b.put(` · You chose `, escaped(selected.Label))
 	}
 	b.put(`">`, icon("react"))
 	b.put(` <span>React</span></summary>
