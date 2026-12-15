@@ -56,7 +56,7 @@
     <small>{{template "comment-help"}}</small>
   </details>
   <div class="inline post-options">
-    <button name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Comment for 1</span> {{template "coin"}}</button>
+    <button class="priced" name="byline" value="named"{{if lt .User.Balance 1}} disabled{{end}}><span>Comment</span> {{template "button-price" 1}}</button>
     {{template "post-anonymously" .}}
     {{if not .Item.Story}}<button type="button" class="cancel-reply" hidden>Cancel</button>{{end}}
   </div>

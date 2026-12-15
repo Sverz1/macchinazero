@@ -49,7 +49,7 @@ func TestDirectAnonymousReply(t *testing.T) {
 	q := authorRequest(t, s, "elena", now)
 	must(t, q.login("elena", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
-	if !strings.Contains(getPage(t, q.app, "/submit", 200, session).Body.String(), "Post anonymously for 12") {
+	if !strings.Contains(getPage(t, q.app, "/submit", 200, session).Body.String(), `Post anonymously</span> <span class="price">12</span> <img class="coin"`) {
 		t.Fatal("missing anonymous story option")
 	}
 	body := getPage(t, q.app, story.Permalink(), 200, session).Body.String()

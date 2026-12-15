@@ -65,10 +65,12 @@ nav a:hover {color:white;text-decoration:none}
 /* Center the letters alongside pixel art without font-specific offsets.
    Leave room for descenders where long account names are clipped. */
 .submit span,.login>span,.balance [data-balance],.author>span:not(.mod-badge),.profile h1>span:first-of-type,
-.discussion span,.composer button>span,.composer summary>span {text-box:trim-both cap alphabetic}
+.discussion span,.priced>span,.composer summary>span {text-box:trim-both cap alphabetic}
 .login>span {overflow:hidden;text-overflow:ellipsis;padding-block:.3em}
 .coin {flex:none;vertical-align:middle;image-rendering:pixelated}
-.balance,.composer button,.composer summary,.composer .inline a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.balance,.composer summary,.composer .inline a {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.priced {display:inline-flex;align-items:center;justify-content:center;gap:4px;max-width:100%;vertical-align:middle}
+.priced>.price {flex:none;margin-inline-start:6px}
 .balance {flex:none;color:#8ce4bb;font-variant-numeric:tabular-nums}
 .search {justify-content:center;min-width:28px}
 .search .icon {width:18px;height:18px}
@@ -487,7 +489,6 @@ details.composer>summary {color:inherit;gap:5px}
 .composer .post-options {margin-bottom:6px}
 .post-options button {min-height:42px}
 .post-options button:disabled {cursor:not-allowed}
-.post-options button[value=anonymous] {white-space:normal}
 @container (max-width:360px) {
   .comment-controls .post-options {column-gap:8px}
   .comment-controls .post-options [name=byline] {padding-inline:8px}

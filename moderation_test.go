@@ -335,9 +335,9 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	}
 	// Prices belong on the submission buttons, not the editor toggle.
 	if !strings.Contains(page, `data-balance>`+num(q.User.Balance)+`</span> <img class="coin"`) ||
-		strings.Count(page, `Comment for 1</span> <img class="coin"`) != 2 ||
-		strings.Count(page, `Comment anonymously for 12</span> <img class="coin"`) != 2 ||
-		!strings.Contains(page, `Send report for 1 <img class="coin"`) {
+		strings.Count(page, `Comment</span> <span class="price">1</span> <img class="coin"`) != 2 ||
+		strings.Count(page, `Comment anonymously</span> <span class="price">12</span> <img class="coin"`) != 2 ||
+		!strings.Contains(page, `Send report</span> <span class="price">1</span> <img class="coin"`) {
 		t.Fatal("balance or reply price missing its streetcred icon")
 	}
 	controls := page[first:]

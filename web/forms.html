@@ -201,7 +201,7 @@
     </div>
   {{else}}
   <div class="inline post-options">
-    <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}><span class="compact-label">Post to {{scope .Sub}}</span><span class="review-label" hidden>Post as {{.User.Name}}</span> for <span data-charge>{{$form.Charge}}</span> {{template "coin"}}<span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
+    <button name="byline" value="named" data-story-button{{if lt .User.Balance 4}} disabled{{end}}><span class="priced"><span class="compact-label">Post to {{scope .Sub}}</span><span class="review-label" hidden>Post as {{.User.Name}}</span> <span class="price" data-charge>{{$form.Charge}}</span> {{template "coin"}}</span><span data-extra {{if not $form.Extra}}hidden{{end}}>Includes {{$form.Extra}} for length</span></button>
     {{template "post-anonymously" .}}
   </div>
   {{end}}
@@ -249,7 +249,7 @@
 {{end}}
 
 {{define "post-anonymously"}}
-  <button class="secondary" name="byline" value="anonymous"{{if lt .User.Balance 12}} disabled{{end}}><span>{{if eq .View "submit"}}Post{{else}}Comment{{end}} anonymously for 12</span> {{template "coin"}}</button>
+  <button class="secondary priced" name="byline" value="anonymous"{{if lt .User.Balance 12}} disabled{{end}}><span>{{if eq .View "submit"}}Post{{else}}Comment{{end}} anonymously</span> {{template "button-price" 12}}</button>
 {{end}}
 
 {{define "pass-field"}}
@@ -361,7 +361,7 @@
     <p>For 24 hours after posting, you can edit a story’s title and text or edit a comment as often as you like. You can also delete a story within those 24 hours if it has never received a comment. The submitted link stays fixed. The discussion address follows the title, and earlier addresses still work.</p>
     <p>You can delete a comment posted under your username at any time. Your name and text disappear. If there are replies, a <strong>deleted comment</strong> placeholder keeps the original posting time and score. Voting stops. Deleting a post or comment doesn’t refund streetcred.</p>
     <h3 id="anonymous">Posting anonymously</h3>
-    <p>Choose <strong>Post anonymously for 12</strong> for a story or <strong>Comment anonymously for 12</strong> for a comment or reply. Both cost 12 streetcred. The usual posting limits apply.</p>
+    <p>Choose <strong>Post anonymously</strong> for a story or <strong>Comment anonymously</strong> for a comment or reply. Both cost 12 streetcred. The usual posting limits apply.</p>
     <p>Each post gets a fresh random name starting with <code>anonymous-</code>. Your public spending total and post counts stay the same. Your private history shows the charge and the UTC date without a link to the post.</p>
     <p>The server sees your account when you post. The post itself stores only the random name as its author. Timing and your writing can still identify you. <a href="/privacy">Privacy</a></p>
     <p>Anonymous posts stay off your profile. You can’t edit or delete them, earn streetcred from votes or receive replies in your inbox.</p>

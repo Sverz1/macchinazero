@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=111">
+<link rel="stylesheet" href="/static/site.css?v=112">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -133,7 +133,7 @@
       <input type="hidden" name="version" value="{{.Target.Version}}">
       <input type="hidden" name="action" value="report">
       {{template "reason-picker" .}}
-      <div class="inline"><a href="{{.Return}}">Cancel</a><button name="confirm" value="report">Send report for 1 {{template "coin"}}</button></div>
+      <div class="inline"><a href="{{.Return}}">Cancel</a><button name="confirm" value="report" class="priced"><span>Send report</span> {{template "button-price" 1}}</button></div>
     </form>
   {{else if eq .View "downvote"}}
     <p><strong>{{if .Target.Story}}{{.Target.Title}}{{else}}{{preview .Target.Text}}{{end}}</strong></p>
@@ -206,7 +206,7 @@
     {{template "reason-picker" .}}
     <div class="inline">
       <button value="cancel" formnovalidate autofocus>Cancel</button>
-      <button value="report" disabled>Send report for 1 {{template "coin"}}</button>
+      <button value="report" class="priced" disabled><span>Send report</span> {{template "button-price" 1}}</button>
     </div>
   </form>
 </dialog>
@@ -219,7 +219,7 @@
   <p>You can’t edit or delete the post, earn streetcred from it or receive reply notifications.</p>
   <form method="dialog" class="inline">
     <button value="cancel" autofocus>Cancel</button>
-    <button value="post">Post for 12 {{template "coin"}}</button>
+    <button value="post" class="priced"><span>Post</span> {{template "button-price" 12}}</button>
   </form>
 </dialog>
 {{end}}
@@ -249,6 +249,7 @@
   <p id="downvote-price">This costs <strong><span data-cost>{{.}}</span> streetcred</strong> and lowers the score by 1 after 60 seconds. Undo before then for a full refund.</p>
 {{end}}
 
+{{define "button-price"}}<span class="price">{{.}}</span> {{template "coin"}}{{end}}
 {{define "coin"}}<img class="coin" src="/static/coin.svg" width="16" height="16" alt="streetcred" title="Streetcred">{{end}}
 {{define "rss-icon"}}<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">
   <path fill="#ed6b19" d="M0 0h16v16H0z"/>
