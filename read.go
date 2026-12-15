@@ -570,6 +570,15 @@ func (p *page) thread(root *item, args url.Values) error {
 	if err := p.discussion(root); err != nil {
 		return err
 	}
+	if root.Sub != "" {
+		rows, err := p.communityRows(root.Sub)
+		if err != nil {
+			return err
+		}
+		if len(rows) > 0 && rows[0].Opened != 0 {
+			p.communityBanner(&rows[0])
+		}
+	}
 	if p.User != nil && root.Author != p.viewer() {
 		_, err := redis.Int64(p.do("ZSCORE", p.prefix+"subscriptions:"+p.viewer(), root.ID))
 		if err != nil && err != redis.ErrNil {
