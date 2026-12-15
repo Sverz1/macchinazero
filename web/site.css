@@ -293,7 +293,7 @@ button:disabled {opacity:.65;cursor:progress}
 #share-menu {position:fixed;z-index:5;padding:4px;background:var(--paper);border:1px solid var(--border);box-shadow:3px 3px var(--active);font-size:14px}
 #share-menu button {display:flex;align-items:center;gap:10px;width:100%;padding:0 12px;min-height:40px;white-space:nowrap}
 #share-menu button:hover,#share-menu button:focus-visible {background:var(--tint);color:var(--active)}
-#toast {position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--night);color:white;box-shadow:3px 3px 0 var(--active);padding:12px 20px;max-width:90vw;font-size:14px}
+#toast {position:fixed;z-index:4;bottom:20px;left:50%;transform:translateX(-50%);background:var(--night);color:white;box-shadow:3px 3px 0 var(--active);padding:12px 20px;max-width:90vw;font-size:14px}
 #toast button {color:var(--sun);margin-left:18px}
 #toast:has([data-vote-help]) {width:28em;text-wrap:balance}
 #toast a {color:var(--sun);text-decoration:underline;white-space:nowrap}
@@ -441,9 +441,11 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .thread-compose .composer {margin:0}
 .composer textarea:disabled {background:var(--tint);color:var(--muted);resize:none}
 .composer :disabled {cursor:not-allowed}
-/* Keep one indent per level. Only exceptionally deep discussions need
-   horizontal scrolling, confined to the comments. */
-.comments {overflow-x:auto}
+/* Keep the active flex item above the thread's other controls. Separate
+   stacking contexts let the browser repaint it without walking the list. */
+.composer textarea:focus {z-index:1}
+/* Keep one indent per level and scroll deep threads inside the comment list. */
+.comments {isolation:isolate;overflow-x:auto}
 .branch {--indent:32px;margin-left:var(--indent);min-width:28rem}
 .branch .comment {padding:8px 0 0;border-bottom:0}
 .branch>.comment+.comment {padding-top:14px}

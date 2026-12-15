@@ -364,7 +364,15 @@ function showBalance(balance) {
 // Native disclosures and submit buttons also work without this enhancement.
 document.addEventListener('toggle', e => {
   const picker = e.target;
-  if (!picker.matches('.reaction-picker[open]')) return;
+  if (!picker.matches('.reaction-picker')) return;
+  // Only an open menu needs keyboard shortcuts. Keep typing entirely native.
+  if (!picker.open) {
+    picker.onkeydown = null;
+    picker.removeEventListener('focusout', leaveReactionPicker);
+    return;
+  }
+  picker.onkeydown = reactionKey;
+  picker.addEventListener('focusout', leaveReactionPicker);
   const room = picker.closest('.comment-controls').getBoundingClientRect().top;
   picker.classList.toggle('below',room < $('.reaction-options',picker).offsetHeight + 8);
 },true);
@@ -372,13 +380,16 @@ document.addEventListener('click', e => {
   const picker = $('.reaction-picker[open]');
   if (picker && !picker.contains(e.target)) picker.open = false;
 });
-document.addEventListener('keydown', e => {
-  const picker = $('.reaction-picker[open]');
-  if (!picker) return;
+function leaveReactionPicker(e) {
+  const picker = e.currentTarget;
+  if (e.relatedTarget && !picker.contains(e.relatedTarget)) picker.open = false;
+}
+function reactionKey(e) {
+  const picker = e.currentTarget;
   if (e.key === 'Escape') {
     picker.open = false;
     $('summary',picker).focus();
-  } else if (picker.contains(e.target) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     const buttons = [...picker.querySelectorAll('button')];
     if (!buttons.length) return;
     e.preventDefault();
@@ -386,7 +397,7 @@ document.addEventListener('keydown', e => {
     const next = e.key === 'ArrowRight' ? i+1 : (i < 0 ? buttons.length : i)-1;
     buttons[(next+buttons.length)%buttons.length].focus();
   }
-});
+}
 
 function confirmAction(dialog, action) {
   // Escape preserves the previous returnValue unless it is reset on open.
@@ -513,8 +524,8 @@ if (visit) {
   // An inline vote can bring the balance back below the limit without a reload.
   const limit = Number(visit.dataset.limit) - Number(visit.dataset.held || 0);
   const status = $('#mining-status');
-  let activity = Date.now(), busy = false;
-  for (const event of ['pointerdown','keydown','scroll','visibilitychange']) {
+  let activity = Date.now(), busy = false, lastLength = 0;
+  for (const event of ['pointerdown','focusin','scroll','visibilitychange']) {
     document.addEventListener(event,() => {activity = Date.now();},{passive:true});
   }
   // Keep the award separate from the vote toast so Undo stays available.
@@ -535,7 +546,12 @@ if (visit) {
     },4000);
   }
   async function pulse() {
-    if (busy || document.hidden || Date.now()-activity > 90000) return;
+    if (busy || document.hidden) return;
+    // Count time spent writing without listening to keystrokes or reading drafts.
+    const length = document.activeElement?.textLength || 0;
+    if (length && length !== lastLength) activity = Date.now();
+    lastLength = length;
+    if (Date.now()-activity > 90000) return;
     if (+$('[data-balance]').textContent >= limit) return;
     busy = true;
     try {

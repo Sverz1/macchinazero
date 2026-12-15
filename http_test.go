@@ -638,6 +638,30 @@ func TestEarlyTheme(t *testing.T) {
 	}
 }
 
+func TestNativeCommentTyping(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no JavaScript runtime")
+	}
+	// Include the reading timer. Neither it nor the reaction menu should
+	// run JavaScript for each character typed anywhere in a thread.
+	const test = `
+const elements = {"#visit": {dataset:{limit:"100"}}, "[data-balance]": {textContent:"100"}};
+const document = {
+  querySelector: s => elements[s] || null,
+  querySelectorAll: () => [],
+  addEventListener(type) {
+    if (["keydown","keypress","keyup","beforeinput","input","compositionupdate"].includes(type))
+      throw Error("document-wide " + type + " handler");
+  }
+};
+require("node:vm").runInNewContext(require("node:fs").readFileSync("web/app.js", "utf8"),
+  {document, window:document, setInterval(){}});
+`
+	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+}
+
 func TestInboxReplyHighlight(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("no JavaScript runtime")
