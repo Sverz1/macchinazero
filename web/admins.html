@@ -9,6 +9,14 @@
   <input type="hidden" name="version" value="{{.Board.Version}}">
 {{end}}
 
+{{define "role-picker"}}
+  <form method="get" action="{{.Path}}" class="role-picker">
+    <input type="hidden" name="sub" value="{{.Sub}}">
+    <label>Username<input name="name" required minlength="3" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <button>Review</button>
+  </form>
+{{end}}
+
 {{define "admin-rules"}}
   {{if eq .Board.Required 1}}
     <p>As the sole founder, you can add or remove admins immediately.</p>
@@ -18,7 +26,7 @@
 {{end}}
 
 {{define "admins"}}
-<section class="panel admin-page">
+<section class="panel role-page">
   <div class="panel-heading">
     <h1>Admins of <a href="{{if .Sub}}/s/{{.Sub}}{{else}}/{{end}}">{{scope .Sub}}</a></h1>
     <div class="panel-links">
@@ -45,15 +53,15 @@
       </form>
     </div>
   {{else}}
-    <div class="admin-rosters">
+    <div class="admin-rosters role-roster">
       <section>
         <h2>Appointed admins <small>{{len .Board.Names}}</small></h2>
         <p>Admins moderate stories, comments and reports in {{scope .Sub}} only. They can’t vote on roles or appoint or remove anyone.</p>
         {{if .Board.Names}}
-          <ul class="admin-members">
+          <ul class="role-members">
             {{range .Board.Names}}
               <li><a href="/u/{{.}}">{{avatar . (index $.Board.Avatars .)}}<span>{{.}}</span></a>
-                {{if and $.Board.CanVote (not ($.Board.Proposed .))}}<a class="admin-remove" href="/admins?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1" aria-label="Remove {{.}} as admin">Remove…</a>{{end}}
+                {{if and $.Board.CanVote (not ($.Board.Proposed .))}}<a class="role-change" href="/admins?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1" aria-label="Remove {{.}} as admin">Remove…</a>{{end}}
               </li>
             {{end}}
           </ul>
@@ -63,7 +71,7 @@
         <h2>Founders <small>{{len .Board.Founders}}</small></h2>
         <p>{{if .Sub}}Founders can also moderate {{scope .Sub}}.{{else}}Home founders can moderate every community.{{end}} They decide who to appoint or remove as admins.</p>
         {{if .Board.Founders}}
-          <ul class="admin-members">
+          <ul class="role-members">
             {{range .Board.Founders}}
               <li><a href="/u/{{.}}">{{avatar . (index $.Board.Avatars .)}}<span>{{.}}</span></a></li>
             {{end}}
@@ -92,16 +100,12 @@
       {{end}}
     {{end}}
     {{if .Board.CanVote}}
-      <section class="admin-nomination">
+      <section class="role-nomination">
         <div>
           <h2>Nominate an admin</h2>
           {{template "admin-rules" .}}
         </div>
-        <form method="get" action="/admins" class="role-picker">
-          <input type="hidden" name="sub" value="{{.Sub}}">
-          <label>Username<input name="name" required minlength="3" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-          <button>Review</button>
-        </form>
+        {{template "role-picker" .}}
       </section>
     {{end}}
   {{end}}

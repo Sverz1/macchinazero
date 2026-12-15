@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=114">
+<link rel="stylesheet" href="/static/site.css?v=115">
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
@@ -111,6 +111,7 @@
 {{else if eq .View "thread"}}{{template "thread" .}}
 {{else if eq .View "account"}}{{template "account" .}}
 {{else if eq .View "admins"}}{{template "admins" .}}
+{{else if eq .View "founders"}}{{template "founders" .}}
 {{else if eq .View "pending"}}{{template "pending" .Proposal}}
 {{else}}<section class="panel{{if eq .View "edit-comment"}} editor{{else if eq .View "communities"}} communities{{end}}">
   <h1>{{.Title}}</h1>
@@ -153,7 +154,6 @@
   {{else if eq .View "edit-comment"}}{{template "edit-comment" .}}
   {{else if eq .View "delete"}}{{template "delete" .}}
   {{else if eq .View "moderate"}}{{template "moderate" .}}
-  {{else if eq .View "founders"}}{{template "founders" .}}
   {{else if eq .View "modlog"}}{{template "modlog" .}}
   {{else if eq .View "delete-account"}}{{template "delete-account" .}}
   {{else if eq .View "deleted"}}{{template "deleted" .}}

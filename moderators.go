@@ -10,7 +10,7 @@ import (
 
 var (
 	changeRole    = script("moderators", "authority", "ballots", "modlog")
-	readRoles     = script("moderator_list", "authority", "ballots")
+	readRoles     = script("moderator_list", "authority", "ballots", "role_avatars")
 	reviewUpgrade = script("review_upgrade")
 )
 

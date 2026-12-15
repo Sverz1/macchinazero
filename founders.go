@@ -13,12 +13,13 @@ const founderLimit = 20
 
 var (
 	founderUpgrade = script("founder_upgrade", "founding_team")
-	readElection   = script("founder_page", "authority", "revoke")
+	readElection   = script("founder_page", "authority", "revoke", "role_avatars")
 	changeElection = script("founder_vote", "authority", "revoke", "modlog")
 )
 
 type founderElection struct {
 	Members                   []string
+	Avatars                   map[string]string
 	Round, Serial, Expires    int64
 	Candidate                 string
 	Removal, CanVote          bool
@@ -83,8 +84,12 @@ func (p *page) founderPage(args url.Values) error {
 		return missing()
 	}
 	e := &founderElection{}
+	var avatars []any
 	if _, err := redis.Scan(rows, &e.Members, &e.Round, &e.Candidate, &e.Serial,
-		&e.Expires, &e.Accepted, &e.Proposed, &e.Removal); err != nil {
+		&e.Expires, &e.Accepted, &e.Proposed, &e.Removal, &avatars); err != nil {
+		return err
+	}
+	if e.Avatars, err = redis.StringMap(avatars, nil); err != nil {
 		return err
 	}
 	p.View, p.Title, p.Election = "founders", "Founders of "+scope, e

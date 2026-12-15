@@ -69,7 +69,7 @@ func TestHomeFounderRoster(t *testing.T) {
 	roster := func(sub string) string {
 		t.Helper()
 		html := getPage(t, q.app, "/admins?sub="+sub, 200, session).Body.String()
-		_, rows, found := strings.Cut(html, `class="admin-rosters"`)
+		_, rows, found := strings.Cut(html, "<h2>Appointed admins")
 		if !found {
 			t.Fatal("missing moderator roster")
 		}
