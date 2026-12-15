@@ -102,6 +102,9 @@ main>.story.pinned {box-shadow:inset 3px 0 var(--active)}
 :root[data-theme=dark] .ledger .gain {color:#8ce4bb}
 .ledger .spent {color:var(--voted)}
 .domain {font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:5px;white-space:normal;overflow-wrap:anywhere}
+.domain .icon {width:1em;height:1em;margin-inline:.25em -1.25em;visibility:hidden}
+a.domain:is(:hover,:focus-visible) {text-decoration:underline dotted;text-underline-offset:3px}
+.domain:is(:hover,:focus-visible) .icon {visibility:visible}
 .meta,.author,.discussion,.bookmark,.share,.inline,.bar,.pager,footer>div {display:flex;align-items:center}
 .meta {gap:8px;flex-wrap:wrap;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:5px}
 .meta a {color:inherit}

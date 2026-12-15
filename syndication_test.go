@@ -279,6 +279,42 @@ func TestExternalOnlyStoryLinks(t *testing.T) {
 	}
 }
 
+func TestStoryDomainLinks(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "reader")
+	q := authorRequest(t, s, "reader", now)
+	story := &item{content: content{Title: "Article", URL: "https://www.example.org/article"}}
+	local := &item{content: content{Title: "Community", URL: q.origin + "/s/music"}}
+	for _, it := range []*item{story, local} {
+		_, err := s.insert(it, "reader", "", "", now)
+		must(t, err)
+	}
+	feed := func(headline string, newTab bool) string {
+		t.Helper()
+		q.User.Headline, q.User.NewTab = headline, newTab
+		w := httptest.NewRecorder()
+		q.w = w
+		must(t, q.read("/"))
+		return w.Body.String()
+	}
+	if html := feed("external", true); !strings.Contains(html, `<span class="domain">example.org</span>`) || strings.Contains(html, `<a class="domain"`) {
+		t.Fatal("the domain should remain plain text when the title already opens the article")
+	}
+	for _, newTab := range []bool{false, true} {
+		html := feed("comments", newTab)
+		target := ""
+		if newTab {
+			target = ` target="_blank"`
+		}
+		if !strings.Contains(html, `class="headline" href="`+story.Permalink()+`">Article</a>`) ||
+			!strings.Contains(html, `class="domain" href="`+story.URL+`" rel="ugc nofollow noreferrer noopener"`+target+`>example.org`+string(icon("external"))+`</a>`) ||
+			!strings.Contains(html, `class="domain" href="`+local.URL+`" rel="ugc nofollow noreferrer noopener">example.test`+string(icon("external"))+`</a>`) {
+			t.Errorf("incorrect listing title or domain links with new tab %t", newTab)
+		}
+	}
+}
+
 func TestSeedExistingFrontPages(t *testing.T) {
 	s := testStore(t)
 	now := time.Now().Unix()

@@ -375,7 +375,8 @@ to members.
 ## Reading and syndication
 
 Under `/account#story-links`, choose whether a title opens the article
-(the default) or the discussion. Text stories always lead to the discussion.
+(the default) or the discussion. If you choose **Comments**, the domain
+beside the title links to the article. Text stories always lead to the discussion.
 The source address and Open button on a discussion always lead to the article.
 **Open external links in** controls whether articles on other sites open
 in the same tab (the default) or a new tab. Macchina Zero links always

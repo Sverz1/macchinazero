@@ -128,7 +128,10 @@
     {{$blank := .NewTabFor .Item.URL}}
     <h2>{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}
       <a class="headline" {{if $useSource}}rel="ugc nofollow noreferrer noopener" href="{{.Item.URL}}"{{if $blank}} target="_blank"{{end}}{{else}}href="{{$discussion}}"{{end}}>{{.Item.Title}}</a>
-      {{if and .Item.URL (not .Story)}}<span class="domain">{{domain .Item.URL}}</span>{{end}}
+      {{if and .Item.URL (not .Story)}}
+        {{if $useSource}}<span class="domain">{{domain .Item.URL}}</span>
+        {{else}}<a class="domain" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if $blank}} target="_blank"{{end}}>{{domain .Item.URL}}{{icon "external"}}</a>{{end}}
+      {{end}}
     </h2>
     {{if and .Story .Item.URL}}
     <a class="story-source" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if $blank}} target="_blank"{{end}} title="{{.Item.URL}}">
