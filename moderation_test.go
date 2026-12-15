@@ -336,20 +336,20 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	// Live balance updates replace the numeric text. Keep the currency
 	// outside that node and include it in the accessible reply price.
 	if !strings.Contains(page, `data-balance>`+num(q.User.Balance)+`</span> <img class="coin"`) ||
-		!strings.Contains(page, `Reply for 1</span> <img class="coin"`) ||
+		!strings.Contains(page, `Reply<span> for 1</span></span> <img class="coin"`) ||
 		strings.Count(page, `Comment for 1</span> <img class="coin"`) != 2 ||
 		strings.Count(page, `Comment anonymously for 12</span> <img class="coin"`) != 2 ||
 		!strings.Contains(page, `Send report for 1 <img class="coin"`) {
 		t.Fatal("balance or reply price missing its streetcred icon")
 	}
 	controls := page[first:]
-	reply := strings.Index(controls, `Reply for 1`)
+	reply := strings.Index(controls, `Reply<span> for 1`)
 	save := strings.Index(controls, `class="bookmark`)
 	share := strings.Index(controls, `class="share"`)
 	if reply < 0 || save <= reply || share <= save {
 		t.Fatal("expected Reply, Save and Share in that order")
 	}
-	if !strings.Contains(page, `<span class="close-reply">Close editor</span></summary>`) {
+	if !strings.Contains(page, `<span class="close-reply">Close<span> editor</span></span></summary>`) {
 		t.Fatal("reply toggle missing its close label")
 	}
 	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="thanks"`, `value="wtf"`, `value="sad"`} {
@@ -536,7 +536,17 @@ func TestVisibleReactionCounts(t *testing.T) {
 	if strings.Contains(view("reader"), "reaction-counts") {
 		t.Fatal("empty reactions row")
 	}
-	for user, op := range map[string]string{"first": "love", "second": "love", "third": "insightful", "fourth": "sad"} {
+	for i, user := range []string{"first", "second"} {
+		_, err = s.run(votes, "love", now, user, comment.ID)
+		must(t, err)
+		visible, _, _ := strings.Cut(view("first"), `<details class="reaction-picker"`)
+		if !strings.Contains(visible, `<span class="reaction-counts">`) ||
+			!strings.Contains(visible, `aria-label="Love, `+num(int64(i+1))+`, including yours"`) ||
+			strings.Count(visible, `#love"`) != 1 || strings.Contains(visible, "reaction-breakdown") {
+			t.Fatal("one reaction type should show its count without a disclosure")
+		}
+	}
+	for user, op := range map[string]string{"third": "insightful", "fourth": "sad"} {
 		_, err = s.run(votes, op, now, user, comment.ID)
 		must(t, err)
 	}
@@ -553,6 +563,20 @@ func TestVisibleReactionCounts(t *testing.T) {
 			strings.Contains(visible, `class="mine"`) != (user == "first") {
 			t.Fatalf("incorrect reactions outside the picker for %q", user)
 		}
+	}
+	// The preview is ranked and capped, but the total and breakdown include
+	// every type. Ties follow the order of the picker.
+	for _, name := range []string{"fifth", "sixth", "seventh"} {
+		founder(t, s, name)
+		_, err = s.run(votes, "thanks", now, name, comment.ID)
+		must(t, err)
+	}
+	_, counts, _ := strings.Cut(view(""), `<details class="reaction-counts"`)
+	preview, breakdown, _ := strings.Cut(counts, "</summary>")
+	icons := string(reactionIcons["thanks"].icon + reactionIcons["love"].icon + reactionIcons["insightful"].icon)
+	if !strings.Contains(preview, `aria-label="7 reactions"`) || !strings.Contains(preview, icons+`</span><b>7</b>`) ||
+		!strings.Contains(breakdown, `aria-label="Sad, 1"`) || !strings.Contains(breakdown, `aria-label="Thank you, 3"`) {
+		t.Fatal("expected top three reactions and complete breakdown")
 	}
 	q.Now += 14 * 86400
 	if html := view("reader"); strings.Contains(html, "reaction-picker") || !strings.Contains(html, `aria-label="Love, 2"`) {

@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"html/template"
 	"net/url"
+	"slices"
 )
 
 // Keep the controls shared by stories, comments and inline vote responses.
@@ -135,17 +137,20 @@ func (b *markup) authorActions(r row) {
 
 func (b *markup) reportButton(it *item) {
 	if it.Reported {
-		b.put(`<span>Reported</span>`)
+		if it.Story() {
+			b.put(`<span>Reported</span>`)
+		} else {
+			b.put(`<span class="report-status" role="img" aria-label="Reported" title="Reported">`, icon("flag"), `<span>Reported</span></span>`)
+		}
 		return
 	}
 	b.put(`<button name="action" value="report" data-version="`, decimal(it.Version),
 		`" aria-haspopup="dialog" title="Choose a reason to report this `)
 	if it.Story() {
-		b.put("story")
+		b.put(`story">Report</button>`)
 	} else {
-		b.put("comment")
+		b.put(`comment" aria-label="Report">`, icon("flag"), `<span>Report</span></button>`)
 	}
-	b.put(`">Report</button>`)
 }
 
 // A reaction's artwork, labels and button attributes are fixed. Only
@@ -196,32 +201,52 @@ func (b *markup) reactionPicker(it *item) {
 	b.put(`</div></details>`)
 }
 
+func (b *markup) reactionCount(opt reaction, mine bool) {
+	label, n := escaped(opt.Label), decimal(int64(opt.Count))
+	b.put(`<span role="img"`)
+	if mine {
+		b.put(` class="mine" data-tip="`, label, ` · yours" aria-label="`, label, ", ", n, ", including yours")
+	} else {
+		b.put(` data-tip="`, label, `" aria-label="`, label, ", ", n)
+	}
+	b.put(`">`, reactionIcons[opt.Name].icon, `<span>`, label, `</span>`, n, `</span>`)
+}
+
+func (b *markup) reactionCounts(it *item, total int) {
+	// Keep the picker order for ties, even when only three icons fit.
+	opts := it.Reactions()
+	slices.SortStableFunc(opts[:], func(a, b reaction) int { return cmp.Compare(b.Count, a.Count) })
+	if opts[1].Count == 0 {
+		b.put(`<span class="reaction-counts">`)
+		b.reactionCount(opts[0], opts[0].Name == it.Reaction)
+		b.put(`</span>`)
+		return
+	}
+	count := decimal(int64(total))
+	b.put(`<details class="reaction-counts" name="reactions"><summary aria-label="`, count, ` reactions`)
+	if it.Reaction != "" {
+		b.put(", including yours")
+	}
+	b.put(`"><span class="reaction-stack" aria-hidden="true">`)
+	for _, opt := range opts[:3] {
+		if opt.Count > 0 {
+			b.put(reactionIcons[opt.Name].icon)
+		}
+	}
+	b.put(`</span><b>`, count, `</b></summary><span class="reaction-breakdown" role="group" aria-label="Reactions">`)
+	for _, opt := range opts {
+		if opt.Count == 0 {
+			break
+		}
+		b.reactionCount(opt, opt.Name == it.Reaction)
+	}
+	b.put(`</span></details>`)
+}
+
 func (b *markup) reactions(r row) {
 	it := r.Item
-	if it.ReactionCount() != 0 {
-		b.put(`<span class="reaction-counts" role="group" aria-label="Reactions">`)
-		for _, opt := range it.Reactions() {
-			if opt.Count == 0 {
-				continue
-			}
-			mine := opt.Name == it.Reaction
-			b.put(`<span role="img" `)
-			if mine {
-				b.put(`class="mine"`)
-			}
-			b.put(` data-tip="`, escaped(opt.Label))
-			if mine {
-				b.put(` · yours`)
-			}
-			b.put(`" aria-label="`, escaped(opt.Label), ", ", decimal(int64(opt.Count)))
-			if mine {
-				b.put(`, including yours`)
-			}
-			b.put(`">`)
-			b.put(reactionIcons[opt.Name].icon)
-			b.put(decimal(int64(opt.Count)), `</span>`)
-		}
-		b.put(`</span>`)
+	if total := it.ReactionCount(); total > 0 {
+		b.reactionCounts(it, total)
 	}
 	b.put(`<div class="actions">`)
 	if r.User != nil && r.User.Name != it.Author {

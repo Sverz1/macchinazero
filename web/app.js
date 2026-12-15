@@ -364,7 +364,7 @@ function showBalance(balance) {
 // Native disclosures and submit buttons also work without this enhancement.
 document.addEventListener('toggle', e => {
   const picker = e.target;
-  if (!picker.matches('.reaction-picker')) return;
+  if (!picker.matches('details[name=reactions]')) return;
   // Only an open menu needs keyboard shortcuts. Keep typing entirely native.
   if (!picker.open) {
     picker.onkeydown = null;
@@ -372,13 +372,20 @@ document.addEventListener('toggle', e => {
     return;
   }
   picker.onkeydown = reactionKey;
+  const panel = $('.reaction-options,.reaction-breakdown',picker);
+  // Closing an inline breakdown on focusout would move the next action
+  // out from under the pointer before its click fires.
+  if (getComputedStyle(panel).position !== 'absolute') return;
   picker.addEventListener('focusout', leaveReactionPicker);
   const room = picker.closest('.comment-controls').getBoundingClientRect().top;
-  picker.classList.toggle('below',room < $('.reaction-options',picker).offsetHeight + 8);
+  picker.classList.toggle('below',room < panel.offsetHeight + 8);
 },true);
 document.addEventListener('click', e => {
-  const picker = $('.reaction-picker[open]');
-  if (picker && !picker.contains(e.target)) picker.open = false;
+  const picker = $('details[name=reactions][open]');
+  if (!picker) return;
+  // The individual icons sit above the summary so their tooltips still work.
+  const breakdown = e.target.closest('.reaction-breakdown');
+  if (!picker.contains(e.target) || (breakdown && getComputedStyle(breakdown).position !== 'absolute')) picker.open = false;
 });
 function leaveReactionPicker(e) {
   const picker = e.currentTarget;

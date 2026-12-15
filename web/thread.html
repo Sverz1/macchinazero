@@ -43,7 +43,7 @@
 <div class="body deleted"><em>{{if eq .Status "removed"}}this comment was hidden by a moderator{{else if eq .Status "deleted"}}this comment was deleted{{else}}this comment is unavailable{{end}}</em></div>
 {{end}}
 
-{{define "reply-summary"}}<summary><span>Reply for 1</span> {{template "coin"}}<span class="close-reply">{{if .User}}Close editor{{else}}Hide prompt{{end}}</span></summary>{{end}}
+{{define "reply-summary"}}<summary><span>Reply<span> for 1</span></span> {{template "coin"}}<span class="close-reply">{{if .User}}Close<span> editor</span>{{else}}Hide<span> prompt</span>{{end}}</span></summary>{{end}}
 
 {{define "compose"}}
 <form method="post" action="/comment" class="stack composer" data-composer>
