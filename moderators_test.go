@@ -30,6 +30,37 @@ func moderatorFixture(t *testing.T) (*store, int64, string) {
 	return s, now, key
 }
 
+func TestAdminRoutes(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	q := authorRequest(t, s, "alice", now)
+	for _, query := range []string{"", "?sub=", "?sub=music&name=david&remove=1"} {
+		w := getPage(t, q.app, "/moderators"+query, http.StatusPermanentRedirect, nil)
+		if got := w.Header().Get("Location"); got != "/admins"+query {
+			t.Fatalf("unexpected admin redirect %q", got)
+		}
+		w = getPage(t, q.app, "/admins"+query, http.StatusSeeOther, nil)
+		if got := w.Header().Get("Location"); got != "/login?next="+url.QueryEscape("/admins"+query) {
+			t.Fatalf("unexpected login redirect %q", got)
+		}
+	}
+	// A form left open before the rename should still work in its original scope.
+	form := url.Values{"sub": {"music"}, "scope": {q.RoleScope("music")}, "name": {"david"}, "version": {"0"}, "action": {"nominate"}}
+	must(t, q.post("/moderators", form))
+	if got := q.w.Header().Get("Location"); got != "/admins?sub=music" {
+		t.Fatalf("unexpected redirect after nomination %q", got)
+	}
+	q = authorRequest(t, s, "bruno", now)
+	form.Set("action", "approve")
+	form.Set("version", "1")
+	form.Set("scope", q.RoleScope("music"))
+	must(t, q.post("/admins", form))
+	u, err := s.lookup("david")
+	must(t, err)
+	if !u.CanModerate("music") || u.CanModerate("") {
+		t.Fatal("wrong role after approving a legacy nomination")
+	}
+}
+
 func TestHomeFounderRoster(t *testing.T) {
 	s, now, key := moderatorFixture(t)
 	q := authorRequest(t, s, "elena", now)
@@ -37,8 +68,8 @@ func TestHomeFounderRoster(t *testing.T) {
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
 	roster := func(sub string) string {
 		t.Helper()
-		html := getPage(t, q.app, "/moderators?sub="+sub, 200, session).Body.String()
-		_, rows, found := strings.Cut(html, "<h2>Admins</h2>")
+		html := getPage(t, q.app, "/admins?sub="+sub, 200, session).Body.String()
+		_, rows, found := strings.Cut(html, `class="admin-rosters"`)
 		if !found {
 			t.Fatal("missing moderator roster")
 		}
@@ -92,15 +123,32 @@ func TestModeratorVotes(t *testing.T) {
 	q := authorRequest(t, s, "bruno", now)
 	must(t, q.login("bruno", key))
 	session := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
-	page := getPage(t, q.app, "/moderators?sub=music", 200, session).Body.String()
-	if !strings.Contains(page, "1/2 approvals") || !strings.Contains(page, "Approve appointment") {
+	art := "z" + strings.Repeat("25ae", 64)
+	_, err = s.do("HSET", s.prefix+"u:david", "avatar", art)
+	must(t, err)
+	if home := getPage(t, q.app, "/", 200, session).Body.String(); !strings.Contains(home, `href="/admins?sub=music"`) {
+		t.Fatal("missing admin vote link")
+	}
+	page := getPage(t, q.app, "/admins?sub=music", 200, session).Body.String()
+	if !strings.Contains(page, "1/2 approvals") || !strings.Contains(page, "Approve appointment") ||
+		!strings.Contains(page, string(avatar("david", art))) || strings.Contains(page, "Admin vote in ") {
 		t.Fatal("founder cannot see pending nomination")
+	}
+	member := authorRequest(t, s, "elena", now)
+	must(t, member.login("elena", key))
+	cookie := member.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	roster := func() string { return getPage(t, member.app, "/admins?sub=music", 200, cookie).Body.String() }
+	if html := roster(); strings.Contains(html, "david") || strings.Contains(html, `action="/admins"`) || strings.Contains(html, "Review reports") {
+		t.Fatal("ordinary member can see a pending nomination or admin controls")
 	}
 	must(t, role("alice", "withdraw", "david", 1))
 	must(t, role("carol", "approve", "david", 1))
 	check(false)
 	must(t, role("bruno", "approve", "david", 1))
 	check(true)
+	if html := roster(); !strings.Contains(html, string(avatar("david", art))) || strings.Contains(html, "remove=1") {
+		t.Fatal("ordinary member should see the appointed admin without removal controls")
+	}
 	// A local admin cannot propose, approve, remove or cancel. Home
 	// oversight also confers no vote on a local role.
 	refused(t, role("david", "nominate", "elena", 2))

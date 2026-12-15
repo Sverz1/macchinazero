@@ -1,0 +1,109 @@
+{{define "role-scope"}}
+  {{template "csrf" .}}
+  <input type="hidden" name="sub" value="{{.Sub}}">
+  <input type="hidden" name="scope" value="{{.RoleScope .Sub}}">
+{{end}}
+
+{{define "role-fields"}}
+  {{template "role-scope" .}}
+  <input type="hidden" name="version" value="{{.Board.Version}}">
+{{end}}
+
+{{define "admin-rules"}}
+  {{if eq .Board.Required 1}}
+    <p>As the sole founder, you can add or remove admins immediately.</p>
+  {{else}}
+    <p>To add or remove an admin, <strong>{{.Board.Required}} of {{len .Board.Founders}} founders</strong> must agree within seven days. Your proposal counts as a vote. You can withdraw your vote until a majority agrees.</p>
+  {{end}}
+{{end}}
+
+{{define "admins"}}
+<section class="panel admin-page">
+  <div class="panel-heading">
+    <h1>Admins of <a href="{{if .Sub}}/s/{{.Sub}}{{else}}/{{end}}">{{scope .Sub}}</a></h1>
+    <div class="panel-links">
+      {{if .Board.CanVote}}<a href="{{.ScopedURL "/founders"}}">Manage founders</a>{{end}}
+      <a href="{{.ScopedURL "/modlog"}}">Moderation log</a>
+      {{if .User.CanModerate .Sub}}<a href="/review?sub={{.Sub}}">Review reports →</a>{{end}}
+    </div>
+  </div>
+  {{if .Profile}}
+    <div class="admin-review">
+      <h2>{{if eq .Mode "remove"}}Remove{{else}}Add{{end}} {{.Profile.Name}} as admin of {{scope .Sub}}?</h2>
+      <p class="identity"><a class="author" href="/u/{{.Profile.Name}}">{{avatar .Profile.Name .Profile.Avatar}} <span>{{.Profile.Name}}</span></a>
+        <small>Joined {{date .Profile.Created}} · {{.Profile.Accepted}} published</small></p>
+      {{if .Profile.Mod}}<p>This removes the local grant only. Home founders can still moderate everywhere.</p>{{end}}
+      {{template "admin-rules" .}}
+      <form method="post" action="/admins" class="inline">
+        {{template "role-fields" .}}<input type="hidden" name="name" value="{{.Profile.Name}}">
+        {{if eq .Mode "remove"}}
+          <button name="action" value="remove" class="danger">{{if gt .Board.Required 1}}Propose removal{{else}}Remove admin{{end}}</button>
+        {{else}}
+          <button name="action" value="nominate">{{if gt .Board.Required 1}}Propose appointment{{else}}Add admin{{end}}</button>
+        {{end}}
+        <a href="{{.ScopedURL "/admins"}}">Cancel</a>
+      </form>
+    </div>
+  {{else}}
+    <div class="admin-rosters">
+      <section>
+        <h2>Appointed admins <small>{{len .Board.Names}}</small></h2>
+        <p>Admins moderate stories, comments and reports in {{scope .Sub}} only. They can’t vote on roles or appoint or remove anyone.</p>
+        {{if .Board.Names}}
+          <ul class="admin-members">
+            {{range .Board.Names}}
+              <li><a href="/u/{{.}}">{{avatar . (index $.Board.Avatars .)}}<span>{{.}}</span></a>
+                {{if and $.Board.CanVote (not ($.Board.Proposed .))}}<a class="admin-remove" href="/admins?sub={{$.Sub}}&amp;name={{.}}&amp;remove=1" aria-label="Remove {{.}} as admin">Remove…</a>{{end}}
+              </li>
+            {{end}}
+          </ul>
+        {{else}}<p class="admin-empty">No appointed admins yet.</p>{{end}}
+      </section>
+      <section>
+        <h2>Founders <small>{{len .Board.Founders}}</small></h2>
+        <p>{{if .Sub}}Founders can also moderate {{scope .Sub}}.{{else}}Home founders can moderate every community.{{end}} They decide who to appoint or remove as admins.</p>
+        {{if .Board.Founders}}
+          <ul class="admin-members">
+            {{range .Board.Founders}}
+              <li><a href="/u/{{.}}">{{avatar . (index $.Board.Avatars .)}}<span>{{.}}</span></a></li>
+            {{end}}
+          </ul>
+        {{else}}<p class="admin-empty">No current founders.</p>{{end}}
+      </section>
+    </div>
+    {{if .Board.Pending}}
+      <h2>Admin votes</h2>
+      {{range .Board.Pending}}
+        <div class="proposal admin-vote">
+          <div class="admin-candidate">
+            {{avatar .Name (index $.Board.Avatars .Name)}}
+            <div>
+              {{if .Removal}}Remove{{else}}Add{{end}} <strong><a href="/u/{{.Name}}">{{.Name}}</a></strong>
+              <small><strong>{{.Approvals}}/{{$.Board.Required}} approvals</strong> <span>Expires {{date .Expires}}</span></small>
+            </div>
+          </div>
+          <form class="role-actions" method="post" action="/admins">
+            {{template "role-fields" $}}<input type="hidden" name="name" value="{{.Name}}">
+            {{if .Approved}}<button name="action" value="withdraw" class="secondary">Withdraw approval</button>
+            {{else}}<button name="action" value="approve">Approve {{if .Removal}}removal{{else}}appointment{{end}}</button>{{end}}
+            {{if .Proposed}}<button class="secondary" name="action" value="cancel">Cancel proposal</button>{{end}}
+          </form>
+        </div>
+      {{end}}
+    {{end}}
+    {{if .Board.CanVote}}
+      <section class="admin-nomination">
+        <div>
+          <h2>Nominate an admin</h2>
+          {{template "admin-rules" .}}
+        </div>
+        <form method="get" action="/admins" class="role-picker">
+          <input type="hidden" name="sub" value="{{.Sub}}">
+          <label>Username<input name="name" required minlength="3" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+          <button>Review</button>
+        </form>
+      </section>
+    {{end}}
+  {{end}}
+</section>
+{{end}}

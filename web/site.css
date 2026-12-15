@@ -765,12 +765,12 @@ details.composer>summary {color:inherit;gap:5px}
 .profile .bio p {font-size:16px}
 .profile-roles a {margin-left:5px}
 .profile>.avatar {align-self:start}
-.panel.account {max-width:none}
-.account-heading,.account-overview,.account-links {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
-.account-heading,.account-overview {justify-content:space-between}
-.account-heading h1,.account-settings h2 {margin:0}
-.account-links {font-size:14px;font-weight:550;row-gap:8px}
-.account-links a {display:flex;align-items:center;gap:6px}
+.panel.account,.panel.admin-page {max-width:none}
+.panel-heading,.account-overview,.panel-links {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+.panel-heading,.account-overview {justify-content:space-between}
+.panel-heading h1,.account-settings h2 {margin:0}
+.panel-links {font-size:14px;font-weight:550;row-gap:8px}
+.panel-links a {display:flex;align-items:center;gap:6px}
 .account-overview {margin:18px 0 24px;padding:14px 18px;background:var(--tint)}
 .account-overview .identity {row-gap:4px}
 .account-overview strong {font:600 15px var(--mono);gap:5px}
@@ -796,7 +796,7 @@ details.composer>summary {color:inherit;gap:5px}
   .account-overview .identity {position:relative;padding-left:58px;min-height:48px;gap:0 10px}
   .account-overview .avatar {position:absolute;left:0;top:0}
   .account-overview .edit-avatar {flex-basis:100%;text-align:left}
-  .account-links {column-gap:15px}
+  .panel-links {column-gap:15px}
   .account-settings .ledger :is(th,td) {padding-inline:3px}
 }
 #public-profile {scroll-margin-top:24px}
@@ -817,6 +817,40 @@ details.composer>summary {color:inherit;gap:5px}
 .role-picker label {flex:1 1 11rem;min-width:0;max-width:22rem;font-size:14px;font-weight:600}
 .role-picker button {min-height:43px}
 .role-actions {display:flex;flex-wrap:wrap;gap:10px}
+.admin-rosters,.admin-nomination {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;margin-top:24px}
+.admin-rosters {padding:22px 0 25px;border-block:1px solid var(--line)}
+.admin-rosters h2,.admin-nomination h2 {margin:0}
+.admin-rosters h2 small,.admin-vote small strong {font:600 13px var(--mono);color:var(--ink);background:var(--highlight);padding:2px 6px}
+.admin-rosters h2 small {margin-left:4px;vertical-align:2px}
+.admin-rosters p,.admin-nomination p {font-size:14px;color:var(--muted);margin:6px 0 0}
+.admin-rosters .admin-empty {margin-top:18px;background:var(--tint);padding:13px 15px}
+.admin-members {display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:18px 8px;list-style:none;padding:0;margin:20px 0 0;text-align:center;font:600 13px var(--mono)}
+.admin-members li {min-width:0}
+.admin-members .avatar {width:52px;height:52px}
+.admin-members span {display:block;margin-top:8px}
+.admin-remove {display:inline-block;margin-top:6px;font:12px system-ui;color:var(--muted)}
+.admin-remove:hover {color:var(--voted)}
+.admin-vote {padding:15px 0}
+h2+.admin-vote {border:0}
+.admin-candidate {display:flex;align-items:center;gap:12px;font-size:16px}
+.admin-candidate .avatar {width:44px;height:44px}
+.admin-candidate small {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:4px}
+.admin-nomination {align-items:center;background:var(--tint);padding:18px 20px}
+.admin-nomination strong {color:var(--ink)}
+.admin-nomination .role-picker {margin:0}
+.admin-nomination label {flex-basis:9rem}
+.admin-review {max-width:620px}
+@media(max-width:850px) {
+  .admin-nomination {grid-template-columns:1fr;gap:14px}
+}
+@media(max-width:690px) {
+  .admin-page .panel-links {font-size:13px;column-gap:12px}
+  .admin-rosters {grid-template-columns:1fr;gap:22px;padding:18px 0;margin-top:18px}
+  .admin-members {margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+  .admin-members .avatar {width:46px;height:46px}
+  .admin-nomination {padding:14px;margin-top:16px}
+  .admin-vote {gap:14px}
+}
 
 /* Keep the length and the next price in sight on narrow story forms. */
 .story-form {max-width:740px}

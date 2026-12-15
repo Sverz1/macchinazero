@@ -48,9 +48,9 @@
 
 {{define "account"}}
 <section class="panel account">
-  <div class="account-heading">
+  <div class="panel-heading">
     <h1>{{.Title}}</h1>
-    <div class="account-links">
+    <div class="panel-links">
       <a href="/saved">{{icon "save"}} Saved</a>
       <a href="/replies">{{icon "mail"}} Replies</a>
       <a href="/activity">{{icon "bubble"}} Your posts</a>
@@ -65,9 +65,9 @@
       <noscript>Enable JavaScript to edit your avatar.</noscript>{{end}}
     </div>
     {{if or .User.Reviewer .Invitations .PrivacyOperator}}
-    <div class="account-links">
+    <div class="panel-links">
       {{if .User.Reviewer}}<a href="{{.ReviewURL}}">To check</a>
-      <a href="/moderators{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Admins</a>{{end}}
+      <a href="/admins{{if not .User.Mod}}?sub={{index .User.Moderates 0}}{{end}}">Admins</a>{{end}}
       {{if .User.Mod}}<a href="/founders">Home founders</a>{{end}}
       {{range .Invitations}}<a href="/founders?sub={{.}}">Your nomination for {{scope .}}</a>{{end}}
       {{if .PrivacyOperator}}<a href="/privacy/requests">Privacy requests ({{.RequestCount}})</a>{{end}}

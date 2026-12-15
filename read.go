@@ -204,7 +204,11 @@ func (q *request) read(path string) error {
 				p.Message = "Stories start at 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
-	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators", "/founders":
+	case "/moderators":
+		target := url.URL{Path: "/admins", RawQuery: q.r.URL.RawQuery}
+		http.Redirect(q.w, q.r, target.String(), http.StatusPermanentRedirect)
+		return nil
+	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/admins", "/founders":
 		if q.User == nil {
 			return q.loginRedirect()
 		}
@@ -252,7 +256,7 @@ func (q *request) read(path string) error {
 			}
 		case "/activity":
 			p.Title, key = "Your posts", "by:"+q.viewer()
-		case "/moderators":
+		case "/admins":
 			if err := p.moderatorPage(args); err != nil {
 				return err
 			}

@@ -56,7 +56,7 @@ func TestCommunityNavigation(t *testing.T) {
 		t.Fatal("stories in mixed feeds still need their community tag")
 	}
 	if body := getPage(t, q.app, story.Permalink(), 200, nil).Body.String(); !strings.Contains(body, `class="community-banner"`) ||
-		!strings.Contains(body, `href="/moderators?sub=music"`) || strings.Contains(body, `class="tag" href="/s/music"`) {
+		!strings.Contains(body, `href="/admins?sub=music"`) || strings.Contains(body, `class="tag" href="/s/music"`) {
 		t.Fatal("guest discussion missing community info or repeating the community tag")
 	}
 	home := &item{content: content{Title: "On Home"}}

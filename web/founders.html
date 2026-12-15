@@ -149,7 +149,7 @@
       {{if eq (len $e.Members) 1}}<small>Appoint a second founder before stepping down.</small>
       {{else if eq (len $e.Members) 2}}<small>Either founder can step down. Removal by vote requires at least three founders.</small>{{end}}
     {{end}}
-    <p class="inline"><a href="{{.ScopedURL "/moderators"}}">Admins of {{scope .Sub}}</a> <a href="{{.ScopedURL "/modlog"}}">Moderation log →</a></p>
+    <p class="inline"><a href="{{.ScopedURL "/admins"}}">Admins of {{scope .Sub}}</a> <a href="{{.ScopedURL "/modlog"}}">Moderation log →</a></p>
   {{end}}
 </div>
 {{end}}
