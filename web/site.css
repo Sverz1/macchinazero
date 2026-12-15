@@ -423,6 +423,8 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 /* A finger resting on the reactions while scrolling can emulate hover.
    Keep native taps, scrolling and keyboard focus on the disclosure. */
 @media (hover:none), (pointer:coarse) {
+  /* A second tap can leave :hover active after the disclosure closes. */
+  .reactions details:not([open])>summary:hover {color:inherit;text-decoration:none}
   .comment-controls [data-tip]:not(:focus-visible)::after {content:none}
   .reaction-counts,.reaction-picker {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 }
