@@ -391,6 +391,8 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .actions :where([value=report]) {min-height:36px}
 .actions .report-status {color:var(--active)}
 .reaction-options button:hover,.reaction-options button[aria-pressed=true] {color:var(--active);background:var(--tint)}
+.reactions {display:flex;align-items:center;gap:2px}
+.reaction-counts+.reaction-picker summary {justify-content:center;min-width:24px}
 .reaction-counts {display:flex;align-items:center;font:600 12px var(--mono)}
 .reaction-breakdown {display:flex;align-items:center;gap:10px}
 .reaction-counts summary,.reaction-picker summary {display:flex;align-items:center;gap:5px;min-height:36px;color:inherit;list-style:none}
@@ -449,10 +451,6 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 @container (265px < width <= 352px) {
   .comment-controls .save-share {gap:0;margin-inline:-6px}
 }
-@container (max-width:332px) {
-  .reaction-counts~form .reaction-picker summary span {display:none}
-  .reaction-counts~form .reaction-picker summary {justify-content:center;min-width:24px}
-}
 @container (max-width:265px) {
   .comment-controls .save-share {gap:0}
   .actions :is([value=report],.report-status) {font-size:12px}
@@ -464,7 +462,7 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   details.composer:has(+.actions .reaction-counts)>summary {justify-content:center;min-width:24px}
 }
 @container (max-width:225px) {
-  details.composer:has(+.actions .reaction-counts)>summary,.reaction-counts~form .reaction-picker summary {min-width:20px}
+  details.composer:has(+.actions .reaction-counts)>summary,.reaction-counts+.reaction-picker summary {min-width:20px}
   .comment-controls .save-share {margin-inline:-3px}
   .comment-controls .save-share>* {width:20px}
 }

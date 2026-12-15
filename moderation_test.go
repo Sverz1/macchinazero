@@ -537,13 +537,18 @@ func TestVisibleReactionCounts(t *testing.T) {
 		must(t, q.read(story.Permalink()))
 		return w.Body.String()
 	}
-	if strings.Contains(view("reader"), "reaction-counts") {
-		t.Fatal("empty reactions row")
+	empty := view("reader")
+	if strings.Contains(empty, "reaction-counts") ||
+		!strings.Contains(empty, `<summary aria-label="React">`+string(icon("react"))+` <span>React</span></summary>`) {
+		t.Fatal("expected the labeled picker before the first reaction")
 	}
 	for i, user := range []string{"first", "second"} {
 		_, err = s.run(votes, "love", now, user, comment.ID)
 		must(t, err)
-		visible, _, _ := strings.Cut(view("first"), `<details class="reaction-picker"`)
+		visible, picker, _ := strings.Cut(view("first"), `<details class="reaction-picker"`)
+		if !strings.Contains(picker, `<summary aria-label="React · You chose Love">`+string(icon("plus"))+`</summary>`) {
+			t.Fatal("expected a plus with the current reaction in its accessible label")
+		}
 		if !strings.Contains(visible, `<span class="reaction-counts">`) ||
 			!strings.Contains(visible, `aria-label="Love, `+num(int64(i+1))+`, including yours"`) ||
 			strings.Count(visible, `#love"`) != 1 || strings.Contains(visible, "reaction-breakdown") {
@@ -559,6 +564,9 @@ func TestVisibleReactionCounts(t *testing.T) {
 		visible, _, picker := strings.Cut(html, `<details class="reaction-picker"`)
 		if picker != (user == "reader" || user == "first") {
 			t.Fatalf("wrong picker permissions for %q", user)
+		}
+		if user == "reader" && !strings.Contains(html, `<summary aria-label="React">`+string(icon("plus"))+`</summary>`) {
+			t.Fatal("expected the plus next to the reaction stack")
 		}
 		if strings.Count(visible, `class="reaction-counts"`) != 1 ||
 			!strings.Contains(visible, `aria-label="Love, 2`) || !strings.Contains(visible, `aria-label="Insightful, 1"`) ||

@@ -188,14 +188,18 @@ var reactionIcons = func() map[string]reactionArt {
 	return art
 }()
 
-func (b *markup) reactionPicker(it *item) {
+func (b *markup) reactionPicker(it *item, hasReactions bool) {
 	selected := it.SelectedReaction()
 	b.put(`<details class="reaction-picker" name="reactions"><summary aria-label="React`)
 	if selected.Name != "" {
 		b.put(` · You chose `, escaped(selected.Label))
 	}
-	b.put(`">`, icon("react"))
-	b.put(` <span>React</span></summary>
+	if hasReactions {
+		b.put(`">`, icon("plus"))
+	} else {
+		b.put(`">`, icon("react"), ` <span>React</span>`)
+	}
+	b.put(`</summary>
   <div class="reaction-options" role="group" aria-label="Comment reactions">`)
 	for _, opt := range it.Reactions() {
 		art := reactionIcons[opt.Name]
@@ -256,14 +260,19 @@ func (b *markup) reactionCounts(it *item, total int) {
 
 func (b *markup) commentActions(r row) {
 	b.put(`<div class="actions">`)
-	if total := r.Item.ReactionCount(); total > 0 {
-		b.reactionCounts(r.Item, total)
-	}
 	if r.User != nil {
 		b.voteForm(r)
 	}
-	if r.CanReact() {
-		b.reactionPicker(r.Item)
+	total, canReact := r.Item.ReactionCount(), r.CanReact()
+	if total > 0 || canReact {
+		b.put(`<div class="reactions">`)
+		if total > 0 {
+			b.reactionCounts(r.Item, total)
+		}
+		if canReact {
+			b.reactionPicker(r.Item, total > 0)
+		}
+		b.put(`</div>`)
 	}
 	b.saveShare(r)
 	if r.User != nil {
