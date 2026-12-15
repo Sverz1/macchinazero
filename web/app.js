@@ -429,22 +429,16 @@ document.addEventListener('toggle', e => {
     return;
   }
   picker.onkeydown = reactionKey;
-  const panel = $('.reaction-options,.reaction-breakdown',picker);
-  // Closing an inline breakdown on focusout would move the next action
-  // out from under the pointer before its click fires.
-  if (getComputedStyle(panel).position !== 'absolute') return;
+  const panel = $('.reaction-options',picker);
   picker.addEventListener('focusout', leaveReactionPicker);
   // The thread's scroll area can clip the first comment's menu above the row.
   const top = picker.closest('.comments')?.getBoundingClientRect().top || 0;
-  const room = picker.closest('.comment-controls').getBoundingClientRect().top - Math.max(8,top);
+  const room = picker.closest('.reactions').getBoundingClientRect().top - Math.max(8,top);
   picker.classList.toggle('below',room < panel.offsetHeight);
 },true);
 document.addEventListener('click', e => {
   const picker = $('details[name=reactions][open]');
-  if (!picker) return;
-  // The individual icons sit above the summary so their tooltips still work.
-  const breakdown = e.target.closest('.reaction-breakdown');
-  if (!picker.contains(e.target) || (breakdown && getComputedStyle(breakdown).position !== 'absolute')) picker.open = false;
+  if (picker && !picker.contains(e.target)) picker.open = false;
 });
 function leaveReactionPicker(e) {
   const picker = e.currentTarget;
@@ -537,7 +531,9 @@ document.addEventListener('submit',async e => {
     showBalance(data.dataset.balance);
     const actions = $('.actions',row);
     if (actions) {
-      const refocus = button.closest('.reaction-picker') && actions.contains(document.activeElement);
+      const reactions = $('.reactions',row);
+      const refocus = reactions.contains(button) && reactions.contains(document.activeElement);
+      reactions.replaceWith($('.reactions',doc));
       const next = $('.actions',doc);
       // The vote fragment has no thread URL. Keep the original share link.
       const share = $('[data-share]',actions);

@@ -205,6 +205,7 @@ func (b *commentWriter) comment(r row) error {
 	b.put(`</div>`)
 	if live {
 		b.put(`<div class="comment-controls">`)
+		b.reactions(r)
 		if r.CanReply() {
 			if err := b.reply(r); err != nil {
 				return err

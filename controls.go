@@ -191,7 +191,7 @@ func (b *markup) reactionPicker(it *item, hasReactions bool) {
 		b.put(` · You chose `, escaped(selected.Label))
 	}
 	if hasReactions {
-		b.put(`">`, icon("plus"))
+		b.put(`">`, icon("react+"))
 	} else {
 		b.put(`">`, icon("react"), ` <span>React</span>`)
 	}
@@ -220,55 +220,37 @@ func (b *markup) reactionCount(opt reaction, mine bool) {
 	} else {
 		b.put(` data-tip="`, label, `" aria-label="`, label, ", ", n)
 	}
-	b.put(`">`, reactionIcons[opt.Name].icon, `<span>`, label, `</span>`, n, `</span>`)
+	b.put(`">`, reactionIcons[opt.Name].icon, n, `</span>`)
 }
 
-func (b *markup) reactionCounts(it *item, total int) {
-	// Keep the picker order for ties, even when only three icons fit.
-	opts := it.Reactions()
-	slices.SortStableFunc(opts[:], func(a, b reaction) int { return cmp.Compare(b.Count, a.Count) })
-	if opts[1].Count == 0 {
-		b.put(`<span class="reaction-counts">`)
-		b.reactionCount(opts[0], opts[0].Name == it.Reaction)
+func (b *markup) reactions(r row) {
+	it := r.Item
+	hasReactions := it.ReactionCount() > 0
+	b.put(`<div class="reactions">`)
+	if hasReactions {
+		opts := it.Reactions()
+		slices.SortStableFunc(opts[:], func(a, b reaction) int { return cmp.Compare(b.Count, a.Count) })
+		b.put(`<span class="reaction-counts" role="group" aria-label="Reactions">`)
+		for _, opt := range opts {
+			if opt.Count == 0 {
+				break
+			}
+			b.reactionCount(opt, opt.Name == it.Reaction)
+		}
 		b.put(`</span>`)
-		return
 	}
-	count := decimal(int64(total))
-	b.put(`<details class="reaction-counts" name="reactions"><summary aria-label="`, count, ` reactions`)
-	if it.Reaction != "" {
-		b.put(", including yours")
+	if r.CanReact() {
+		b.voteForm(r)
+		b.reactionPicker(it, hasReactions)
+		b.put(`</form>`)
 	}
-	b.put(`"><span class="reaction-stack" aria-hidden="true">`)
-	for _, opt := range opts[:3] {
-		if opt.Count > 0 {
-			b.put(reactionIcons[opt.Name].icon)
-		}
-	}
-	b.put(`</span><b>`, count, `</b></summary><span class="reaction-breakdown" role="group" aria-label="Reactions">`)
-	for _, opt := range opts {
-		if opt.Count == 0 {
-			break
-		}
-		b.reactionCount(opt, opt.Name == it.Reaction)
-	}
-	b.put(`</span></details>`)
+	b.put(`</div>`)
 }
 
 func (b *markup) commentActions(r row) {
 	b.put(`<div class="actions">`)
 	if r.User != nil {
 		b.voteForm(r)
-	}
-	total, canReact := r.Item.ReactionCount(), r.CanReact()
-	if total > 0 || canReact {
-		b.put(`<div class="reactions">`)
-		if total > 0 {
-			b.reactionCounts(r.Item, total)
-		}
-		if canReact {
-			b.reactionPicker(r.Item, total > 0)
-		}
-		b.put(`</div>`)
 	}
 	b.saveShare(r)
 	if r.User != nil {
@@ -281,10 +263,15 @@ func (b *markup) commentActions(r row) {
 }
 
 // Small fragments also used outside a discussion by html/template.
-func (r row) ScoreHTML() template.HTML          { var b markup; b.score(r); return b.html() }
-func (r row) SaveShareHTML() template.HTML      { var b markup; b.saveShare(r); return b.html() }
-func (r row) BookmarkHTML() template.HTML       { var b markup; b.bookmark(r); return b.html() }
-func (r row) CommentActionsHTML() template.HTML { var b markup; b.commentActions(r); return b.html() }
-func (r row) AuthorActions() template.HTML      { var b markup; b.authorActions(r); return b.html() }
-func (r row) VoteFields() template.HTML         { var b markup; b.voteFields(r); return b.html() }
-func (r row) ReportButton() template.HTML       { var b markup; b.reportButton(r.Item); return b.html() }
+func (r row) ScoreHTML() template.HTML     { var b markup; b.score(r); return b.html() }
+func (r row) SaveShareHTML() template.HTML { var b markup; b.saveShare(r); return b.html() }
+func (r row) BookmarkHTML() template.HTML  { var b markup; b.bookmark(r); return b.html() }
+func (r row) CommentActionsHTML() template.HTML {
+	var b markup
+	b.reactions(r)
+	b.commentActions(r)
+	return b.html()
+}
+func (r row) AuthorActions() template.HTML { var b markup; b.authorActions(r); return b.html() }
+func (r row) VoteFields() template.HTML    { var b markup; b.voteFields(r); return b.html() }
+func (r row) ReportButton() template.HTML  { var b markup; b.reportButton(r.Item); return b.html() }

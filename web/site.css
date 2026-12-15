@@ -382,7 +382,7 @@ dialog.panel [value=cancel] {background:var(--tint);box-shadow:none;color:var(--
 .c-number {color:var(--voted)}
 .c-string {color:#11694d}
 :root[data-theme=dark] .c-string {color:#82d7b2}
-.comment-controls {grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(4px,25% - 61px,14px);color:var(--muted);font-size:13px}
+.comment-controls {--action-height:28px;grid-column:2;container-type:inline-size;position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(4px,25% - 61px,14px);color:var(--muted);font-size:13px}
 .actions,.actions form,details.composer {display:contents}
 .comment-controls .save-share {gap:4px}
 .share[aria-expanded=true]::after {content:none}
@@ -391,43 +391,23 @@ details.composer:not([open])::details-content {display:none}
 details.composer::details-content {order:1;flex-basis:100%;min-width:0}
 details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-width:0}
 .composer {font-size:13px}
-.actions :where([value=report]) {min-height:36px}
+.comment-controls :is(.bookmark,.share,[value=report]),details.composer>summary,.reaction-picker summary {height:auto;min-height:var(--action-height)}
 .actions .report-status {color:var(--active)}
 .reaction-options button:hover,.reaction-options button[aria-pressed=true] {color:var(--active);background:var(--tint)}
-.reactions {display:flex;align-items:center;gap:2px}
-.reaction-counts+.reaction-picker summary {justify-content:center;min-width:24px}
-.reaction-counts {display:flex;align-items:center;font:600 12px var(--mono)}
-.reaction-breakdown {display:flex;align-items:center;gap:10px}
-.reaction-counts summary,.reaction-picker summary {display:flex;align-items:center;gap:5px;min-height:36px;color:inherit;list-style:none}
-.reaction-counts summary::-webkit-details-marker,.reaction-picker summary::-webkit-details-marker {display:none}
-.reaction-counts summary:hover,.reaction-counts[open] summary,.reaction-picker summary:hover,.reaction-picker[open] summary {color:var(--active)}
-.reaction-stack {display:flex;isolation:isolate}
-.reaction-stack svg {background:var(--paper);border-radius:50%;box-shadow:0 0 0 1px var(--paper)}
-.reaction-stack svg+svg {margin-left:-5px}
-.reaction-stack svg:first-child {z-index:2}
-.reaction-stack svg:nth-child(2) {z-index:1}
-.reaction-counts [role=img] {display:flex;align-items:center;gap:3px;min-height:26px}
-.reaction-counts [role=img]>span {display:none}
+.reactions {position:relative;flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:0 10px;margin-top:4px}
+.reactions:empty {display:none}
+.reaction-counts {display:contents}
+.reaction-counts [role=img] {display:flex;align-items:center;gap:3px;min-height:26px;font:600 12px var(--mono)}
 .reaction-counts .mine {color:var(--active);box-shadow:inset 0 -2px var(--active)}
-.reaction-counts:has(.mine) summary b {color:var(--active);text-decoration:underline;text-underline-offset:4px}
 .reaction-counts [role=img]:first-child::after {left:0;transform:none}
-@container (min-width:660px) {
-  /* Keep the native summary focusable across the entire expanded group. */
-  .reaction-counts[open] {position:relative;min-height:36px;cursor:pointer}
-  .reaction-counts[open] summary {position:absolute;inset:0}
-  .reaction-counts[open] summary>* {display:none}
-  .reaction-counts[open]:hover .reaction-breakdown {background:var(--tint);box-shadow:0 0 0 3px var(--tint)}
-  @media (scripting:none) {
-    .reaction-breakdown {pointer-events:none}
-  }
-}
-/* A finger resting on the reactions while scrolling can emulate hover.
-   Keep native taps, scrolling and keyboard focus on the disclosure. */
+.reaction-picker summary {display:flex;align-items:center;gap:5px;color:inherit;list-style:none}
+.reaction-counts+form summary {justify-content:center;min-width:28px}
+.reaction-picker summary::-webkit-details-marker {display:none}
+.reaction-picker summary:hover,.reaction-picker[open] summary {color:var(--active)}
 @media (hover:none), (pointer:coarse) {
-  /* A second tap can leave :hover active after the disclosure closes. */
-  .reactions details:not([open])>summary:hover {color:inherit;text-decoration:none}
+  .reaction-picker:not([open])>summary:hover {color:inherit}
   .comment-controls [data-tip]:not(:focus-visible)::after {content:none}
-  .reaction-counts,.reaction-picker {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .reactions {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 }
 .reaction-picker b {font:600 12px var(--mono)}
 .reaction-icon,.comment-controls .icon {width:16px;height:16px;shape-rendering:crispEdges}
@@ -436,40 +416,11 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   grid-template-columns:repeat(6,minmax(0,1fr));padding:4px;background:var(--paper);color:var(--ink);
   border:1px solid var(--border);box-shadow:3px 3px var(--active);font-size:12px;
 }
-.reaction-picker.below .reaction-options {bottom:auto}
-@container (width < 660px) {
-  .reaction-breakdown {
-    position:absolute;z-index:3;left:0;bottom:100%;width:max-content;max-width:100%;
-    display:grid;gap:0 12px;padding:6px;
-    background:var(--paper);color:var(--ink);border:1px solid var(--border);box-shadow:3px 3px var(--active);
-  }
-  .reaction-counts.below .reaction-breakdown {bottom:auto;top:44px}
-  .reaction-breakdown>[role=img] {min-height:18px;gap:4px}
-  .reaction-breakdown>[role=img]>span {display:block;margin-right:auto;font:12px system-ui,sans-serif}
-  .reaction-breakdown>span[data-tip]::after {content:none}
-}
-@container (248px < width < 660px) {
-  .reaction-breakdown:has(>:nth-child(4)) {grid-auto-flow:column;grid-template-rows:repeat(2,auto)}
-  .reaction-breakdown:has(>:nth-child(5)) {grid-template-rows:repeat(3,auto)}
-}
-/* Keep the action row together as replies get more deeply nested. */
-@container (265px < width <= 352px) {
-  .comment-controls .save-share {gap:0;margin-inline:-6px}
-}
+.reaction-picker.below .reaction-options {bottom:auto;top:100%}
 @container (max-width:265px) {
   .comment-controls .save-share {gap:0}
   .actions :is([value=report],.report-status) {font-size:12px}
-  .reaction-counts summary {gap:3px;font-size:11px}
-  .reaction-stack svg:nth-child(3) {display:none}
-}
-@container (max-width:252px) {
-  details.composer:has(+.actions .reaction-counts)>summary>span {position:absolute;width:1px;height:1px;clip-path:inset(50%)}
-  details.composer:has(+.actions .reaction-counts)>summary {justify-content:center;min-width:24px}
-}
-@container (max-width:225px) {
-  details.composer:has(+.actions .reaction-counts)>summary,.reaction-counts+.reaction-picker summary {min-width:20px}
-  .comment-controls .save-share {margin-inline:-3px}
-  .comment-controls .save-share>* {width:20px}
+  .reactions {column-gap:6px}
 }
 .reaction-options>* {position:relative;display:grid;justify-items:center;gap:4px;padding:6px 0}
 .reaction-options .reaction-icon {width:32px;height:32px}
@@ -479,8 +430,6 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
 .reaction-options [aria-pressed=true] {box-shadow:inset 0 -3px var(--active);font-weight:600}
 .reaction-options b {position:absolute;right:2px;top:2px;padding:1px 3px;background:var(--night);color:white}
 @container (max-width:265px) {
-  .reaction-picker summary span {display:none}
-  .reaction-picker summary {justify-content:center;min-width:28px}
   .reaction-options {font-size:10px}
 }
 .composer summary {position:relative;padding:5px 0;list-style:none}
@@ -594,7 +543,8 @@ details.composer>summary {color:inherit;gap:5px}
   .comment-row .score {grid-template-rows:28px 14px 28px;margin-top:-4px}
   .comment .meta {column-gap:7px}
   .branch-label {display:none}
-  .comment-controls button,.reaction-counts summary,.reaction-picker summary,.comment-controls .composer summary,.composer .inline a {min-height:44px}
+  .comment-controls {--action-height:32px}
+  .comment-controls button,.comment-controls form.composer summary,.composer .inline a {min-height:44px}
   .fresh {align-items:start;gap:6px;flex-direction:column;padding:10px 15px}
   .just-posted {padding-right:48px}
   .just-posted button {top:0;right:0;transform:none;width:44px;height:44px}
