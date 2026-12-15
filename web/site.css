@@ -17,7 +17,9 @@
 body {margin:0;background:var(--outer);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
 body {padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 .shell {max-width:1060px;width:calc(100% - 48px);margin:22px auto 36px;background:var(--paper);box-shadow:0 0 0 1px var(--border),0 4px 0 #29254d18}
-a,button,summary {color:var(--active);text-decoration:none;cursor:pointer;touch-action:manipulation}
+/* Per-control touch-action makes iOS WebKit rebuild touch regions on
+   every keystroke in a long discussion. Keep the native touch behavior. */
+a,button,summary {color:var(--active);text-decoration:none;cursor:pointer}
 a:hover,summary:hover,.link:hover {text-decoration:underline;text-underline-offset:3px}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {outline:3px solid #e27546;outline-offset:2px}
 button,input,textarea,select {font:inherit;color:inherit;border-radius:0}
