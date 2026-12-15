@@ -294,10 +294,12 @@ if (shareMenu) {
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return closeShare();
-    const {offsetWidth:w, offsetHeight:h} = shareMenu;
+    const {width:w, height:h} = shareMenu.getBoundingClientRect();
     const above = rect.bottom + h + 8 > window.innerHeight;
+    const maxLeft = document.documentElement.clientWidth - w - 8;
+    const left = rect.left <= maxLeft ? rect.left : rect.right - w;
     shareMenu.style.top = (above ? rect.top - h : rect.bottom) + 'px';
-    shareMenu.style.left = Math.max(8,Math.min(rect.right - w,document.documentElement.clientWidth - w - 8)) + 'px';
+    shareMenu.style.left = Math.max(8,Math.min(left,maxLeft)) + 'px';
   }
   for (const button of document.querySelectorAll('[data-share]')) button.disabled = false;
   document.addEventListener('click',e => {

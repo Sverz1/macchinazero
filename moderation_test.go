@@ -344,7 +344,7 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	reply := strings.Index(controls, string(icon("bubble"))+`<span>Reply</span>`)
 	react := strings.Index(controls, `class="reaction-picker"`)
 	save := strings.Index(controls, `data-tip="Save"`)
-	share := strings.Index(controls, `data-tip="Share comment"`)
+	share := strings.Index(controls, `data-tip="Share"`)
 	report := strings.Index(controls, `value="report"`)
 	if reply < 0 || react <= reply || save <= react || share <= save || report <= share {
 		t.Fatal("expected Reply, React, Save, Share and Report in that order")
