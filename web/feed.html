@@ -8,7 +8,7 @@
   {{if .Followed}}<a href="/following.opml" download title="Download your community feeds for a news reader">Export OPML</a>{{end}}</div>
 {{else if eq .Path "/review"}}
   <div class="bar">
-    <h1>To check</h1>
+    <h1>{{.Title}}</h1>
     {{if .User.Mod}}<a href="/review">All communities</a>{{if .ScopedReview}}<strong>{{scope .Sub}}</strong>{{end}}
     {{else}}{{range .User.Moderates}}<a href="/review?sub={{.}}" {{if eq . $.Sub}}aria-current="page"{{end}}>{{scope .}}{{with index $.ReviewCounts .}} ({{.}}){{end}}</a>{{end}}{{end}}
     <span>Stories and comments reported by at least {{.Reports}} member{{if ne .Reports 1}}s{{end}}. Reports alone never hide a post.</span>

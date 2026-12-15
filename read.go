@@ -268,7 +268,7 @@ func (q *request) read(path string) error {
 			if !q.User.Reviewer() {
 				return missing()
 			}
-			p.Title, key = "To check", "check"
+			p.Title, key = "Review reports", "check"
 			if args.Has("id") {
 				if err := p.moderationPreview(args); err != nil {
 					return err

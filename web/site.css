@@ -768,12 +768,13 @@ details.composer>summary {color:inherit;gap:5px}
 .panel.account,.panel.role-page {max-width:none}
 .panel-heading,.account-overview,.panel-links {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
 .panel-heading,.account-overview {justify-content:space-between}
-.panel-heading h1,.account-settings h2 {margin:0}
+.panel-heading h1,.account-moderation h2,.account-settings h2 {margin:0}
 .panel-links {font-size:14px;font-weight:550;row-gap:8px}
 .panel-links a {display:flex;align-items:center;gap:6px}
 .account-overview {margin:18px 0 24px;padding:14px 18px;background:var(--tint)}
 .account-overview .identity {row-gap:4px}
 .account-overview strong {font:600 15px var(--mono);gap:5px}
+.account-moderation {display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
 .account-settings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 44px;font-size:14px}
 .account-settings>section:nth-child(n+3) {border-top:1px solid var(--border);padding-top:20px}
 .account-settings .inline {row-gap:7px}
@@ -798,6 +799,9 @@ details.composer>summary {color:inherit;gap:5px}
   .account-overview .edit-avatar {flex-basis:100%;text-align:left}
   .panel-links {column-gap:15px}
   .account-settings .ledger :is(th,td) {padding-inline:3px}
+}
+@media(max-width:350px) {
+  .account-moderation .panel-links {font-size:13px;column-gap:12px}
 }
 #public-profile {scroll-margin-top:24px}
 #profile-form {margin:16px 0 0}

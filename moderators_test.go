@@ -293,8 +293,18 @@ func TestReviewAlert(t *testing.T) {
 	music := report("music", true)
 	page(nil, "/", "", "")
 	page(reader, "/", "", "")
+	if body := page(reader, "/account", "", ""); strings.Contains(body, "<h2>Moderation</h2>") || strings.Contains(body, ">Admins</a>") {
+		t.Fatal("ordinary member has moderation shortcuts on their account")
+	}
+	if body := page(reader, "/s/music", "", ""); !strings.Contains(body, `href="/admins?sub=music"`) {
+		t.Fatal("ordinary member cannot find the community admin list")
+	}
 	page(local, "/following", "/review?sub=music", "1 item")
 	account := page(local, "/account", "/review?sub=music", "1 item")
+	if !strings.Contains(account, `href="/review?sub=music">Review reports (1)</a>`) ||
+		!strings.Contains(account, ">Admins</a>") || strings.Contains(account, ">Home founders</a>") {
+		t.Fatal("incorrect account shortcuts for an appointed admin")
+	}
 	for _, link := range []string{"/saved", "/replies", "/review?sub=music"} {
 		if !strings.Contains(account, `href="`+link+`"`) {
 			t.Fatalf("missing account link %s", link)
@@ -303,6 +313,10 @@ func TestReviewAlert(t *testing.T) {
 	report("home", false) // /home is outside David's jurisdiction.
 	main := report("", false)
 	page(admin, "/", "/review", "3 items")
+	if body := page(admin, "/account", "/review", "3 items"); !strings.Contains(body, `href="/review">Review reports (3)</a>`) ||
+		!strings.Contains(body, `href="/founders">Home founders</a>`) {
+		t.Fatal("missing Home founder shortcuts or combined report count")
+	}
 	queue := page(local, "/review?sub=", "/review?sub=", "2 items")
 	if !strings.Contains(queue, "Home (1)") || !strings.Contains(queue, "/music (1)") {
 		t.Fatal("missing per-community counts in the review queue")

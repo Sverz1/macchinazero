@@ -523,8 +523,8 @@ would display obsolete content. Keep readers and writers on compatible builds.
 ## Founders
 
 Open **[info] → Manage founders** in the community or use the founders
-link in its footer. For Home, choose **Home founders** in your account
-or the Home footer. The header, forms, alerts and log identify the community.
+link in its footer. For Home, choose **Account → Moderation → Home founders**.
+The header, forms, alerts and log identify the community.
 
 A community's creator and backers become its initial founders. Founders
 can moderate and vote on roles in their own community. Home founders
@@ -579,9 +579,10 @@ Appointed admins have the regular moderator powers of a single community,
 including Home. They can review reports, edit the local description and
 moderate content. An admin appointment gives no say over roles.
 
-In a community, open **[info] → Admins**. Home founders can choose **Admins**
-from their account. Only current founders of that scope can propose adding or
-removing an admin. Review the member and community before confirming.
+In a community, open **[info] → Admins**. Admins and founders also have an
+**Admins** shortcut under **Account → Moderation**. Only current founders
+of that scope can propose adding or removing an admin. Review the member
+and community before confirming.
 The proposal counts as one approval. A strict majority of all founders
 must agree within seven days. One founder can decide alone, two need
 both approvals and ten need six. Approvals may be withdrawn until a
@@ -591,7 +592,7 @@ have up to 16 simultaneous admin proposals (three per founder) and 64
 appointed admins.
 
 Bylines show MOD only where the author can moderate. Profiles list the
-communities a member moderates. **To check** and individual report details
+communities a member moderates. **Review reports** and individual report details
 are restricted to the same scope. Even moderators of two communities
 cannot move discussions between them. Home founders retain oversight of
 all queues, cross-community merges, profiles and avatars. Only the named
@@ -694,7 +695,7 @@ Moderators see reason totals without reporter names. Each accepted report
 costs 1 streetcred. The limit of 10 reports per member per UTC day covers
 stories and comments together.
 
-Reports from three different members put a story or comment in **To check**
+Reports from three different members put a story or comment in **Review reports**
 at /review. A header bar links moderators to their communities’ pending
 items. Home founders see the combined queue. Set `-reports N` to choose
 a different threshold. Authors cannot report their own signed posts.
