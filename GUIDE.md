@@ -803,12 +803,9 @@ validation and receipt decoder in any rollback build.
 
 ## Product defaults
 
-The launch pool contains 1,000 welcome gifts of 42 streetcred. A network
-can claim up to three in a rolling 24-hour window. The signup script claims
-a gift atomically after registration checks pass. Other registrations start
-at zero and can earn immediately through reading. Posting,
-voting and founding a community have no account-age or
-posting-history requirements. Costs and rate limits still apply.
+New accounts on macchinazero.com start with 0 streetcred. Members earn
+their first 5 streetcred after ten minutes of active reading while signed
+in and can spend them as soon as the server accepts the proof.
 
 Mining and settled story and comment upvotes share a limit of 100 earned
 streetcred per account per UTC day. Spending does not replenish it. Gifts,

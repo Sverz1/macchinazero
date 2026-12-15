@@ -5,7 +5,12 @@
     {{template "proof" .}}
     <label>Username<input name="name" autocomplete="username" minlength="3" maxlength="16" required pattern="[a-zA-Z0-9][a-zA-Z0-9_]{2,15}"></label>
     <small>3–16 letters, digits or underscores. Start with a letter or digit.</small>
-    <p>{{if .ShowWelcome}}Our first users are giving away 1,000 welcome gifts of <strong>42 streetcred</strong>, up to three per network in 24 hours.{{else}}You start with 0 streetcred.{{end}} You can <a href="/about#streetcred">earn streetcred by reading</a> right away. Your browser solves a puzzle to slow down bots. Allow a few seconds, or longer on a phone or when several people join from your network.</p>
+    {{if .ShowWelcome}}
+    <p>You may receive a welcome gift of <strong>42 streetcred</strong>, limited to three per network in 24 hours. If you start at zero, you can <a href="/about#mining">earn streetcred by reading</a>.</p>
+    {{else}}
+    <p>You start with 0 streetcred. After <a href="/about#mining">10 minutes of active reading</a> while signed in, your browser automatically mines your first 5 streetcred.</p>
+    {{end}}
+    <p>To slow down bots, your browser solves a puzzle when you sign up. Allow a few seconds, or longer on a phone or when several people join from your network.</p>
     <small>You’ll stay signed in on this browser after signup. <a href="/privacy#sign-in">Privacy and cookies</a></small>
     <button>Get access key</button>
     <output aria-live="polite"></output>
@@ -277,13 +282,13 @@
   <p>Macchina Zero is a place for Italy’s hacker community to share technical work and discuss it in depth. Link to original sources, explain what you learned, and argue the point without attacking the person.</p>
   <section class="guide">
     <h2 id="streetcred">Streetcred</h2>
-    <p>Streetcred is your private balance for posting, voting and opening communities. You can earn and spend it from the moment you join. There’s no waiting period or minimum number of posts.</p>
+    <p>Streetcred is your private balance for posting, voting and opening communities. You start with <strong>0 streetcred</strong>.</p>
+    <p>Sign in and read a feed or discussion. After <a href="#mining">10 minutes of active reading</a>, your browser automatically mines your first <strong>5 streetcred</strong>. That’s enough to submit a link and post a comment.</p>
     <p>You can earn up to <strong>{{dailyEarningLimit}} streetcred per UTC day</strong> across all communities. Mining and rewards from upvotes on stories and comments share this limit. It resets at midnight UTC. Spending doesn’t reset it. Gifts, transfers, refunds and returned holds don’t count toward it.</p>
     <p>Your <a href="/account/streetcred">private history</a> shows how much you’ve earned today and your last 1,000 transactions. The After column shows how much you could spend after each change.</p>
     <p>Your public profile shows your streetcred spending total. A plus sign after the number means some early transactions are missing. Votes count once they settle, and backing counts when the community opens. The total includes reports and transfers with fees. Anonymous posts leave it unchanged.</p>
-    <p>Our earliest users are giving away 1,000 welcome gifts of <strong>42 streetcred</strong>. To slow down automated signups, only three accounts on the same network can receive one in any 24 hours. If you miss out, you start at zero and can earn streetcred by reading.</p>
     <h3 id="mining">Earning by reading</h3>
-    <p>Log in and read a feed or a discussion. After <strong>10 minutes of active reading</strong>, your browser automatically solves a small proof-of-work puzzle. A coin appears while you mine and shows how much you earned when the server confirms the proof.</p>
+    <p>Each mining reward requires <strong>10 minutes of active reading</strong>. Your browser then solves a small proof-of-work puzzle. A coin appears while you mine and shows how much you earned when the server confirms the proof. You can spend it as soon as it’s credited.</p>
     <table>
       <thead><tr><th>Balance before the reward</th><th>Streetcred earned</th></tr></thead>
       <tbody>
