@@ -352,8 +352,9 @@ func TestComposerAndModeratorControls(t *testing.T) {
 	if !strings.Contains(controls[report:], `aria-haspopup="dialog">Report</button>`) {
 		t.Fatal("expected a text-only Report button")
 	}
-	if !strings.Contains(page, `<span class="close-reply">Close<span> editor</span></span></summary>`) {
-		t.Fatal("reply toggle missing its close label")
+	cancel := strings.Index(controls, `<button type="button" class="cancel-reply" hidden>Cancel</button>`)
+	if strings.Count(page, `class="cancel-reply"`) != 1 || cancel <= strings.Index(controls, `value="anonymous"`) || cancel >= react {
+		t.Fatal("expected a non-submitting Cancel button after the reply submission buttons only")
 	}
 	for _, text := range []string{"Hello", "mod-link", `class="reaction-picker"`, `value="love"`, `value="fun"`, `value="insightful"`, `value="thanks"`, `value="wtf"`, `value="sad"`} {
 		if !strings.Contains(page, text) {

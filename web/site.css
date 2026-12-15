@@ -481,17 +481,19 @@ details.composer>form,details.composer>.inline {order:1;flex-basis:100%;min-widt
   .reaction-options {font-size:10px}
 }
 .composer summary {position:relative;padding:5px 0;list-style:none}
-/* Let both labels reserve the same space so opening the editor never shifts the row. */
-details.composer>summary {display:inline-grid;grid-auto-flow:column;color:inherit;gap:5px}
-details.composer>summary>span {grid-area:1/2}
-.composer summary .close-reply,.composer[open]>summary>span:not(.close-reply) {visibility:hidden}
-.composer[open]>summary .close-reply {visibility:visible}
-.composer summary .close-reply>span {position:absolute;clip-path:inset(50%)}
+details.composer>summary {color:inherit;gap:5px}
+.composer .cancel-reply {background:none;box-shadow:none;color:var(--active);padding:10px 4px;font:inherit}
+.composer .cancel-reply:hover {text-decoration:underline;text-underline-offset:3px}
 .composer [data-hint] small {display:block}
 .stack .post-options {gap:10px 14px;margin:0}
+.composer .post-options {margin-bottom:6px}
 .post-options button {min-height:42px}
 .post-options button:disabled {cursor:not-allowed}
 .post-options button[value=anonymous] {white-space:normal}
+@container (max-width:360px) {
+  .comment-controls .post-options {column-gap:8px}
+  .comment-controls .post-options [name=byline] {padding-inline:8px}
+}
 .composer summary::-webkit-details-marker {display:none}
 .composer .stack {margin-top:6px}
 .stack.composer {gap:8px;margin:12px 0 0}

@@ -361,6 +361,23 @@ function showBalance(balance) {
   }
 }
 
+// Keep the native disclosure usable without JavaScript. Cancel only hides
+// the editor, so returning to a reply restores the draft and selection.
+document.addEventListener('click', e => {
+  const control = e.target.closest('details.composer>summary,.cancel-reply');
+  if (!control) return;
+  e.preventDefault();
+  const editor = control.closest('details.composer');
+  if (control.matches('summary')) {
+    editor.open = true;
+    $('.cancel-reply',editor).hidden = false;
+    $('textarea:enabled,.inline a,.cancel-reply',editor).focus();
+  } else {
+    editor.open = false;
+    $('summary',editor).focus();
+  }
+});
+
 // Native disclosures and submit buttons also work without this enhancement.
 document.addEventListener('toggle', e => {
   const picker = e.target;
