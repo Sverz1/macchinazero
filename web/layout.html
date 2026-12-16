@@ -32,15 +32,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="stylesheet" href="/static/site.css?v=134">
-{{if eq .View "thread"}}<link rel="preload" href="/static/controls.js?v=1" as="script">{{end}}
+{{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}
+{{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=2" as="script">{{end}}
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=5"></script>
 {{end}}
-{{if ne .View "thread"}}<script src="/static/controls.js?v=1" defer></script>{{end}}
-<script src="/static/app.js?v=51" defer></script>
+{{if not $earlyControls}}<script src="/static/controls.js?v=2" defer></script>{{end}}
+<script src="/static/app.js?v=52" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=3" defer></script>{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
@@ -65,7 +66,7 @@
 </div>
 {{end}}
 <div id="toast" role="status" hidden></div>
-{{if eq .View "thread"}}<script src="/static/controls.js?v=1"></script>{{end}}
+{{template "action-dialogs" .}}
 <div class="shell">
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
 {{$community := and $base (eq .Path $base)}}
@@ -123,6 +124,7 @@
   {{end}}
 </header>
 <main id="main">
+{{if $earlyControls}}<script src="/static/controls.js?v=2"></script>{{end}}
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "review" "moderate"}}{{template "review" .}}
@@ -210,6 +212,10 @@
 <output id="mining-status" aria-atomic="true"></output>
 <form hidden id="visit" data-limit="100" data-held="{{.User.Held}}" method="post" action="/visit">{{template "csrf" .}}<input type="hidden" name="ticket"><input type="hidden" name="proof"></form>
 {{end}}
+{{end}}
+</body></html>{{end}}
+
+{{define "action-dialogs"}}
 {{if and .User (eq .View "feed" "thread")}}
 <dialog id="downvote" class="panel" aria-labelledby="confirm-title" aria-describedby="downvote-reason downvote-price">
   <h2 id="confirm-title">Are you sure?</h2>
@@ -243,7 +249,6 @@
 </dialog>
 {{end}}
 {{end}}
-</body></html>{{end}}
 
 {{define "reason-picker"}}
   <input type="hidden" name="cost" value="1">

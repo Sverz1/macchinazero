@@ -641,6 +641,86 @@ func TestEarlyTheme(t *testing.T) {
 	}
 }
 
+func TestEarlyActionControls(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	key := founder(t, s, "reader")
+	founder(t, s, "author")
+	story := &item{content: content{Title: "Early controls"}}
+	_, err := s.insert(story, "author", "", "", now)
+	must(t, err)
+	_, err = s.insert(&item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}, "author", "", "", now)
+	must(t, err)
+	q := authorRequest(t, s, "reader", now)
+	must(t, q.login("reader", key))
+	cookie := q.w.(*httptest.ResponseRecorder).Result().Cookies()[0]
+	check := func(path string, dialogs ...string) {
+		t.Helper()
+		html := getPage(t, q.app, path, 200, cookie).Body.String()
+		before, script, found := strings.Cut(html, `<script src="/static/controls.js?`)
+		tag, _, _ := strings.Cut(script, ">")
+		if !found || strings.Contains(tag, "defer") || strings.Contains(tag, "async") ||
+			!strings.HasSuffix(strings.TrimSpace(before), `<main id="main">`) || strings.Count(html, `<script src="/static/controls.js?`) != 1 {
+			t.Fatal(path, "expected controls once, after navigation and before any items")
+		}
+		for _, id := range dialogs {
+			if !strings.Contains(before, `<dialog id="`+id+`"`) {
+				t.Fatal(path, "missing early confirmation dialog", id)
+			}
+		}
+	}
+	for _, path := range []string{story.Permalink(), story.Permalink() + "?show=new", "/comments"} {
+		check(path, "downvote", "report", "anonymous-post")
+	}
+	check("/submit", "anonymous-post")
+	_, err = s.do("SADD", s.prefix+"following:reader", "music")
+	must(t, err)
+	check("/account")
+}
+
+func TestEarlyAnonymousConfirmation(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no JavaScript runtime")
+	}
+	// With the rest of the discussion still in transit, a plain submit
+	// would immediately spend 12 credits. Run just the early script.
+	const test = `
+const assert = require("node:assert/strict");
+const clicks = [];
+const dialog = {showModal(){ this.open = true; }};
+const document = {
+  querySelector:s=>s==="#anonymous-post" ? dialog : null,
+  addEventListener(type, fn){ if (type==="click") clicks.push(fn); }
+};
+const submissions = [];
+const form = {reportValidity:()=>true, requestSubmit:button=>submissions.push(button)};
+const button = {form, value:"anonymous"};
+const HTMLFormElement = {prototype:form};
+require("node:vm").runInNewContext(require("node:fs").readFileSync("web/controls.js","utf8"),
+  {document, HTMLFormElement});
+async function click(choice) {
+  let prevented = false;
+  const event = {target:{closest:s=>s==="button[value=anonymous]" ? button : null},
+    preventDefault(){ prevented = true; }};
+  const done = Promise.all(clicks.map(fn=>fn(event)));
+  assert(prevented && dialog.open);
+  assert.deepEqual(submissions, []);
+  dialog.open = false;
+  dialog.returnValue = choice;
+  dialog.onclose();
+  await done;
+}
+(async () => {
+  await click("cancel");
+  await click("post");
+  assert.deepEqual(submissions, [button]);
+})();
+`
+	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+}
+
 func TestNativeCommentTyping(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("no JavaScript runtime")
@@ -700,7 +780,7 @@ function visit(search, hash='', boundary=80) {
     }
   });
   vm.runInContext(controls, context);
-  context.initThread();
+  context.initThread(elements["[data-thread]"]);
   assert.equal(link.hidden, false);
   if (!search && !hash) assert.equal(link.search, "?show=new&since=80");
   assert.deepEqual(writes, []);
@@ -746,9 +826,7 @@ func TestLargeDiscussion(t *testing.T) {
 	top, _, ok := strings.Cut(html, `<section class="comments"`)
 	beforeStory, _, lead := strings.Cut(top, `<section class="lead">`)
 	if !ok || !lead || !strings.Contains(beforeStory, `id="share-menu"`) ||
-		!strings.Contains(beforeStory, `<script src="/static/controls.js?`) ||
-		!strings.Contains(top, "<script>"+threadInit+"</script>") ||
-		!strings.Contains(w.Header().Get("Content-Security-Policy"), scriptHash(threadInit)) {
+		!strings.Contains(beforeStory, `<script src="/static/controls.js?`) {
 		t.Fatal("thread controls must initialize before the comments stream")
 	}
 	if len(html) <= maxCachedPage || strings.Count(html, "end of reply ") != replies ||

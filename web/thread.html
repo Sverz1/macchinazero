@@ -26,7 +26,6 @@
     <a class="rss" href="{{.Story.Link}}/rss" title="Follow replies to this story">{{template "rss-icon"}} RSS</a>
   </div>
 </div>
-<script>{{threadInit}}</script>
 <div class="thread-compose">
   {{if .Closed}}<p>This discussion is closed.</p>
   {{else if .User}}{{template "compose" (row . .Story)}}
