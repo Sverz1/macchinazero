@@ -97,7 +97,7 @@
 {{end}}
 
 {{define "fresh"}}
-  {{if .Fresh}}<div class="fresh just-posted"><b>Just posted</b>
+  {{if .Fresh}}<div class="fresh just-posted" data-nosnippet><b>Just posted</b>
     {{range .Fresh}}
       <span data-fresh-for="{{$.FreshSeconds .}}" data-published="{{.Seq}}">
         <a href="{{.Permalink}}" title="Open discussion">{{.Title}}</a>
@@ -128,7 +128,7 @@
 {{$discussion := .DiscussionLink .Item}}
 <article class="story{{if $pinned}} pinned{{end}}" id="i{{.Item.ID}}">
   {{template "score" .}}
-  <div class="story-main">
+  <div class="story-main"{{if and (eq .Path "/") (not .Prev)}} data-nosnippet{{end}}>
     {{$useSource := and .Item.URL (not (and .User (eq .User.Headline "comments")))}}
     {{$blank := .NewTabFor .Item.URL}}
     {{if eq .View "thread"}}<h1>{{else}}<h2>{{end}}{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}

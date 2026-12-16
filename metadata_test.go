@@ -135,6 +135,41 @@ func TestFeedAndStoryHeadings(t *testing.T) {
 	}
 }
 
+func TestHomeSearchSnippet(t *testing.T) {
+	s := testStore(t)
+	now := time.Now().Unix()
+	founder(t, s, "writer")
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	var story *item
+	for i := range feedSize + 1 {
+		story = &item{content: content{Title: "News " + num(int64(i))}}
+		_, err = s.insert(story, "writer", "", "", now-int64(i))
+		must(t, err)
+	}
+	home := getPage(t, a, "/", 200, nil).Body.String()
+	for _, want := range []string{
+		`<title>Top · Macchina Zero</title>`,
+		`name="description" content="` + tagline + `"`,
+		`property="og:title" content="Macchina Zero"`,
+		`<div class="fresh just-posted" data-nosnippet>`,
+		`<div class="story-main" data-nosnippet>`,
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("missing %s", want)
+		}
+	}
+	if strings.Contains(home, `name="robots"`) || strings.Contains(home, `class="story-main">`) {
+		t.Error("only homepage story listings should be excluded from snippets")
+	}
+	for _, path := range []string{"/?page=2", "/new", "/search?q=news", story.Permalink()} {
+		body := getPage(t, a, path, 200, nil).Body.String()
+		if !strings.Contains(body, `class="story-main">`) || strings.Contains(body, "nosnippet") {
+			t.Errorf("expected ordinary story markup on %s", path)
+		}
+	}
+}
+
 func TestPaginatedMetadata(t *testing.T) {
 	s, now, _ := moderatorFixture(t)
 	a, err := newApp(s, "https://example.test")
