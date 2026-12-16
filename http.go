@@ -196,10 +196,14 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("User-agent: *\nAllow: /\n"))
 		return
 	}
-	if r.Method != "POST" && r.URL.Path == "/favicon.ico" {
-		h.Set("Content-Type", "image/x-icon")
+	if r.Method != "POST" && (r.URL.Path == "/favicon.ico" || r.URL.Path == "/apple-touch-icon.png") {
+		if r.URL.Path == "/favicon.ico" {
+			h.Set("Content-Type", "image/x-icon")
+		} else {
+			h.Set("Content-Type", "image/png")
+		}
 		h.Set("Cache-Control", "public, max-age=3600")
-		icon, _ := files.ReadFile("web/favicon.ico")
+		icon, _ := files.ReadFile("web" + r.URL.Path)
 		w.Write(icon)
 		return
 	}

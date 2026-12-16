@@ -31,7 +31,10 @@ func TestInstallAssets(t *testing.T) {
 	if m.ID != "/" || m.Scope != "/" || m.Start != "/" || m.Display != "standalone" || len(m.Shortcuts) != 4 {
 		t.Fatal("unexpected manifest")
 	}
-	sizes := map[string]int{"/static/apple-touch-icon.png": 180, "/static/rss.png": 96}
+	if !strings.Contains(home.Body.String(), `rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"`) {
+		t.Fatal("missing root Apple touch icon")
+	}
+	sizes := map[string]int{"/apple-touch-icon.png": 180, "/static/apple-touch-icon.png": 180, "/static/rss.png": 96}
 	for _, icon := range m.Icons {
 		n := 512
 		if icon.Src == "/static/icon-192.png" {
@@ -42,7 +45,7 @@ func TestInstallAssets(t *testing.T) {
 		}
 		sizes[icon.Src] = n
 	}
-	if len(sizes) != 6 {
+	if len(sizes) != 7 {
 		t.Fatal("missing icons")
 	}
 	for path, size := range sizes {
