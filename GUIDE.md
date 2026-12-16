@@ -921,6 +921,8 @@ Since last visit uses a browser-local publication sequence, without a server
 read-history table. Story and comment permalinks show the entire discussion
 in one page. Redis reads use batches of 100 comments. Large responses
 stream once they exceed the 4 MiB guest cache limit.
+Sharing, folding branches and the Since last visit link work while comments
+are still arriving. The browser records the visit after parsing the thread.
 
 On discussion pages only, the share button beside the bookmark opens
 **Copy link** and, when supported, **More options** for the device’s share sheet.

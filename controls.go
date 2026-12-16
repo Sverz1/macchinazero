@@ -132,7 +132,7 @@ func (b *markup) saveShare(r row) {
 	if r.View == "thread" {
 		b.put(`<button type="button" class="share" data-share="`, escaped(r.DiscussionLink(r.Item)), `"`)
 		b.actionLabel(r.Item, "Share")
-		b.put(` aria-controls="share-menu" aria-expanded="false" disabled>`, icon("share"), `</button>`)
+		b.put(` aria-controls="share-menu" aria-expanded="false">`, icon("share"), `</button>`)
 	}
 	b.put(`</div>`)
 }

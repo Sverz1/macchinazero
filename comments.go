@@ -104,7 +104,11 @@ func (b *commentWriter) heading(r row) error {
 	}
 	b.put(`</span></div>`)
 	if r.Story != nil {
-		b.put(`<button type="button" class="fold link" hidden aria-expanded="true" aria-label="Collapse branch">[−]</button>`)
+		b.put(`<button type="button" class="fold link"`)
+		if it.descendants > 0 {
+			b.put(` data-count="`, decimal(int64(it.descendants+1)), `"`)
+		}
+		b.put(` aria-expanded="true" aria-label="Collapse branch">[−]</button>`)
 	}
 	b.put(`</div>`)
 	return nil

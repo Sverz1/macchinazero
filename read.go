@@ -700,6 +700,10 @@ func branches(items []*item, now, focus int64) (roots []*item, deletedTarget *it
 	// deleting the last reply also removes any now-empty ancestors.
 	for _, it := range slices.Backward(items) {
 		it.Children = sortGroup(it.Children)
+		// A reader can collapse a branch before its replies arrive.
+		for _, child := range it.Children {
+			it.descendants += 1 + child.descendants
+		}
 	}
 	roots = sortGroup(roots)
 	for i, root := range roots {

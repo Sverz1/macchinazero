@@ -556,6 +556,9 @@ func TestLongThreadNewest(t *testing.T) {
 		// Only the full thread can handle a timestamp in place. All views
 		// must still provide a complete link for opening in another tab.
 		fullThread := !strings.Contains(path, "show=new")
+		if strings.Contains(html, `class="fold link" data-count="110"`) != fullThread {
+			t.Fatal(path, "fold count must include only the displayed branch")
+		}
 		link := "#c111"
 		if !fullThread {
 			link = "/item/1/long_thread" + link
@@ -654,7 +657,7 @@ const document = {
       throw Error("document-wide " + type + " handler");
   }
 };
-require("node:vm").runInNewContext(require("node:fs").readFileSync("web/app.js", "utf8"),
+require("node:vm").runInNewContext(["controls","app"].map(name => require("node:fs").readFileSync("web/"+name+".js", "utf8")).join("\n"),
   {document, window:document, setInterval(){}});
 `
 	if out, err := exec.Command("node", "-e", test).CombinedOutput(); err != nil {
@@ -670,29 +673,42 @@ func TestInboxReplyHighlight(t *testing.T) {
 	// sequence 80, then we post from Replies without opening the thread.
 	const test = `
 const assert = require("node:assert/strict");
-const app = require("node:fs").readFileSync("web/app.js", "utf8");
+const vm = require("node:vm");
+const [controls, app] = ["controls","app"].map(name => require("node:fs").readFileSync("web/"+name+".js", "utf8"));
 function visit(search, hash='', boundary=80) {
   const highlights = [];
+  const writes = [];
   const link = new URL("https://example.test/item/33?show=new&since=0#comments");
+  link.hidden = true;
   const elements = {
-    "[data-thread]": {dataset:{thread:"33", latest:"83", since:"0"}},
+    "[data-thread]": {dataset:{thread:"33", latest:"83", since:"0"}, querySelector:s=>elements[s]},
+    "[data-open-all]": {},
     "[data-since-link]": link,
     "[data-jump]": {}
   };
   const comments = ["75", "82"].map(seq => ({
     dataset:{seq}, classList:{add(){ highlights.push(seq); }}
   }));
-  require("node:vm").runInNewContext(app, {
+  const context = vm.createContext({
     URLSearchParams, location:{pathname:"/item/33", search, hash},
-    sessionStorage:{getItem:()=>"1", setItem(){}},
-    localStorage:{getItem:()=>'{"33":80}', setItem(){}},
+    sessionStorage:{getItem:()=>"1", setItem:(key,value)=>writes.push([key,value])},
+    localStorage:{getItem:()=>'{"33":80}', setItem:(key,value)=>writes.push([key,value])},
     document:{
+      documentElement:{classList:{add(){}}},
       querySelector:s=>elements[s] || null,
-      querySelectorAll:s=>s===".comment[data-seq]" ? comments : [],
-      getElementById:id=>id==="c83" ? {hasAttribute:k=>k==="data-own"} : null,
       addEventListener(){}
     }
   });
+  vm.runInContext(controls, context);
+  context.initThread();
+  assert.equal(link.hidden, false);
+  if (!search && !hash) assert.equal(link.search, "?show=new&since=80");
+  assert.deepEqual(writes, []);
+  // Only after parsing the comments can we identify a reader's own post.
+  context.document.querySelectorAll = s=>s===".comment[data-seq]" ? comments : [];
+  context.document.getElementById = id=>id==="c83" ? {hasAttribute:k=>k==="data-own"} : null;
+  vm.runInContext(app, context);
+  assert.deepEqual(writes, [["visit-33",boundary], ["threads",'{"33":83}']]);
   assert.equal(link.href, "https://example.test/item/33?show=new&since="+boundary+"#comments");
   return highlights;
 }
@@ -727,6 +743,14 @@ func TestLargeDiscussion(t *testing.T) {
 	}
 	w := getPage(t, a, story.Permalink(), 200, nil)
 	html := w.Body.String()
+	top, _, ok := strings.Cut(html, `<section class="comments"`)
+	beforeStory, _, lead := strings.Cut(top, `<section class="lead">`)
+	if !ok || !lead || !strings.Contains(beforeStory, `id="share-menu"`) ||
+		!strings.Contains(beforeStory, `<script src="/static/controls.js?`) ||
+		!strings.Contains(top, "<script>"+threadInit+"</script>") ||
+		!strings.Contains(w.Header().Get("Content-Security-Policy"), scriptHash(threadInit)) {
+		t.Fatal("thread controls must initialize before the comments stream")
+	}
 	if len(html) <= maxCachedPage || strings.Count(html, "end of reply ") != replies ||
 		!strings.Contains(html, "end of reply "+num(replies)) || !strings.Contains(html, "</html>") ||
 		strings.Contains(html, `class="pager"`) || a.cache.size != 0 {

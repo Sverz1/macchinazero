@@ -221,6 +221,7 @@ type item struct {
 	Thanks, WTF, Sad            int
 	rank                        float64 // Only used while rendering a thread.
 	Children                    []*item
+	descendants                 int // Rendered replies, including nested branches.
 	ParentAuthor                string
 	Next                        int64
 	Source                      *item
