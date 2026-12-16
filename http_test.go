@@ -639,6 +639,71 @@ func TestEarlyTheme(t *testing.T) {
 	if !strings.Contains(csp, scriptHash(script)) || strings.Contains(csp, "'unsafe-inline'") {
 		t.Fatal("theme script must be allowed by its exact hash")
 	}
+	header, footer, found := strings.Cut(w.Body.String(), "<main ")
+	if !found || !strings.Contains(header, `class="theme-picker"`) || !strings.Contains(footer, `class="theme-picker"`) {
+		t.Fatal("missing header or footer theme picker")
+	}
+}
+
+func TestThemePreference(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("no JavaScript runtime")
+	}
+	const test = `
+const assert = require("node:assert/strict");
+const source = require("node:fs").readFileSync(0,"utf8");
+function page(saved, dark, {blocked, staticMedia} = {}) {
+  const media = {matches:dark, addEventListener(type, fn){this[type]=fn}};
+  const window = {matchMedia:()=>media, addEventListener(type,fn){this[type]=fn}};
+  if (staticMedia) delete media.addEventListener;
+  if (dark === undefined) delete window.matchMedia;
+  const root = {dataset:{}}, scheme = {}, color = {};
+  const document = {documentElement:root, querySelector:s=>s.includes("theme-color")?color:scheme};
+  const localStorage = {
+    getItem(){ if(blocked) throw Error(); return saved; },
+    setItem(key, value){ if(blocked) throw Error(); saved=value; },
+    removeItem(){ if(blocked) throw Error(); saved=null; }
+  };
+  const theme = require("node:vm").runInNewContext(source+"\nsiteTheme",{document,window,localStorage});
+  let state;
+  theme.subscribe((mode,resolved)=>{state=[mode,resolved]});
+  return {
+    check(mode,resolved) {
+      assert.deepEqual(state,[mode,resolved]);
+      assert.equal(root.dataset.theme,resolved);
+      assert.equal(scheme.content,resolved);
+      assert.equal(color.content,resolved==="dark"?"#14151d":"#e7e6f0");
+    },
+    system(dark){media.matches=dark;media.change()},
+    choose(mode){theme.select(mode);if(!blocked)assert.equal(saved,mode==="system"?null:mode)},
+    otherTab(value){saved=value;window.storage({key:value===null?null:"theme"})},
+    resume(value){saved=value;window.pageshow({persisted:true})}
+  };
+}
+page("light",true).check("light","light");
+page("dark",false).check("dark","dark");
+page("unknown",false).check("system","light");
+const tab = page(null,true);
+tab.check("system","dark");
+tab.system(false); tab.check("system","light");
+tab.choose("light"); tab.system(true); tab.check("light","light");
+tab.choose("system"); tab.check("system","dark");
+tab.otherTab("light"); tab.check("light","light");
+tab.otherTab(null); tab.check("system","dark");
+tab.resume("dark"); tab.system(false); tab.check("dark","dark");
+const privateTab = page(null,true,{blocked:true});
+privateTab.check("system","dark");
+privateTab.choose("light"); privateTab.check("light","light");
+page(null,true,{staticMedia:true}).check("system","dark");
+const noMedia = page(null);
+noMedia.check("system","light");
+noMedia.choose("dark"); noMedia.check("dark","dark");
+`
+	cmd := exec.Command("node", "-e", test)
+	cmd.Stdin = strings.NewReader(themeInit)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 }
 
 func TestEarlyActionControls(t *testing.T) {

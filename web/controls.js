@@ -28,26 +28,63 @@ async function copyURL(link) {
   }
 }
 
+function dismissOutside(picker) {
+  function closeOutside(event) {
+    if (!picker.contains(event.target)) picker.open = false;
+  }
+  picker.addEventListener('toggle', () => {
+    // A tap on plain text need not produce a click in mobile Safari.
+    for (const type of ['pointerdown','focusin']) {
+      if (picker.open) document.addEventListener(type, closeOutside);
+      else document.removeEventListener(type, closeOutside);
+    }
+  });
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && picker.open) {
+      picker.open = false;
+      $('summary', picker).focus({preventScroll:true});
+    }
+  });
+}
+
+function initThemePicker(picker) {
+  if (!picker || typeof siteTheme === 'undefined') return;
+  const summary = $('summary', picker);
+  const buttons = picker.querySelectorAll('button');
+  siteTheme.subscribe((mode, scheme) => {
+    for (const button of buttons) {
+      const selected = button.value === mode;
+      button.setAttribute('aria-pressed', selected);
+      if (selected) {
+        const detail = mode === 'system' ? ' (' + scheme + ')' : '';
+        summary.title = 'Theme: ' + button.textContent + detail;
+        summary.setAttribute('aria-label',summary.title);
+      }
+    }
+  });
+  for (const button of buttons) {
+    button.onclick = () => {
+      siteTheme.select(button.value);
+      picker.open = false;
+      summary.focus({preventScroll:true});
+    };
+  }
+  dismissOutside(picker);
+  picker.hidden = false;
+}
+
+initThemePicker($('header .theme-picker'));
+
 // A native disclosure keeps all destinations usable without JavaScript.
 const communities = $('.community-menu');
 if (communities) {
+  dismissOutside(communities);
   // Reveal the current community without scrolling the page underneath.
   communities.addEventListener('toggle', () => {
     if (!communities.open) return;
     const list = $('.subscriptions', communities);
     const current = $('[aria-current]', list);
     if (current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
-  });
-  function closeOutside(event) {
-    if (communities.open && !communities.contains(event.target)) communities.open = false;
-  }
-  document.addEventListener('click', closeOutside);
-  document.addEventListener('focusin', closeOutside);
-  communities.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && communities.open) {
-      communities.open = false;
-      $('summary', communities).focus();
-    }
   });
 }
 

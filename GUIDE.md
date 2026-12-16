@@ -4,6 +4,16 @@ Macchina Zero is a link and discussion site for Italy’s hacker community.
 Go serves HTML and embeds all assets, templates and Redis scripts in one binary.
 Redis is the only database. Redigo is the only non-standard Go runtime dependency.
 
+## Appearance
+
+The sun or moon in the navigation bar and Theme in the footer open the
+same three choices. System follows the device as it changes between light
+and dark. Light and Dark override it for this browser. Returning to System
+removes the override. Changes apply to open tabs without reloading them.
+
+The site and offline page run `web/theme.js` before the stylesheet to apply
+the colors before the first paint. The skyline keeps its own Rome clock.
+
 ## Header artwork
 
 The header follows the approximate daylight hours in Rome. Two cached

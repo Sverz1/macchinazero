@@ -9,21 +9,8 @@ if (globalThis.navigator && 'serviceWorker' in navigator && !$('[data-clear-devi
   });
 }
 
-const theme = $('[data-theme-toggle]');
-if (theme) {
-  // The head script applies the saved theme before the first paint.
-  const root = document.documentElement;
-  const updateLabel = () => { theme.textContent = root.dataset.theme === 'dark' ? 'Light mode' : 'Dark mode'; };
-  updateLabel();
-  theme.hidden = false;
-  theme.onclick = () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    $('meta[name=color-scheme]').content = root.dataset.theme;
-    $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--outer').trim();
-    updateLabel();
-    try { localStorage.setItem('theme',root.dataset.theme); } catch {}
-  };
-}
+// The header picker may already be in use while a long thread streams.
+initThemePicker($('footer .theme-picker'));
 
 const searchQuery = $('.search-query');
 if (searchQuery) {

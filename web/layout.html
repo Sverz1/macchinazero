@@ -31,17 +31,17 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=135">
+<link rel="stylesheet" href="/static/site.css?v=136">
 {{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}
-{{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=2" as="script">{{end}}
+{{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=3" as="script">{{end}}
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=5"></script>
 {{end}}
-{{if not $earlyControls}}<script src="/static/controls.js?v=2" defer></script>{{end}}
-<script src="/static/app.js?v=53" defer></script>
+{{if not $earlyControls}}<script src="/static/controls.js?v=3" defer></script>{{end}}
+<script src="/static/app.js?v=54" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=3" defer></script>{{end}}
 {{$writing := .WritingMode}}
 {{if $writing}}<link rel="stylesheet" href="/static/writer.css?v=2">{{end}}
@@ -95,6 +95,7 @@
       <a href="{{if $base}}{{$base}}?show=new{{else}}/new{{end}}" {{if or (eq .Path "/new") (and $community (eq .Mode "new"))}}aria-current="page"{{end}}>New</a>
       <a href="{{if $base}}{{$base}}?show=comments{{else}}/comments{{end}}" {{if or (eq .Path "/comments") (and $community (eq .Mode "comments"))}}aria-current="page"{{end}}>Comments</a>
       {{template "community-menu" .}}
+      {{template "theme-picker" "header"}}
     </div>
     <div class="tools">
       <a class="search" href="/search" aria-label="Search stories" title="Search stories">{{icon "search"}}</a>
@@ -125,7 +126,7 @@
   {{end}}
 </header>
 <main id="main">
-{{if $earlyControls}}<script src="/static/controls.js?v=2"></script>{{end}}
+{{if $earlyControls}}<script src="/static/controls.js?v=3"></script>{{end}}
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "review" "moderate"}}{{template "review" .}}
@@ -185,6 +186,17 @@
   {{else}}{{template "access" .}}{{end}}
 </section>{{end}}{{end}}{{end}}
 
+{{define "theme-picker"}}
+<details class="theme-picker" hidden>
+  <summary>{{icon "sun"}}{{icon "moon"}}{{if eq . "footer"}}Theme{{end}}</summary>
+  <div role="group" aria-label="Theme">
+    <button type="button" value="system">{{icon "system"}}System</button>
+    <button type="button" value="light">{{icon "sun"}}Light</button>
+    <button type="button" value="dark">{{icon "moon"}}Dark</button>
+  </div>
+</details>
+{{end}}
+
 {{define "footer"}}{{if not .Offer}}
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end -}}
 </main>
@@ -204,7 +216,7 @@
     <a href="{{$base}}/comments/rss" aria-label="Comments RSS">Comments</a>
   </div>
   <div class="footer-controls">
-    <button class="link" type="button" data-theme-toggle hidden>Dark mode</button>
+    {{template "theme-picker" "footer"}}
     <a href="#">Back to top ↑</a>
   </div>
 </footer>

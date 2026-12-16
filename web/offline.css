@@ -1,11 +1,11 @@
 :root {
   --outer:#e7e6f0; --paper:#fffefa; --ink:#24243e; --muted:#63647a;
   --active:#5245a8; --border:#c6c5d6;
-  background:var(--outer);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif
+  color-scheme:light;background:var(--outer);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif
 }
 :root[data-theme=dark] {
-  --outer:#14142a; --paper:#211f38; --ink:#f4f2e9; --muted:#b9b7cf;
-  --active:#bcb3ff; --border:#484467
+  --outer:#14151d; --paper:#20212c; --ink:#f1f0eb; --muted:#b9bace;
+  --active:#c2b6ff; --border:#59596f; color-scheme:dark
 }
 body {
   box-sizing:border-box;min-height:100vh;min-height:100svh;margin:0;
