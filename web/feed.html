@@ -1,4 +1,5 @@
 {{define "feed"}}
+{{if eq .Path "/new" "/comments" "/search"}}<h1 class="visually-hidden">{{.Title}}</h1>{{end}}
 {{if eq .Path "/search"}}
   <form class="bar title-search" role="search" method="get" action="/search">
     <div class="search-query">
@@ -89,7 +90,7 @@
     {{else if eq .Path "/replies"}}Replies to your stories, comments and subscribed posts will appear here.
     {{else if eq .Path "/activity"}}You haven’t posted yet.
     {{else if or .Profile (eq .Path "/comments")}}Nothing here yet.
-    {{else}}<h1>No stories yet</h1><a href="{{.ScopedURL "/submit"}}">Submit the first story</a>{{end}}
+    {{else}}<h2>No stories yet</h2><a href="{{.ScopedURL "/submit"}}">Submit the first story</a>{{end}}
   </div>
 {{end}}
 {{template "pager" .}}
@@ -130,13 +131,13 @@
   <div class="story-main">
     {{$useSource := and .Item.URL (not (and .User (eq .User.Headline "comments")))}}
     {{$blank := .NewTabFor .Item.URL}}
-    <h2>{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}
+    {{if eq .View "thread"}}<h1>{{else}}<h2>{{end}}{{if $pinned}}<span class="pin-badge" title="Pinned by a moderator">{{icon "pin"}}Pinned</span> {{end -}}
       <a class="headline" {{if $useSource}}rel="ugc nofollow noreferrer noopener" href="{{.Item.URL}}"{{if $blank}} target="_blank"{{end}}{{else}}href="{{$discussion}}"{{end}}>{{.Item.Title}}</a>
       {{if and .Item.URL (not .Story)}}
         {{if $useSource}}<span class="domain">{{domain .Item.URL}}</span>
         {{else}}<a class="domain" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if $blank}} target="_blank"{{end}}>{{domain .Item.URL}}{{icon "external"}}</a>{{end}}
       {{end}}
-    </h2>
+    {{if eq .View "thread"}}</h1>{{else}}</h2>{{end}}
     {{if and .Story .Item.URL}}
     <a class="story-source" href="{{.Item.URL}}" rel="ugc nofollow noreferrer noopener"{{if $blank}} target="_blank"{{end}} title="{{.Item.URL}}">
       <span dir="ltr">{{.Item.URL}}</span><b>Open ↗</b>

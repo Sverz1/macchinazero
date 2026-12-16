@@ -105,6 +105,36 @@ func TestSocialPreviews(t *testing.T) {
 	getPage(t, a, "/card"+unsupported.Link()+".png", 404, nil)
 }
 
+func TestFeedAndStoryHeadings(t *testing.T) {
+	s, now, _ := moderatorFixture(t)
+	a, err := newApp(s, "https://example.test")
+	must(t, err)
+	story := &item{Sub: "music", content: content{Title: "Jazz"}}
+	_, err = s.insert(story, "operator", "", "", now)
+	must(t, err)
+
+	for path, heading := range map[string]string{
+		"/":                 `<img class="brand"`,
+		"/new":              "New",
+		"/comments":         "Comments",
+		"/search":           "Search stories",
+		"/s/home":           "<span>/home</span>",
+		"/s/music":          "<span>/music</span>",
+		"/s/music?show=new": "<span>/music</span>",
+		story.Permalink():   ">Jazz</a>",
+	} {
+		body := getPage(t, a, path, 200, nil).Body.String()
+		_, h, _ := strings.Cut(body, "<h1")
+		h, _, _ = strings.Cut(h, "</h1>")
+		if strings.Count(body, "<h1") != 1 || !strings.Contains(h, heading) {
+			t.Errorf("%s: wrong primary heading %q", path, h)
+		}
+		if path == "/s/music" && !strings.Contains(body, `<h2><a class="headline"`) {
+			t.Error("listing lost its story subheading")
+		}
+	}
+}
+
 func TestPaginatedMetadata(t *testing.T) {
 	s, now, _ := moderatorFixture(t)
 	a, err := newApp(s, "https://example.test")

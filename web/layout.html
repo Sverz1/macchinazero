@@ -31,7 +31,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
-<link rel="stylesheet" href="/static/site.css?v=134">
+<link rel="stylesheet" href="/static/site.css?v=135">
 {{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}
 {{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=2" as="script">{{end}}
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
@@ -71,6 +71,7 @@
 {{$base := ""}}{{with .CurrentSub}}{{$base = print "/s/" .}}{{end}}
 {{$community := and $base (eq .Path $base)}}
 {{if or .Directory .Followed}}{{template "folder-art" .}}{{end}}
+{{$home := and (eq .View "feed") (eq .Path "/")}}
 {{$banner := or .Opened (eq .View "pending")}}
 <header{{if $banner}} class="community-header"{{end}}>
   <a class="mast" href="/" aria-label="Macchina Zero home">
@@ -82,9 +83,9 @@
       <path fill="#fff9dc" d="M1 9h17v3H1zM20 8h1V7h3v1h1v3h-1v1h-3v-1h-1z"/>
       <path fill="#e1cee0" d="M1 11h17v1H1zM21 11h3v1h-3z"/>
     </svg>
-    <span><img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">
+    <div>{{if $home}}<h1>{{end}}<img class="brand" src="/static/logo.svg" width="258" height="27" alt="Macchina Zero">{{if $home}}</h1>{{end}}
       <small>News &amp; discussion from Italy<span class="cursor"></span></small>
-    </span>
+    </div>
     <canvas aria-hidden="true" width="520" height="52"></canvas>
   </a>
   {{if $banner}}{{template "community-banner" .}}{{end}}
