@@ -51,6 +51,11 @@ removed stories and empty pages after page one have no social tags and
 carry a noindex directive.
 Comment links retain their fragments and share the story preview.
 
+`/robots.txt` points crawlers to the sitemap index at `/sitemap.xml`.
+Each approved community and Home have their own sitemaps with up to 512
+live stories per file. These use canonical discussion URLs, including
+for stories that link to other sites.
+
 The 1200 × 630 PNG endpoints `/card/item/ID.png`, `/card/s/NAME.png` and
 `/card/u/NAME.png` read the current public record without loading the
 viewer’s session or fetching external URLs. The pixel alphabet covers
@@ -150,7 +155,8 @@ uncached reads with rendering, and guest cache hits including Redis checks.
 
 Each worker caches up to 64 public responses for five seconds, with a 4 MiB
 limit per entry and a 16 MiB total budget. Eligible pages are the first
-Home Top, New and Comments pages, canonical discussions, and public RSS.
+Home Top, New and Comments pages, canonical discussions, public RSS feeds
+and individual sitemaps.
 Signed-in HTML and HTML with a query string always bypass this cache.
 
 Workers check the site revision and one feed or discussion revision in

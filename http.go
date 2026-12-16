@@ -172,7 +172,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		gate = &a.drafts
 	case r.Method == "GET" && strings.HasPrefix(r.URL.Path, "/card/"):
 		gate = &a.cards
-	case r.Method != "POST" && (strings.HasPrefix(r.URL.Path, "/item/") || isRSS(r.URL.Path)):
+	case r.Method != "POST" && (strings.HasPrefix(r.URL.Path, "/item/") || isRSS(r.URL.Path) || isSitemap(r.URL.Path)):
 		gate = &a.threads
 	}
 	if gate != nil {
@@ -193,7 +193,7 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != "POST" && r.URL.Path == "/robots.txt" {
 		h.Set("Content-Type", "text/plain; charset=utf-8")
-		w.Write([]byte("User-agent: *\nAllow: /\n"))
+		w.Write([]byte("User-agent: *\nAllow: /\n\nSitemap: " + a.origin + "/sitemap.xml\n"))
 		return
 	}
 	if r.Method != "POST" && (r.URL.Path == "/favicon.ico" || r.URL.Path == "/apple-touch-icon.png") {
@@ -254,10 +254,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (q *request) handle() error {
 	r := q.r
 	path := r.URL.Path
-	// All item paths are ASCII. Reject escaped aliases before the RSS
+	// Item and sitemap paths are ASCII. Reject escaped aliases before the RSS
 	// router and guest cache see the decoded path.
-	if strings.HasPrefix(path, "/item/") && r.URL.EscapedPath() != path {
+	if (strings.HasPrefix(path, "/item/") || isSitemap(path)) && r.URL.EscapedPath() != path {
 		return missing()
+	}
+	if r.Method != "POST" && isSitemap(path) {
+		return q.sitemap()
 	}
 	sid := q.cookie("session")
 	rss := r.Method != "POST" && isRSS(path)
