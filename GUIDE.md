@@ -42,7 +42,14 @@ standard library. Go embeds the checked-in files directly.
 Use the browser’s install or Add to Home Screen command. The manifest
 starts a standalone window at Home and offers New, Replies, Following and
 Submit shortcuts on supporting platforms. The browser controls the launch
-screen. The site registers no service worker and requires a connection.
+screen.
+
+After an online visit, supported browsers install `/sw.js`. It includes
+the offline page and its artwork. When a page navigation fails to reach
+the server, Retry reloads the original URL, including filters and comment
+anchors. Ordinary HTTP responses, including errors, pass through unchanged.
+The worker never stores visited pages or queues submissions. Clearing site
+data removes the worker until the next online visit.
 
 Public pages include a canonical URL, description, Open Graph and X Card
 tags. The home page describes the site in JSON-LD. Non-anonymous stories

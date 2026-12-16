@@ -1,5 +1,14 @@
 'use strict';
 
+// Keep the first visit independent of service worker support and installation.
+if (globalThis.navigator && 'serviceWorker' in navigator && !$('[data-clear-device]')) {
+  window.addEventListener('load', async () => {
+    try {
+      if (!navigator.serviceWorker.controller) await navigator.serviceWorker.register('/sw.js');
+    } catch { /* The browser may block storage. */ }
+  });
+}
+
 const theme = $('[data-theme-toggle]');
 if (theme) {
   // The head script applies the saved theme before the first paint.

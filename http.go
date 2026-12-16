@@ -191,6 +191,13 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A worker at the root can handle navigation throughout the site.
+	if r.Method != "POST" && r.URL.Path == "/sw.js" {
+		h.Set("Content-Type", "text/javascript; charset=utf-8")
+		h.Set("Cache-Control", "no-cache")
+		w.Write(a.worker)
+		return
+	}
 	if r.Method != "POST" && r.URL.Path == "/robots.txt" {
 		h.Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write([]byte("User-agent: *\nAllow: /\n\nSitemap: " + a.origin + "/sitemap.xml\n"))
