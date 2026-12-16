@@ -567,6 +567,17 @@ func (p *page) discussion(root *item) error {
 
 func (p *page) thread(root *item, args url.Values) error {
 	p.View, p.Title = "thread", root.Title
+	if receipt := p.cookie("duplicate"); receipt != "" && p.r.Method == "GET" {
+		switch receipt {
+		case p.sign("duplicate", p.CSRF, num(root.ID)+":up"):
+			p.Message = "Already posted. You upvoted this story for 2 streetcred."
+		case p.sign("duplicate", p.CSRF, num(root.ID)):
+			p.Message = "Already posted. No new vote or charge."
+		}
+		if p.Message != "" {
+			p.setCookie("duplicate", "", -1)
+		}
+	}
 	if err := p.discussion(root); err != nil {
 		return err
 	}
