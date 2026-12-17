@@ -304,19 +304,29 @@ document.addEventListener('toggle', e => {
   if (!picker.open) {
     picker.onkeydown = null;
     picker.removeEventListener('focusout', leaveReactionPicker);
+    picker.closest('.reactions')?.style.removeProperty('margin-bottom');
     return;
   }
   picker.onkeydown = reactionKey;
   picker.addEventListener('focusout', leaveReactionPicker);
-  // The thread's scroll area can clip the first comment's menu above the row.
+  // The thread scrolls horizontally, so it also clips menus at both ends.
   whenParsed(picker,'.reaction-options',panel => {
     if (!picker.open) return;
-    const top = picker.closest('.comments')?.getBoundingClientRect().top || 0;
-    const room = picker.closest('.reactions').getBoundingClientRect().top - Math.max(8,top);
-    picker.classList.toggle('below',room < panel.offsetHeight);
+    const row = picker.closest('.reactions');
+    const rect = row.getBoundingClientRect();
+    const list = picker.closest('.comments')?.getBoundingClientRect();
+    const height = panel.offsetHeight;
+    const below = rect.top - Math.max(8,list?.top ?? 0) < height;
+    picker.classList.toggle('below',below);
+    if (!below) return;
+    // A single short reply may have no room on either side. Give the
+    // menu its own space until it closes, leaving the trigger in place.
+    if (list && rect.bottom + height > list.bottom) row.style.marginBottom = height + 'px';
+    if (rect.bottom + height > window.innerHeight) panel.scrollIntoView({block:'nearest',inline:'nearest'});
   });
 },true);
-document.addEventListener('click', e => {
+// A tap on plain text in mobile Safari can end without a click.
+document.addEventListener('pointerup', e => {
   const picker = $('details[name=reactions][open]');
   if (picker && !picker.contains(e.target)) picker.open = false;
 });

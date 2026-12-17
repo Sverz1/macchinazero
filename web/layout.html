@@ -33,14 +33,14 @@
 <link rel="manifest" href="/static/site.webmanifest">
 <link rel="stylesheet" href="/static/site.css?v=136">
 {{$earlyControls := or .Followed (eq .View "thread" "feed" "submit")}}
-{{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=3" as="script">{{end}}
+{{if $earlyControls}}<link rel="preload" href="/static/controls.js?v=4" as="script">{{end}}
 {{range .Feeds}}<link rel="alternate" type="application/rss+xml" title="{{.Title}}" href="{{.URL}}">
 {{end}}
 {{if not .Offer}}
 <script src="/static/landscape.js?v=2"></script>
 <script src="/static/sky.js?v=5"></script>
 {{end}}
-{{if not $earlyControls}}<script src="/static/controls.js?v=3" defer></script>{{end}}
+{{if not $earlyControls}}<script src="/static/controls.js?v=4" defer></script>{{end}}
 <script src="/static/app.js?v=54" defer></script>
 {{if or (eq .View "submit") (eq .View "edit")}}<script src="/static/story.js?v=4" defer></script>{{end}}
 {{$writing := .WritingMode}}
@@ -126,7 +126,7 @@
   {{end}}
 </header>
 <main id="main">
-{{if $earlyControls}}<script src="/static/controls.js?v=3"></script>{{end}}
+{{if $earlyControls}}<script src="/static/controls.js?v=4"></script>{{end}}
 {{if and .ShowWelcome .User}}<div class="fresh">{{template "welcome" .}}</div>{{end}}
 {{if eq .View "feed"}}{{template "feed" .}}
 {{else if eq .View "review" "moderate"}}{{template "review" .}}
