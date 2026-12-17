@@ -172,6 +172,72 @@ func TestReportsAndRemoval(t *testing.T) {
 	refused(t, err)
 }
 
+func TestRefundedVoteOnRestoredComment(t *testing.T) {
+	for _, action := range []string{"unhide", "merge"} {
+		t.Run(action, func(t *testing.T) {
+			s := testStore(t)
+			now := time.Now().Unix()
+			for _, name := range []string{"editor", "writer", "reader", "other"} {
+				founder(t, s, name)
+			}
+			run := func(sc *redis.Script, args ...any) {
+				t.Helper()
+				_, err := s.run(sc, args...)
+				must(t, err)
+			}
+			story := &item{content: content{Title: "Original"}}
+			_, err := s.insert(story, "editor", "", "", now)
+			must(t, err)
+			reply := &item{Root: story.ID, Parent: story.ID, content: content{Text: "Reply"}}
+			_, err = s.insert(reply, "writer", "", "", now)
+			must(t, err)
+			// A different reader's settled vote must survive the refund.
+			run(votes, "down", now, "editor", reply.ID, 2)
+			run(votes, "settle", now+60)
+			run(votes, "up", now+61, "reader", reply.ID)
+			run(votes, "down", now+61, "other", reply.ID, 2)
+			balance(t, s, "reader", 4094)
+			root := story.ID
+			if action == "unhide" {
+				run(moderate, "remove", now+62, "editor", reply.ID)
+			} else {
+				target := &item{content: content{Title: "Destination"}}
+				_, err = s.insert(target, "editor", "", "", now+62)
+				must(t, err)
+				root = target.ID
+				run(moderate, "merge", now+62, "editor", story.ID, "", root)
+			}
+			// Settlement can run while hidden or before the reply's merge batch.
+			run(votes, "settle", now+121)
+			balance(t, s, "reader", 4096)
+			balance(t, s, "other", 4096)
+			balance(t, s, "writer", 4095)
+			if action == "unhide" {
+				run(moderate, "unhide", now+122, "editor", reply.ID, root, 1)
+			} else {
+				run(mergeBatch, story.ID)
+			}
+			check := func(viewer, vote string, score int) {
+				t.Helper()
+				got, err := s.get(reply.ID, viewer)
+				must(t, err)
+				if got.Status != "live" || got.Root != root || got.Score != score || got.Vote != vote || got.Undo {
+					t.Fatalf("viewer %q: status %s, root %d, score %d, vote %q, undo %t", viewer, got.Status, got.Root, got.Score, got.Vote, got.Undo)
+				}
+			}
+			check("reader", "", -1)
+			check("other", "", -1)
+			check("editor", "down", -1)
+			run(votes, "up", now+123, "reader", reply.ID)
+			run(votes, "settle", now+183)
+			check("reader", "up", 0)
+			check("", "", 0)
+			balance(t, s, "reader", 4094)
+			balance(t, s, "writer", 4096)
+		})
+	}
+}
+
 func TestMergeAcrossShards(t *testing.T) {
 	s, err := openStore("range:", testRedis(t), "2="+testRedis(t))
 	must(t, err)
