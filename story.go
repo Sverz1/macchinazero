@@ -132,6 +132,24 @@ func (p *page) StoryForm() storyForm {
 
 // A quote acknowledges a price, never sets one. Older tabs and browsers
 // without JS get a second submit with the draft and correct price intact.
+// prefillContent reads optional title/url query parameters used by external
+// "discuss this link" buttons. Empty or missing parameters leave the form blank.
+func prefillContent(args url.Values) *content {
+	title := strings.TrimSpace(args.Get("title"))
+	link := strings.TrimSpace(args.Get("url"))
+	if title == "" && link == "" {
+		return nil
+	}
+	title = strings.NewReplacer("\n", " ", "\r", " ", "\t", " ").Replace(title)
+	if utf8.RuneCountInString(title) > 140 {
+		title = string([]rune(title)[:140])
+	}
+	if len(link) > 2048 {
+		link = link[:2048]
+	}
+	return &content{Title: title, URL: link}
+}
+
 func (q *request) confirmStoryPrice(f url.Values, it *item, draft content) (bool, error) {
 	if len(draft.Text) <= linkTextLimit {
 		return false, nil

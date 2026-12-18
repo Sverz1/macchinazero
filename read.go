@@ -204,6 +204,11 @@ func (q *request) read(path string) error {
 				p.Message = "Stories start at 4 streetcred. You can earn more after midnight UTC."
 			}
 		}
+		// External "discuss this link" buttons can pass a title and URL on GET.
+		// The form stays editable and the user still writes the comment.
+		if path == "/submit" && q.r.Method == http.MethodGet && p.View == "submit" {
+			p.Submission = prefillContent(args)
+		}
 	case "/account", "/account/streetcred", "/activity", "/saved", "/replies", "/review", "/moderators", "/founders":
 		if q.User == nil {
 			return q.loginRedirect()
